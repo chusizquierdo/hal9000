@@ -48,7 +48,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
       .replace(/\[spoiler\](.*?)\[\/spoiler\]/g, '<span class="spoiler-blur" onclick="this.classList.add(\'revealed\')">$1</span>');
-    return <span dangerouslySetInnerHTML={{ __html: formatted }} />;
+    return <span className="whitespace-pre-wrap break-words" dangerouslySetInnerHTML={{ __html: formatted }} />;
   };
 
   const formatDate = (dateString) => {
