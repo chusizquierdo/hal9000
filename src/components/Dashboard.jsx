@@ -31,7 +31,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   const [filterGenre, setFilterGenre] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
-  const PAGE_SIZE = 12;
+  const PAGE_SIZE = 16;
 
   // ✅ AUTO-SCROLL TOP: Se activa cada vez que cambia la página del Feed
   useEffect(() => {

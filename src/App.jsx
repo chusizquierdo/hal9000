@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from "./supabaseClient";
 import * as Sentry from "@sentry/react";
+import { Routes, Route, useNavigate, useLocation, useParams } from 'react-router-dom';
 
 import Dashboard from './components/Dashboard';
 import MovieDetailsPage from './components/MovieDetailsPage';
@@ -8,7 +9,7 @@ import CreateReviewPage from './components/CreateReviewPage';
 import Watchlist from './components/Watchlist';
 import ProfileSettings from './components/ProfileSettings';
 import Auth from './components/Auth';
-import UpdatePassword from '././components/UpdatePassword';
+import UpdatePassword from './components/UpdatePassword';
 
 // COMPONENTES IMPORTADOS
 import AdminUserPanel from './components/AdminUserPanel';
@@ -24,13 +25,13 @@ import MatchGame from './components/MatchGame';
 import PollsView from './components/PollsView';
 import MovieLibraryPage from './components/MovieLibraryPage';
 
+// NUEVO: Importamos el componente del actor
+import ActorDetailsPage from './components/ActorDetailsPage';
+
 // INICIALIZACIÓN DE SENTRY EN EL ÁMBITO GLOBAL
 Sentry.init({
   dsn: "https://c4511de854ac9238e7c5aa5b8336b7b1@o4511678809047040.ingest.de.sentry.io/4511678820778064",
-  dataCollection: {
-    // userInfo: false,
-    // httpBodies: []
-  },
+  dataCollection: {},
   integrations: [
     Sentry.browserTracingIntegration(),
     Sentry.replayIntegration()
@@ -41,6 +42,52 @@ Sentry.init({
   replaysOnErrorSampleRate: 1.0,
   enableLogs: true
 });
+
+// COMPONENTE WRAPPER PARA RECIBIR EL ID DE LA PELÍCULA DESDE LA URL (Ruta Legacy)
+function MovieDetailsWrapper({ isAdmin, onBack, newReviews, markReviewAsSeen }) {
+  const { id } = useParams();
+  return (
+    <MovieDetailsPage 
+      mediaId={id} 
+      mediaType="movie" // FIJADO: Previene fallos en enlaces legacy
+      isAdmin={isAdmin} 
+      onBack={onBack} 
+      newReviews={newReviews}
+      markReviewAsSeen={markReviewAsSeen}
+    />
+  );
+}
+
+// NUEVO: Wrapper para leer el ID y tipo de Media desde las recomendaciones
+function MediaDetailsWrapper({ isAdmin, onBack, newReviews, markReviewAsSeen }) {
+  const { type, id } = useParams();
+  return (
+    <MovieDetailsPage 
+      mediaId={id}
+      mediaType={type} 
+      isAdmin={isAdmin} 
+      onBack={onBack} 
+      newReviews={newReviews}
+      markReviewAsSeen={markReviewAsSeen}
+    />
+  );
+}
+
+// NUEVO: Wrapper para leer el ID del actor y poder navegar desde dentro de su ficha
+function ActorDetailsWrapper({ onBack }) {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  return (
+    <ActorDetailsPage 
+      actorId={id} 
+      onBack={onBack} 
+      onMediaClick={(tmdbId, mediaType) => {
+        navigate(`/media/${mediaType || 'movie'}/${tmdbId}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }}
+    />
+  );
+}
 
 // COMPONENTE DE NOTIFICACIONES OPTIMIZADO
 function NotificationsPage({ newReviews, onClearNotifications, onViewReviews, onViewMovie, onBack }) {
@@ -74,11 +121,12 @@ function NotificationsPage({ newReviews, onClearNotifications, onViewReviews, on
           <div className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden bg-white shadow-inner">
             {newReviews.map((review) => {
               const movieTitle = review.media_items?.title || "Película en la comunidad";
+              const mediaType = review.media_items?.media_type || 'movie';
 
               return (
                 <div 
                   key={review.id} 
-                  onClick={() => onViewMovie(review.media_id, review.id)}
+                  onClick={() => onViewMovie(review.media_id, review.id, mediaType)}
                   className="p-4 hover:bg-blue-50/30 cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
                 >
                   <div className="space-y-1 overflow-hidden max-w-xl">
@@ -103,7 +151,7 @@ function NotificationsPage({ newReviews, onClearNotifications, onViewReviews, on
                     </p>
                   </div>
                   <button className="text-xs text-blue-600 font-bold group-hover:translate-x-1 transition-transform shrink-0 self-start sm:self-center flex items-center gap-1">
-                    Ver película <span>→</span>
+                    Ver título <span>→</span>
                   </button>
                 </div>
               );
@@ -130,24 +178,13 @@ function NotificationsPage({ newReviews, onClearNotifications, onViewReviews, on
 }
 
 export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [session, setSession] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   
-  const [currentView, setCurrentView] = useState(() => {
-    return localStorage.getItem('hal9000_current_view') || 'dashboard';
-  });
-  const [navigationStack, setNavigationStack] = useState(() => {
-    const savedStack = localStorage.getItem('hal9000_nav_stack');
-    return savedStack ? JSON.parse(savedStack) : [];
-  });
-  const [activeTab, setActiveTab] = useState(() => {
-    return localStorage.getItem('hal9000_active_tab') || 'feed';
-  });
-  const [selectedMediaId, setSelectedMediaId] = useState(() => {
-    const savedId = localStorage.getItem('hal9000_selected_media_id');
-    return savedId ? JSON.parse(savedId) : null;
-  });
-
+  const [activeTab, setActiveTab] = useState('feed');
   const [refreshKey, setRefreshKey] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
@@ -159,48 +196,25 @@ export default function App() {
   const [newReviews, setNewReviews] = useState([]);
 
   useEffect(() => {
-    localStorage.setItem('hal9000_current_view', currentView);
-  }, [currentView]);
-
-  useEffect(() => {
-    localStorage.setItem('hal9000_nav_stack', JSON.stringify(navigationStack));
-  }, [navigationStack]);
-
-  useEffect(() => {
-    localStorage.setItem('hal9000_active_tab', activeTab);
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (selectedMediaId !== null) {
-      localStorage.setItem('hal9000_selected_media_id', JSON.stringify(selectedMediaId));
-    } else {
-      localStorage.removeItem('hal9000_selected_media_id');
+    const path = location.pathname.substring(1); 
+    const validTabs = [
+      'feed', 'rankings', 'leaderboard', 'upcoming', 'trailers', 'suggestions', 
+      'blu_ray_library', 'news', 'polls', 'quiz', 'pixel', 'timeline', 
+      'wordle', 'soup', 'match', 'contact'
+    ];
+    
+    if (validTabs.includes(path)) {
+      setActiveTab(path);
+    } else if (path === '') {
+      setActiveTab('feed');
     }
-  }, [selectedMediaId]);
-
-  const navigateTo = (view, params = {}) => {
-    setNavigationStack(prev => [...prev, { view: currentView, tab: activeTab, mediaId: selectedMediaId }]);
-    if (params.mediaId) setSelectedMediaId(params.mediaId);
-    setCurrentView(view);
-  };
+  }, [location.pathname]);
 
   const goBack = () => {
-    if (navigationStack.length > 0) {
-      const last = navigationStack[navigationStack.length - 1];
-      setNavigationStack(prev => prev.slice(0, -1));
-      setActiveTab(last.tab);
-      setSelectedMediaId(last.mediaId);
-      setCurrentView(last.view);
-    } else {
-      navigateToDashboard();
-    }
+    navigate(-1);
   };
 
   useEffect(() => {
-    if (window.location.pathname.includes('update-password')) {
-      setCurrentView('update-password');
-    }
-
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         setSession(session);
@@ -219,10 +233,10 @@ export default function App() {
         setNewReviews([]);
       }
       if (event === 'PASSWORD_RECOVERY') {
-        setCurrentView('update-password');
+        navigate('/update-password');
       }
     });
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     if (session?.user && !session.isGuest) {
@@ -234,7 +248,7 @@ export default function App() {
     if (isAdmin) {
       fetchSuggestionCount();
     }
-  }, [isAdmin, currentView]);
+  }, [isAdmin, location.pathname]);
 
   const fetchUserProfile = async () => {
     if (!session?.user) return;
@@ -275,7 +289,7 @@ export default function App() {
         .from('reviews') 
         .select(`
           *,
-          media_items ( title )
+          media_items ( title, media_type )
         `)
         .gt('created_at', lastViewedAt);
 
@@ -293,7 +307,6 @@ export default function App() {
     }
   };
 
-  // ✅ NUEVO: Función especializada solo en marcar como leída
   const markReviewAsSeen = async (reviewId) => {
     setNewReviews(prev => prev.filter(r => r.id !== reviewId));
 
@@ -305,7 +318,6 @@ export default function App() {
         const newDismissed = [...currentDismissed, reviewIdString];
         setProfile(prev => ({ ...prev, dismissed_reviews: newDismissed }));
         
-        // Escribimos a la base de datos de forma asíncrona
         await supabase
           .from('profiles')
           .update({ dismissed_reviews: newDismissed })
@@ -314,10 +326,9 @@ export default function App() {
     }
   };
 
-  // Función que usa Notificaciones para ir a la vista además de marcar
-  const handleViewReviewFromNotification = (mediaId, reviewId) => {
+  const handleViewReviewFromNotification = (mediaId, reviewId, mediaType = 'movie') => {
     markReviewAsSeen(reviewId);
-    navigateTo('details', { mediaId });
+    navigate(`/media/${mediaType}/${mediaId}`);
   };
 
   const fetchSuggestionCount = async () => {
@@ -372,8 +383,7 @@ export default function App() {
     });
     setProfile({ username: 'Invitado', avatar_url: '', dismissed_reviews: [] });
     setIsAdmin(false);
-    setCurrentView('dashboard');
-    setNavigationStack([]);
+    navigate('/');
     setShowAuthModal(false);
   };
 
@@ -388,89 +398,58 @@ export default function App() {
       await supabase.auth.signOut();
       setSession(null);
     }
-    setActiveTab('feed');
-    setCurrentView('dashboard');
-    setNavigationStack([]);
+    navigate('/');
   };
 
   const navigateToDashboard = () => {
-    setSelectedMediaId(null);
-    setActiveTab('feed');
-    setCurrentView('dashboard');
-    setNavigationStack([]);
+    navigate('/');
     setRefreshKey(prev => prev + 1);
   };
 
   const navigateToNotifications = () => {
     if (session?.isGuest || !session) return;
-    setSelectedMediaId(null);
-    setCurrentView('notifications');
-    setNavigationStack([]);
+    navigate('/notifications');
     setIsDropdownOpen(false);
   };
 
   const navigateToMyReviews = () => {
     if (session?.isGuest || !session) return;
-    setSelectedMediaId(null);
-    setActiveTab('feed');
-    setCurrentView('my-reviews');
-    setNavigationStack([]);
+    navigate('/my-reviews');
     setIsDropdownOpen(false);
   };
 
   const navigateToWatchlist = () => {
     if (session?.isGuest || !session) return;
-    setSelectedMediaId(null);
-    setCurrentView('watchlist');
-    setNavigationStack([]);
+    navigate('/watchlist');
     setIsDropdownOpen(false);
   };
 
   const navigateToSettings = () => {
     if (session?.isGuest || !session) return;
-    setSelectedMediaId(null);
-    setCurrentView('settings');
-    setNavigationStack([]);
+    navigate('/settings');
     setIsDropdownOpen(false);
   };
 
   const navigateToAdminPanel = () => {
     if (!isAdmin) return;
-    setSelectedMediaId(null);
-    setCurrentView('admin-panel');
-    setNavigationStack([]);
+    navigate('/admin-panel');
     setIsDropdownOpen(false);
   };
 
   const handleTabChange = (tabName) => {
-    setActiveTab(tabName);
-    setSelectedMediaId(null);
-    setNavigationStack([]);
-
-    if (tabName === 'contact') {
-      setCurrentView('contact');
-    } else if (tabName === 'quiz') {
-      setCurrentView('quiz');
-    } else if (tabName === 'pixel') {
-      setCurrentView('pixel');
-    } else if (tabName === 'timeline') {
-      setCurrentView('timeline');
-    } else if (tabName === 'wordle') {
-      setCurrentView('wordle');
-    } else if (tabName === 'soup') {
-      setCurrentView('soup');
-    } else if (tabName === 'match') {
-      setCurrentView('match');
-    } else if (tabName === 'polls') {
-      setCurrentView('polls');
-    } else if (tabName === 'blu_ray_library') {
-      setCurrentView('blu_ray_library');
+    if (tabName === 'feed') {
+      navigate('/');
     } else {
-      setCurrentView('dashboard');
+      navigate(`/${tabName}`);
     }
   };
+  
+  // Función centralizada para navegar a los detalles asegurando el tipo correcto
+  const handleNavigateToMedia = (id, type = 'movie') => {
+    navigate(`/media/${type}/${id}`);
+  };
 
-  if (currentView === 'update-password') {
+  if (location.pathname === '/update-password') {
     return <UpdatePassword />;
   }
 
@@ -497,7 +476,7 @@ export default function App() {
             <div className="flex gap-2 sm:gap-4 items-center shrink-0">
               {session && !session.isGuest && (
                 <button
-                  onClick={() => { navigateTo('create'); setIsDropdownOpen(false); }}
+                  onClick={() => { navigate('/create'); setIsDropdownOpen(false); }}
                   className="inline-flex items-center gap-1 sm:gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-2.5 sm:px-5 py-2 rounded-xl font-bold hover:from-blue-700 hover:to-indigo-700 active:scale-95 transition-all shadow-md hover:shadow-lg text-[11px] sm:text-sm tracking-tight border border-blue-500/10 shrink-0"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5 sm:w-4 sm:h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
@@ -574,73 +553,77 @@ export default function App() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {currentView === 'dashboard' && (
-          <Dashboard key={refreshKey} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={(id) => navigateTo('details', { mediaId: id })} />
-        )}
-        {currentView === 'notifications' && session && !session.isGuest && (
-          <NotificationsPage 
-            newReviews={newReviews} 
-            onClearNotifications={handleClearNotifications} 
-            onViewReviews={handleViewReviews} 
-            onViewMovie={handleViewReviewFromNotification}
-            onBack={goBack} 
-          />
-        )}
-        {currentView === 'my-reviews' && session && !session.isGuest && (
-          <Dashboard key="my-library" isAdmin={isAdmin} activeTab={activeTab} userIdFilter={session.user.id} onViewMovie={(id) => navigateTo('details', { mediaId: id })} onBack={goBack} />
-        )}
-        {currentView === 'watchlist' && session && !session.isGuest && (
-          <Watchlist onViewMovie={(id) => navigateTo('details', { mediaId: id })} userId={session.user.id} onBack={goBack} />
-        )}
-        {currentView === 'details' && (
-          <MovieDetailsPage 
-            mediaId={selectedMediaId} 
-            isAdmin={isAdmin} 
-            onBack={goBack} 
-            // ✅ Pasamos los props necesarios para limpiar las notificaciones desde dentro
-            newReviews={newReviews}
-            markReviewAsSeen={markReviewAsSeen}
-          />
-        )}
-        {currentView === 'create' && session && !session.isGuest && (
-          <CreateReviewPage onReviewCreated={navigateToDashboard} />
-        )}
-        {currentView === 'settings' && session && !session.isGuest && (
-          <ProfileSettings session={session} onBack={goBack} onProfileUpdated={fetchUserProfile} />
-        )}
-        {currentView === 'leaderboard' && (
-          <UserLeaderboard />
-        )}
-        {currentView === 'admin-panel' && (
-          <AdminUserPanel isAdmin={isAdmin} />
-        )}
-        {currentView === 'contact' && (
-          <ContactAdminPage session={session} onBack={navigateToDashboard} />
-        )}
-        {currentView === 'quiz' && (
-          <QuizGame onBack={navigateToDashboard} />
-        )}
-        {currentView === 'pixel' && (
-          <PixelGame onBack={navigateToDashboard} />
-        )}
-        {currentView === 'timeline' && (
-          <TimelineGame onBack={navigateToDashboard} />
-        )}
-        {currentView === 'wordle' && (
-          <Wordle user={session && !session.isGuest ? session.user : null} />
-        )}
-        {currentView === 'soup' && (
-          <SopaLetras user={session && !session.isGuest ? session.user : null} />
-        )}
-        {currentView === 'match' && (
-          <MatchGame />
-        )}
-        {currentView === 'polls' && (
-          <PollsView isAdmin={isAdmin} />
-        )}
-        {currentView === 'blu_ray_library' && (
-          <MovieLibraryPage />
-        )}
+        <Routes>
+          <Route path="/" element={<Dashboard key={refreshKey} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/feed" element={<Dashboard key="feed" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/rankings" element={<Dashboard key="rankings" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/upcoming" element={<Dashboard key="upcoming" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/trailers" element={<Dashboard key="trailers" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/suggestions" element={<Dashboard key="suggestions" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/news" element={<Dashboard key="news" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+
+          {/* Rutas para Usuarios Logueados */}
+          {session && !session.isGuest && (
+            <>
+              <Route path="/notifications" element={
+                <NotificationsPage 
+                  newReviews={newReviews} 
+                  onClearNotifications={handleClearNotifications} 
+                  onViewReviews={handleViewReviews} 
+                  onViewMovie={handleViewReviewFromNotification}
+                  onBack={goBack} 
+                />
+              } />
+              <Route path="/my-reviews" element={
+                <Dashboard key="my-library" isAdmin={isAdmin} activeTab={activeTab} userIdFilter={session.user.id} onViewMovie={handleNavigateToMedia} onBack={goBack} />
+              } />
+              <Route path="/watchlist" element={
+                <Watchlist onViewMovie={handleNavigateToMedia} userId={session.user.id} onBack={goBack} />
+              } />
+              <Route path="/create" element={<CreateReviewPage onReviewCreated={navigateToDashboard} />} />
+              <Route path="/settings" element={<ProfileSettings session={session} onBack={goBack} onProfileUpdated={fetchUserProfile} />} />
+            </>
+          )}
+
+          {/* Detalles de Película (ruta legacy por si hay links guardados) */}
+          <Route path="/movie/:id" element={
+            <MovieDetailsWrapper 
+              isAdmin={isAdmin} 
+              onBack={goBack} 
+              newReviews={newReviews}
+              markReviewAsSeen={markReviewAsSeen}
+            />
+          } />
+
+          {/* NUEVAS RUTAS DE MEDIA Y ACTORES */}
+          <Route path="/media/:type/:id" element={
+            <MediaDetailsWrapper 
+              isAdmin={isAdmin} 
+              onBack={goBack} 
+              newReviews={newReviews}
+              markReviewAsSeen={markReviewAsSeen}
+            />
+          } />
+          
+          <Route path="/actor/:id" element={
+            <ActorDetailsWrapper 
+              onBack={goBack} 
+            />
+          } />
+          
+          {/* Resto de Secciones, Juegos y Herramientas */}
+          <Route path="/leaderboard" element={<UserLeaderboard />} />
+          <Route path="/admin-panel" element={<AdminUserPanel isAdmin={isAdmin} />} />
+          <Route path="/contact" element={<ContactAdminPage session={session} onBack={navigateToDashboard} />} />
+          <Route path="/quiz" element={<QuizGame onBack={navigateToDashboard} />} />
+          <Route path="/pixel" element={<PixelGame onBack={navigateToDashboard} />} />
+          <Route path="/timeline" element={<TimelineGame onBack={navigateToDashboard} />} />
+          <Route path="/wordle" element={<Wordle user={session && !session.isGuest ? session.user : null} />} />
+          <Route path="/soup" element={<SopaLetras user={session && !session.isGuest ? session.user : null} />} />
+          <Route path="/match" element={<MatchGame />} />
+          <Route path="/polls" element={<PollsView isAdmin={isAdmin} />} />
+          <Route path="/blu_ray_library" element={<MovieLibraryPage />} />
+        </Routes>
       </main>
 
       {showAuthModal && (

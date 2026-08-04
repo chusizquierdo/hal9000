@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import ActorDetailsPage from './ActorDetailsPage';
+import { useNavigate } from 'react-router-dom';
 
 // ✅ Añadimos los nuevos props newReviews y markReviewAsSeen
 export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews = [], markReviewAsSeen = () => {} }) {
+  const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(null);
   const [movieData, setMovieData] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -24,8 +25,6 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
   const [supabaseItemId, setSupabaseItemId] = useState(null);
   const [trailerKey, setTrailerKey] = useState('');
   const [recommendations, setRecommendations] = useState([]);
-
-  const [selectedActorId, setSelectedActorId] = useState(null);
 
   // --- Lógica de Formato Markdown ---
   const applyFormat = (format) => {
@@ -71,6 +70,10 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
   useEffect(() => {
     let active = true;
     const resolveInitialId = async () => {
+      // Determinamos el tipo basándonos en la URL por si no existe en Supabase
+      const urlIsTv = window.location.pathname.includes('/tv/');
+      const fallbackType = urlIsTv ? 'tv' : 'movie';
+
       try {
         const { data: item } = await supabase
           .from('media_items')
@@ -86,14 +89,14 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
           setSupabaseItemId(mediaId);
         } else {
           setCurrentTmdbId(mediaId);
-          setCurrentMediaType('movie');
+          setCurrentMediaType(fallbackType); // Actualizado para evitar bloqueos
           setSupabaseItemId(null);
         }
       } catch (err) {
         console.error("Error resolviendo ID inicial", err);
         if (!active) return;
         setCurrentTmdbId(mediaId);
-        setCurrentMediaType('movie');
+        setCurrentMediaType(fallbackType); // Actualizado para evitar bloqueos
         setSupabaseItemId(null);
       }
     };
@@ -473,7 +476,6 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
     const dbItemId = await ensureMediaItemExistsInDb();
     if (!dbItemId) {
-      // El error ya lo arroja ensureMediaItemExistsInDb()
       return;
     }
 
@@ -533,21 +535,6 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
     };
     return statuses[status] || status || 'Desconocido';
   };
-
-  if (selectedActorId) {
-    return (
-      <ActorDetailsPage 
-        actorId={selectedActorId} 
-        onBack={() => setSelectedActorId(null)} 
-        onMediaClick={(tmdbId, mediaType) => {
-          setCurrentTmdbId(tmdbId);
-          setCurrentMediaType(mediaType);
-          setSelectedActorId(null);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
 
   if (!movieData) return <div className="p-8 text-center text-gray-500 font-medium">Cargando ficha técnica premium...</div>;
 
@@ -651,7 +638,10 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
                   {cast.map(actor => (
                     <div 
                       key={actor.id} 
-                      onClick={() => setSelectedActorId(actor.id)} 
+                      onClick={() => {
+                        navigate(`/actor/${actor.id}`);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
                       className="w-24 shrink-0 cursor-pointer group snap-start"
                     >
                       <div className="h-32 w-full rounded-xl overflow-hidden shadow-sm border border-gray-100 bg-gray-100">
@@ -717,7 +707,14 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
           <h2 className="text-xl font-extrabold text-gray-900 mb-4 tracking-tight">✨ Títulos similares recomendados</h2>
           <div className="flex overflow-x-auto gap-4 pb-3 scrollbar-thin scrollbar-thumb-gray-200 snap-x">
             {recommendations.map((rec) => (
-              <div key={rec.id} onClick={() => { setCurrentTmdbId(rec.id); setCurrentMediaType(rec.media_type || 'movie'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="w-32 shrink-0 cursor-pointer group snap-start">
+              <div 
+                key={rec.id} 
+                onClick={() => { 
+                  navigate(`/media/${rec.media_type || 'movie'}/${rec.id}`); 
+                  window.scrollTo({ top: 0, behavior: 'smooth' }); 
+                }} 
+                className="w-32 shrink-0 cursor-pointer group snap-start"
+              >
                 <div className="relative h-44 w-full rounded-xl overflow-hidden shadow-sm group-hover:shadow-md transition-all border border-gray-100 bg-gray-50">
                   {rec.poster_path ? (
                     <img src={`https://image.tmdb.org/t/p/w200${rec.poster_path}`} alt={rec.title || rec.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />

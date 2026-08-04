@@ -1,11 +1,36 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobileGamesOpen, setIsMobileGamesOpen] = useState(false);
   const [isDesktopGamesOpen, setIsDesktopGamesOpen] = useState(false);
+  
+  const location = useLocation();
 
-  // Hemos movido 'blu_ray_library' aquí para que esté disponible para todos los usuarios
+  // Determinamos la pestaña activa leyendo la URL para enlaces directos
+  let currentActive = activeTab;
+  const path = location.pathname.substring(1); // Quita la barra inicial (ej. '/quiz' -> 'quiz')
+  
+  const routeToTabMap = {
+    'contact': 'contact',
+    'quiz': 'quiz',
+    'pixel': 'pixel',
+    'timeline': 'timeline',
+    'wordle': 'wordle',
+    'soup': 'soup',
+    'match': 'match',
+    'polls': 'polls',
+    'blu_ray_library': 'blu_ray_library'
+  };
+
+  if (routeToTabMap[path]) {
+    currentActive = routeToTabMap[path];
+  } else if (path === '' || path.startsWith('movie/')) {
+    // En la página principal o detalles de película, usamos el estado interno del Dashboard
+    currentActive = activeTab;
+  }
+
   const baseTabs = [
     { id: 'feed', label: 'Biblioteca' },
     { id: 'rankings', label: 'Tops' },
@@ -16,7 +41,6 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
     { id: 'blu_ray_library', label: 'Mi Videoteca' }, 
   ];
 
-  // Ahora 'mainTabs' simplemente añade las secciones comunes de Noticias y Encuestas
   const mainTabs = [
     ...baseTabs,
     { id: 'news', label: 'Noticias' },
@@ -33,13 +57,14 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
   ];
 
   let currentLabel = 'Biblioteca';
-  const foundMain = mainTabs.find(t => t.id === activeTab);
-  const foundGame = gameTabs.find(t => t.id === activeTab);
+  const foundMain = mainTabs.find(t => t.id === currentActive);
+  const foundGame = gameTabs.find(t => t.id === currentActive);
+  
   if (foundMain) currentLabel = foundMain.label;
   if (foundGame) currentLabel = `Juegos: ${foundGame.label}`;
-  if (activeTab === 'contact') currentLabel = 'Contactar Admin';
+  if (currentActive === 'contact') currentLabel = 'Contactar Admin';
 
-  const isGameActive = activeTab === 'quiz' || activeTab === 'pixel' || activeTab === 'timeline' || activeTab === 'wordle' || activeTab === 'soup' || activeTab === 'match';
+  const isGameActive = ['quiz', 'pixel', 'timeline', 'wordle', 'soup', 'match'].includes(currentActive);
 
   return (
     <div className="max-w-7xl mx-auto px-4 mt-4 relative">
@@ -64,10 +89,10 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
                 <button
                   key={tab.id}
                   onClick={() => { onTabChange(tab.id); setIsOpen(false); }}
-                  className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between ${activeTab === tab.id ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}`}
+                  className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between ${currentActive === tab.id ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}`}
                 >
                   <span>{tab.label}</span>
-                  {activeTab === tab.id && <span className="text-blue-600 text-xs">●</span>}
+                  {currentActive === tab.id && <span className="text-blue-600 text-xs">●</span>}
                 </button>
               ))}
               <div className="border-t border-b border-gray-100 my-1">
@@ -86,10 +111,10 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
                       <button
                         key={subTab.id}
                         onClick={() => { onTabChange(subTab.id); setIsOpen(false); }}
-                        className={`w-full text-left px-4 py-2 text-sm font-bold transition-colors flex items-center justify-between ${activeTab === subTab.id ? 'text-blue-600 font-black' : 'text-gray-500 hover:text-gray-800'}`}
+                        className={`w-full text-left px-4 py-2 text-sm font-bold transition-colors flex items-center justify-between ${currentActive === subTab.id ? 'text-blue-600 font-black' : 'text-gray-500 hover:text-gray-800'}`}
                       >
                         <span>• {subTab.label}</span>
-                        {activeTab === subTab.id && <span className="text-blue-600 mr-4">●</span>}
+                        {currentActive === subTab.id && <span className="text-blue-600 mr-4">●</span>}
                       </button>
                     ))}
                   </div>
@@ -97,10 +122,10 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
               </div>
               <button
                 onClick={() => { onTabChange('contact'); setIsOpen(false); }}
-                className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between ${activeTab === 'contact' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}`}
+                className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between ${currentActive === 'contact' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}`}
               >
                 <span>Contactar Admin</span>
-                {activeTab === 'contact' && <span className="text-blue-600 text-xs">●</span>}
+                {currentActive === 'contact' && <span className="text-blue-600 text-xs">●</span>}
               </button>
             </div>
           </>
@@ -114,7 +139,7 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
             key={tab.id}
             onClick={() => onTabChange(tab.id)} 
             className={`font-bold whitespace-nowrap transition-colors border-b-2 ${
-              activeTab === tab.id ? 'text-blue-600 border-blue-600' : 'text-gray-500 border-transparent hover:text-gray-700'
+              currentActive === tab.id ? 'text-blue-600 border-blue-600' : 'text-gray-500 border-transparent hover:text-gray-700'
             }`}
           >
             {tab.label}
@@ -148,7 +173,7 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
                     key={subTab.id}
                     onClick={() => { onTabChange(subTab.id); setIsDesktopGamesOpen(false); }}
                     className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors ${
-                      activeTab === subTab.id ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      currentActive === subTab.id ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                     }`}
                   >
                     {subTab.id === 'quiz' ? '🏆 Trivial Quiz' : 
@@ -167,7 +192,7 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
         <button 
           onClick={() => onTabChange('contact')} 
           className={`font-bold whitespace-nowrap transition-colors border-b-2 ${
-            activeTab === 'contact' ? 'text-blue-600 border-blue-600' : 'text-gray-500 border-transparent hover:text-gray-700'
+            currentActive === 'contact' ? 'text-blue-600 border-blue-600' : 'text-gray-500 border-transparent hover:text-gray-700'
           }`}
         >
           Contactar Admin

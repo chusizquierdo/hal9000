@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import * as Sentry from "@sentry/react"; // 1. IMPORTAMOS SENTRY
+import * as Sentry from "@sentry/react";
 import MediaSearch from './MediaSearch';
-import ActorDetailsPage from './ActorDetailsPage';
+import { useNavigate } from 'react-router-dom';
 
 export default function CreateReviewPage({ onReviewCreated }) {
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [comment, setComment] = useState('');
-  const [rating, setRating] = useState(5.0); // Iniciamos en 5.0 para el selector de medias estrellas
+  const [rating, setRating] = useState(5.0); 
   const [loading, setLoading] = useState(false);
   const [isInWatchlist, setIsInWatchlist] = useState(false);
   const [watchlistId, setWatchlistId] = useState(null);
@@ -21,7 +21,9 @@ export default function CreateReviewPage({ onReviewCreated }) {
   const [trailerKey, setTrailerKey] = useState('');
   const [recommendations, setRecommendations] = useState([]);
   const [detailsLoading, setDetailsLoading] = useState(false);
-  const [selectedActorId, setSelectedActorId] = useState(null);
+  
+  // Instanciamos el hook de navegación para cambiar las URLs
+  const navigate = useNavigate();
 
   // --- Lógica de Formato Markdown ---
   const applyFormat = (format) => {
@@ -103,7 +105,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
       }
     } catch (e) { 
       console.error("❌ Error al obtener créditos o detalles principales:", e); 
-      Sentry.captureException(e); // Enviar error de detalles a Sentry
+      Sentry.captureException(e); 
     }
 
     try {
@@ -112,7 +114,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
       setWatchProviders(providersData.results?.ES?.flatrate || []);
     } catch (e) { 
       console.error("❌ Error al obtener proveedores de streaming:", e); 
-      Sentry.captureException(e); // Enviar error de proveedores a Sentry
+      Sentry.captureException(e); 
     }
 
     try {
@@ -129,7 +131,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
     } catch (e) { 
       console.error("❌ Error al obtener el trailer oficial:", e);
       setTrailerKey(''); 
-      Sentry.captureException(e); // Enviar error de trailer a Sentry
+      Sentry.captureException(e); 
     }
 
     try {
@@ -139,7 +141,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
     } catch (e) { 
       console.error("❌ Error al obtener recommendations:", e);
       setRecommendations([]); 
-      Sentry.captureException(e); // Enviar error de recomendaciones a Sentry
+      Sentry.captureException(e); 
     }
 
     setDetailsLoading(false);
@@ -174,7 +176,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
       setWatchlistId(null);
     } catch (err) {
       console.error("⚠️ Error silencioso al verificar la watchlist:", err);
-      Sentry.captureException(err); // Capturar fallo al verificar lista
+      Sentry.captureException(err); 
     }
   };
 
@@ -208,7 +210,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
       }
     } catch (error) {
       console.error("❌ Fallo crítico en handleToggleWatchlist:", error);
-      Sentry.captureException(error); // Notificar a Sentry el error de pendientes
+      Sentry.captureException(error); 
       alert("Error al actualizar la lista de pendientes. Revisa la consola.");
     } finally {
       setWatchlistLoading(false);
@@ -222,7 +224,6 @@ export default function CreateReviewPage({ onReviewCreated }) {
     setLoading(true);
     
     try {
-      // 1. Verificar sesión del usuario
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) {
         console.error("❌ Error de Supabase Auth al obtener el usuario:", userError);
@@ -233,7 +234,6 @@ export default function CreateReviewPage({ onReviewCreated }) {
         return alert("Debes iniciar sesión."); 
       }
 
-      // 2. Mapear y sanear el objeto de la película
       const apiIdString = selectedMedia.id ? String(selectedMedia.id) : null;
       const finalTitle = selectedMedia.title || selectedMedia.name || movieData?.title || movieData?.name || "Título Desconocido";
       const finalMediaType = selectedMedia.media_type || movieData?.media_type || 'movie';
@@ -250,13 +250,12 @@ export default function CreateReviewPage({ onReviewCreated }) {
       if (!mediaPayload.api_id) {
         const idError = new Error("ERROR CRÍTICO FRONTEND: 'api_id' es null o undefined antes de enviar.");
         console.error("❌", idError.message);
-        Sentry.captureException(idError); // Forzar reporte inmediato a Sentry
+        Sentry.captureException(idError);
         alert("El ID de la película no es válido. Comprueba la consola.");
         setLoading(false);
         return;
       }
 
-      // 3. Ejecutar inserción/actualización de la película
       const { data: media, error: mediaError } = await supabase
         .from('media_items')
         .upsert(mediaPayload, { onConflict: 'api_id' })
@@ -266,7 +265,6 @@ export default function CreateReviewPage({ onReviewCreated }) {
       if (mediaError) {
         console.error("❌ ERROR RETORNADO POR SUPABASE EN 'media_items':");
         console.dir(mediaError);
-        console.error(`Detalles: ${mediaError.details} | Pista: ${mediaError.hint} | Mensaje: ${mediaError.message}`);
         throw mediaError;
       }
 
@@ -276,7 +274,6 @@ export default function CreateReviewPage({ onReviewCreated }) {
         throw noMediaError;
       }
 
-      // 4. Verificar existencia de reseña previa
       const { data: existing, error: searchError } = await supabase
         .from('reviews')
         .select('id')
@@ -291,7 +288,6 @@ export default function CreateReviewPage({ onReviewCreated }) {
 
       const parsedRating = parseFloat(rating);
 
-      // 5. Insertar o actualizar reseña final (Añadido created_at)
       if (existing) {
           if (window.confirm("¿Sustituir tu reseña anterior existente para este título?")) {
             const { error: updateError } = await supabase
@@ -299,7 +295,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
               .update({ 
                 comment, 
                 rating: parsedRating,
-                created_at: new Date().toISOString() // Setea fecha y hora actual al actualizar
+                created_at: new Date().toISOString() 
               })
               .eq('id', existing.id);
             
@@ -319,7 +315,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
               media_id: media.id, 
               comment, 
               rating: parsedRating,
-              created_at: new Date().toISOString() // Setea fecha y hora actual al crear
+              created_at: new Date().toISOString() 
             });
           
           if (insertError) {
@@ -332,27 +328,12 @@ export default function CreateReviewPage({ onReviewCreated }) {
       
     } catch (catchError) {
       console.error("💥 EXCEPCIÓN DETECTADA EN EL FLUJO:", catchError);
-      Sentry.captureException(catchError); // 2. CAPTURAMOS CUALQUIER EXCEPCIÓN DEL FLUJO DE RESEÑAS
+      Sentry.captureException(catchError);
       alert(`Error al registrar el contenido en la base de datos.\n\nMensaje técnico: ${catchError.message || catchError}`);
     } finally {
       setLoading(false);
     }
   };
-
-  // --- Vista de Ficha de Actor ---
-  if (selectedActorId) {
-    return (
-      <ActorDetailsPage 
-        actorId={selectedActorId} 
-        onBack={() => setSelectedActorId(null)} 
-        onMediaClick={(tmdbId, mediaType) => {
-          setSelectedActorId(null);
-          setSelectedMedia({ id: tmdbId, media_type: mediaType });
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
-    );
-  }
 
   // --- Estado 1: Buscador inicial si no hay contenido seleccionado ---
   if (!selectedMedia) {
@@ -478,7 +459,8 @@ export default function CreateReviewPage({ onReviewCreated }) {
                   {cast.map(actor => (
                     <div 
                       key={actor.id} 
-                      onClick={() => setSelectedActorId(actor.id)} 
+                      // NAVEGACIÓN HACIA LA RUTA DEL ACTOR PARA GENERAR URL PROPIA
+                      onClick={() => navigate(`/actor/${actor.id}`)} 
                       className="w-24 shrink-0 cursor-pointer group snap-start"
                     >
                       <div className="h-32 w-full rounded-xl overflow-hidden shadow-sm border border-gray-100 bg-gray-100">
@@ -549,15 +531,8 @@ export default function CreateReviewPage({ onReviewCreated }) {
             {recommendations.map((rec) => (
               <div 
                 key={rec.id} 
-                onClick={() => { 
-                  setSelectedMedia({ 
-                    id: rec.id, 
-                    media_type: rec.media_type || 'movie', 
-                    title: rec.title || rec.name, 
-                    poster_path: rec.poster_path 
-                  }); 
-                  window.scrollTo({ top: 0, behavior: 'smooth' }); 
-                }} 
+                // NAVEGACIÓN HACIA LA RUTA DE DETALLES DEL TÍTULO RECOMENDADO PARA GENERAR URL PROPIA
+                onClick={() => navigate(`/media/${rec.media_type || 'movie'}/${rec.id}`)}
                 className="w-32 shrink-0 cursor-pointer group snap-start"
               >
                 <div className="relative h-44 w-full rounded-xl overflow-hidden shadow-sm group-hover:shadow-md transition-all border border-gray-100 bg-gray-50">
@@ -576,7 +551,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
 
       <hr className="my-8" />
       
-      {/* Formulario de envío integrado con el diseño premium */}
+      {/* Formulario de envío */}
       <h2 className="text-2xl font-bold mb-4">Tu valoración</h2>
       <div className="p-4 sm:p-6 bg-gray-50 rounded-2xl mb-4 border border-gray-100">
         {isNotReleasedYet ? (
