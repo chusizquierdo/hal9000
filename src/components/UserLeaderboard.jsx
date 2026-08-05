@@ -84,7 +84,6 @@ export default function UserLeaderboard({ onViewMovie }) {
         sopaEasy: user.sopa_easy_time,   
         sopaNormal: user.sopa_normal_time,
         sopaHard: user.sopa_hard_time,
-        // CORRECCIÓN: Si no han jugado o da null, se asigna 0 por defecto para evitar fallos de ordenamiento
         matchEasy: user.match_easy_score !== null && user.match_easy_score !== undefined ? user.match_easy_score : 0, 
         matchNormal: user.match_normal_score !== null && user.match_normal_score !== undefined ? user.match_normal_score : 0,
         matchHard: user.match_hard_score !== null && user.match_hard_score !== undefined ? user.match_hard_score : 0
@@ -532,7 +531,8 @@ export default function UserLeaderboard({ onViewMovie }) {
                     ) : !userReviews[user.id] || userReviews[user.id].length === 0 ? (
                       <p className="text-xs font-medium text-gray-400 italic">Este usuario no ha guardado comentarios escritos en cartelera.</p>
                     ) : (
-                      <div className="grid grid-cols-1 gap-3">
+                      <div className="grid grid-cols-1 gap-3 max-h-96 overflow-y-auto overscroll-contain pr-2">
+                        {/* Corrección aplicada: contenedor con clases para scroll vertical infinito limitado en altura */}
                         {userReviews[user.id].map((review) => (
                           <div key={review.id} className="p-4 bg-white border border-gray-100 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                             <div className="space-y-1">
