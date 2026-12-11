@@ -43,11 +43,40 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
   const renderFormattedComment = (text) => {
     if (!text) return text;
-    let formatted = text
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/\[spoiler\](.*?)\[\/spoiler\]/g, '<span class="spoiler-blur" onclick="this.classList.add(\'revealed\')">$1</span>');
-    return <span className="whitespace-pre-wrap break-words" dangerouslySetInnerHTML={{ __html: formatted }} />;
+
+    const renderTokens = (value, level = 0) => {
+      if (level >= 3) return value;
+      const pattern = /(\[spoiler\]([\s\S]*?)\[\/spoiler\]|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*)/g;
+      const nodes = [];
+      let cursor = 0;
+      for (const match of value.matchAll(pattern)) {
+        const index = match.index;
+        if (index > cursor) nodes.push(value.slice(cursor, index));
+        if (match[2] !== undefined) {
+          nodes.push(
+            <span key={index} className="spoiler-blur" role="button" tabIndex={0}
+              onClick={(event) => event.currentTarget.classList.add('revealed')}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  event.currentTarget.classList.add('revealed');
+                }
+              }}>
+              {renderTokens(match[2], level + 1)}
+            </span>
+          );
+        } else if (match[3] !== undefined) {
+          nodes.push(<strong key={index}>{match[3]}</strong>);
+        } else {
+          nodes.push(<em key={index}>{match[4]}</em>);
+        }
+        cursor = index + match[0].length;
+      }
+      if (cursor < value.length) nodes.push(value.slice(cursor));
+      return nodes;
+    };
+
+    return <span className="whitespace-pre-wrap break-words">{renderTokens(String(text))}</span>;
   };
 
   const formatDate = (dateString) => {
