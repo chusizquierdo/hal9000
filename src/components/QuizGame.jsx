@@ -1,10 +1,10 @@
+import { tmdbUrl } from '../tmdbConfig';
 import React, { useState, useEffect } from 'react';
 import { ALL_QUIZ_QUESTIONS } from './quizData';
 import { supabase } from "../supabaseClient";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 // Tu API Key de TMDb activa para las fotos reales de Hollywood tanto en local como en producción
-const TMDB_API_KEY = '8005d659cd2756fbe0a09eaba113b878';
 
 // MODIFICACIÓN: Límite de tiempo optimizado a 10 segundos por pregunta
 const TIME_LIMIT_PER_QUESTION = 20;
@@ -74,10 +74,9 @@ export default function QuizGame({ onBack }) {
 
     setMovieImage(defaultFallback);
 
-    if (!TMDB_API_KEY) return;
 
     const query = encodeURIComponent(currentQuestion.tituloPelicula);
-    fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${query}&language=es-ES`)
+    fetch(tmdbUrl(`search/movie?query=${query}&language=es-ES`))
       .then(res => {
         if (!res.ok) throw new Error("Respuesta de API incorrecta al buscar película.");
         return res.json();

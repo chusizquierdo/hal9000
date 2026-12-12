@@ -1,8 +1,8 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 import DetailModal from './DetailModal';
 
-const API_KEY = "8005d659cd2756fbe0a09eaba113b878";
 const ITEMS_PER_PAGE = 30;
 
 export default function MovieLibraryPage() {
@@ -162,7 +162,7 @@ export default function MovieLibraryPage() {
     if (!searchQuery.trim()) return;
     setLoading(true);
     try {
-      const res = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&language=es-ES&query=${encodeURIComponent(searchQuery)}&page=1`);
+      const res = await fetch(tmdbUrl(`search/movie?language=es-ES&query=${encodeURIComponent(searchQuery)}&page=1`));
       const data = await res.json();
       setSearchResults(data.results || []);
     } catch (err) {

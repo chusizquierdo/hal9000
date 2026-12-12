@@ -1,0 +1,36 @@
+const allowedPath = /^(?:search\/(?:movie|tv|multi|person)|discover\/(?:movie|tv)|(?:movie|tv)\/(?:top_rated|upcoming)|(?:movie|tv)\/\d+(?:\/(?:credits|videos|recommendations|images|watch\/providers))?|person\/\d+(?:\/(?:combined_credits|movie_credits))?|watch\/providers\/regions)$/;
+const allowedParams = new Set(['language','query','page','region','sort_by','vote_count.gte','with_genres','primary_release_date.lte','primary_release_date.gte','watch_region','with_watch_monetization_types','release_date.gte','release_date.lte','with_release_type','append_to_response','with_watch_providers','with_cast','with_crew','with_people','vote_average.gte','vote_average.lte','primary_release_year','year','with_original_language','first_air_date_year','include_adult','with_runtime.gte','with_runtime.lte','with_companies','with_keywords','without_genres','with_origin_country']);
+function json(res, status, body) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(body));
+}
+export function createTmdbHandler(getKey) {
+  return async function handler(req, res) {
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      return json(res, 405, { error: 'Method not allowed' });
+    }
+    const input = new URL(req.url, 'http://localhost').searchParams;
+    const path = input.get('path') || '';
+    if (!allowedPath.test(path) || input.toString().length > 4096) return json(res, 400, { error: 'Invalid TMDB request' });
+    const key = getKey();
+    if (!key) return json(res, 503, { error: 'TMDB is not configured' });
+    const upstream = new URL('https://api.themoviedb.org/3/' + path);
+    for (const [name, value] of input) {
+      if (allowedParams.has(name)) upstream.searchParams.set(name, value);
+    }
+    if (upstream.searchParams.has('append_to_response') && upstream.searchParams.get('append_to_response') !== 'credits') return json(res, 400, { error: 'Invalid append_to_response' });
+    upstream.searchParams.set('api_key', key);
+    try {
+      const response = await fetch(upstream, { signal: AbortSignal.timeout(8000), redirect: 'error' });
+      if (!response.ok) return json(res, response.status === 429 ? 429 : response.status === 404 ? 404 : 502, { error: 'TMDB request failed' });
+      const data = await response.json();
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=60');
+      return json(res, 200, data);
+    } catch {
+      return json(res, 502, { error: 'TMDB unavailable' });
+    }
+  };
+}
+export default createTmdbHandler(() => process.env.TMDB_API_KEY);

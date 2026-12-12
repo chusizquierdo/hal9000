@@ -1,10 +1,10 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useState, useEffect } from 'react';
 // IMPORTAMOS EL CLIENTE DE SUPABASE (Ajusta la ruta si tu archivo está en otra carpeta)
 import { supabase } from '../supabaseClient';
 // Importamos el listado desde la raíz de src
 import { HOLLYWOOD_ACTORS } from '../listados';
 
-const TMDB_API_KEY = "8005d659cd2756fbe0a09eaba113b878";
 
 // Modifica este número para cambiar cuántas parejas aparecen por ronda
 const ITEMS_PER_ROUND = 8;
@@ -82,7 +82,7 @@ export default function MatchGame({ onBack }) {
         randomActors.map(async (actorName, index) => {
           // PASO 1: Buscar los datos del actor para conseguir su ID y su foto de perfil
           const personResponse = await fetch(
-            `https://api.themoviedb.org/3/search/person?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(actorName)}&language=es-ES`
+            tmdbUrl(`search/person?query=${encodeURIComponent(actorName)}&language=es-ES`)
           );
           const personData = await personResponse.json();
           const person = personData.results?.[0];
@@ -98,7 +98,7 @@ export default function MatchGame({ onBack }) {
 
             // PASO 2: Solicitar todos los créditos de películas de ese actor
             const creditsResponse = await fetch(
-              `https://api.themoviedb.org/3/person/${person.id}/movie_credits?api_key=${TMDB_API_KEY}&language=es-ES`
+              tmdbUrl(`person/${person.id}/movie_credits?language=es-ES`)
             );
             const creditsData = await creditsResponse.json();
             

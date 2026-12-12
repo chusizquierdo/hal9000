@@ -1,11 +1,10 @@
+import { tmdbUrl } from '../tmdbConfig';
 import React, { useState, useEffect } from 'react';
 import { supabase } from "../supabaseClient";
 import { POPULAR_MOVIES_POOL } from '../listados';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 // CONFIGURACIÓN DE LA API DE TMDB
-const TMDB_API_KEY = '8005d659cd2756fbe0a09eaba113b878';
-const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w342'; 
 
 
@@ -64,7 +63,7 @@ export default function TimelineGame({ onBack }) {
       for (const title of usedTitlesPool) {
         if (fetchedMovies.length === 5) break;
 
-        const res = await fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(title)}&language=es-ES`);
+        const res = await fetch(tmdbUrl(`search/movie?query=${encodeURIComponent(title)}&language=es-ES`));
         if (!res.ok) throw new Error(`Fallo al consultar la película: ${title}`);
         
         const data = await res.json();
