@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as Sentry from "@sentry/react";
@@ -17,7 +18,7 @@ export default function ActorDetailsPage({ actorId, onBack }) {
     try {
       // 1. Obtener biografía e información general
       const infoRes = await fetch(
-        `https://api.themoviedb.org/3/person/${actorId}?api_key=8005d659cd2756fbe0a09eaba113b878&language=es-ES`
+        tmdbUrl(`person/${actorId}?language=es-ES`)
       );
       
       if (!infoRes.ok) throw new Error(`Error HTTP al solicitar información del actor con ID ${actorId}`);
@@ -27,7 +28,7 @@ export default function ActorDetailsPage({ actorId, onBack }) {
 
       // 2. Obtener filmografía completa
       const creditsRes = await fetch(
-        `https://api.themoviedb.org/3/person/${actorId}/combined_credits?api_key=8005d659cd2756fbe0a09eaba113b878&language=es-ES`
+        tmdbUrl(`person/${actorId}/combined_credits?language=es-ES`)
       );
       
       if (!creditsRes.ok) throw new Error(`Error HTTP al solicitar créditos del actor con ID ${actorId}`);

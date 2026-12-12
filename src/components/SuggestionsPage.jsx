@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react";
 
@@ -55,7 +56,7 @@ export default function SuggestionsPage({ onViewMovie }) {
     setLoading(true);
     const today = new Date().toISOString().split('T')[0];
     
-    let url = `https://api.themoviedb.org/3/discover/movie?api_key=8005d659cd2756fbe0a09eaba113b878&language=es-ES&sort_by=popularity.desc&vote_count.gte=50&primary_release_date.lte=${today}&watch_region=ES&with_watch_monetization_types=flatrate|rent|buy|free|ads&page=${page}`;
+    let url = tmdbUrl(`discover/movie?language=es-ES&sort_by=popularity.desc&vote_count.gte=50&primary_release_date.lte=${today}&watch_region=ES&with_watch_monetization_types=flatrate|rent|buy|free|ads&page=${page}`);
     
     url += `&vote_average.gte=${filters.minRating || 6}`;
 
@@ -91,7 +92,7 @@ export default function SuggestionsPage({ onViewMovie }) {
       return;
     }
     try {
-      const res = await fetch(`https://api.themoviedb.org/3/search/person?api_key=8005d659cd2756fbe0a09eaba113b878&query=${encodeURIComponent(filters.personQuery)}`);
+      const res = await fetch(tmdbUrl(`search/person?query=${encodeURIComponent(filters.personQuery)}`));
       const data = await res.json();
       if (data.results && data.results.length > 0) {
         updateFilter({ ...filters, personId: data.results[0].id });

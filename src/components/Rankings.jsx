@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
@@ -49,10 +50,10 @@ export default function Rankings({ onViewMovie }) {
     try {
       let url = '';
       if (selectedGenre === 'all') {
-        url = `https://api.themoviedb.org/3/${mediaType}/top_rated?api_key=8005d659cd2756fbe0a09eaba113b878&language=es-ES&page=1`;
+        url = tmdbUrl(`${mediaType}/top_rated?language=es-ES&page=1`);
       } else {
         const minVotes = mediaType === 'movie' ? 500 : 150;
-        url = `https://api.themoviedb.org/3/discover/${mediaType}?api_key=8005d659cd2756fbe0a09eaba113b878&language=es-ES&sort_by=vote_average.desc&vote_count.gte=${minVotes}&with_genres=${selectedGenre}&page=1`;
+        url = tmdbUrl(`discover/${mediaType}?language=es-ES&sort_by=vote_average.desc&vote_count.gte=${minVotes}&with_genres=${selectedGenre}&page=1`);
       }
       const res = await fetch(url);
       if (!res.ok) throw new Error("Error en la respuesta al consultar Rankings Globales.");
@@ -81,16 +82,15 @@ export default function Rankings({ onViewMovie }) {
   const fetchBoxOfficeRankings = async () => {
     setLoading(true);
     try {
-      const API_KEY = "8005d659cd2756fbe0a09eaba113b878";
       const pages = [1, 2, 3, 4, 5];
-      const pagePromises = pages.map(p => fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&language=es-ES&sort_by=revenue.desc&page=${p}`).then(res => {
+      const pagePromises = pages.map(p => fetch(tmdbUrl(`discover/movie?language=es-ES&sort_by=revenue.desc&page=${p}`)).then(res => {
         if (!res.ok) throw new Error(`Fallo al descargar página de taquilla ${p}`);
         return res.json();
       }));
       const pagesData = await Promise.all(pagePromises);
       let rawMovies = pagesData.flatMap(d => d.results || []);
       
-      const detailsData = await Promise.all(rawMovies.slice(0, 100).map(m => fetch(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${API_KEY}&language=es-ES`).then(res => {
+      const detailsData = await Promise.all(rawMovies.slice(0, 100).map(m => fetch(tmdbUrl(`movie/${m.id}?language=es-ES`)).then(res => {
         if (!res.ok) throw new Error(`Fallo al descargar detalles financieros de película ${m.id}`);
         return res.json();
       })));

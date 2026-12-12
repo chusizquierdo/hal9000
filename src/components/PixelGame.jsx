@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from "../supabaseClient";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -5,8 +6,6 @@ import { POPULAR_MOVIES_POOL } from '../listados';
 import { HOLLYWOOD_ACTORS } from '../listados';
 
 // CONFIGURACIÓN DE LA API DE TMDB
-const TMDB_API_KEY = '8005d659cd2756fbe0a09eaba113b878'; 
-const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 
 
@@ -100,7 +99,7 @@ export default function PixelGame({ onBack }) {
       const selectedNames = shuffledPool.slice(0, 4);
       const chosenTargetName = selectedNames[Math.floor(Math.random() * selectedNames.length)];
 
-      const searchUrl = `${TMDB_BASE_URL}/search/person?api_key=${TMDB_API_KEY}&language=es-ES&query=${encodeURIComponent(chosenTargetName)}`;
+      const searchUrl = tmdbUrl(`search/person?language=es-ES&query=${encodeURIComponent(chosenTargetName)}`);
       const res = await fetch(searchUrl);
       if (!res.ok) throw new Error("Error de comunicación con los servidores de TMDB.");
       

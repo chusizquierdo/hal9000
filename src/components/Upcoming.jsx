@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
@@ -51,7 +52,7 @@ export default function Upcoming({ onViewMovie }) {
         let allResults = [];
         
         for (let i = 1; i <= 4; i++) {
-          const url = `https://api.themoviedb.org/3/discover/movie?api_key=8005d659cd2756fbe0a09eaba113b878&language=es-ES&region=ES&sort_by=release_date.asc&release_date.gte=${startStr}&release_date.lte=${endStr}&page=${i}&with_release_type=3|2`;
+          const url = tmdbUrl(`discover/movie?language=es-ES&region=ES&sort_by=release_date.asc&release_date.gte=${startStr}&release_date.lte=${endStr}&page=${i}&with_release_type=3|2`);
           const res = await fetch(url);
           if (!res.ok) throw new Error(`Error en la respuesta de discover de estrenos, página ${i}.`);
           

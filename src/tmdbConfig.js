@@ -1,2 +1,7 @@
-// Shared browser configuration; server-side key protection is a separate task.
-export const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '8005d659cd2756fbe0a09eaba113b878';
+// All TMDB data requests go through our server. Image CDN URLs stay public.
+export function tmdbUrl(path) {
+  const [endpoint, ...query] = path.split('?');
+  const params = new URLSearchParams(query.join('?'));
+  params.set('path', endpoint);
+  return '/api/tmdb?' + params.toString();
+}

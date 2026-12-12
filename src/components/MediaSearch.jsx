@@ -1,5 +1,5 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useState } from 'react';
-import { TMDB_API_KEY } from '../tmdbConfig';
 
 export default function MediaSearch({ onSelect }) {
   const [query, setQuery] = useState('');
@@ -20,7 +20,7 @@ export default function MediaSearch({ onSelect }) {
     try {
       // 1. Usamos 'multi' para buscar películas y series
       const res = await fetch(
-        `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&language=es-ES`
+        tmdbUrl(`search/multi?query=${encodeURIComponent(query)}&language=es-ES`)
       );
       if (!res.ok) throw new Error('TMDB HTTP ' + res.status);
       const data = await res.json();

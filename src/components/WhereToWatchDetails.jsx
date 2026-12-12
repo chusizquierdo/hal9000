@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { TMDB_API_KEY } from '../tmdbConfig';
+import { tmdbUrl } from '../tmdbConfig';
 
 const groups = [
   ['flatrate', 'Incluida en suscripción'], ['rent', 'Alquiler'],
@@ -9,9 +9,9 @@ const groups = [
 const image = (path, size = 'w185') => 'https://image.tmdb.org/t/p/' + size + path;
 const money = value => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 async function request(path, signal, language = true) {
-  const params = new URLSearchParams({ api_key: TMDB_API_KEY });
+  const params = new URLSearchParams();
   if (language) params.set('language', 'es-ES');
-  const response = await fetch('https://api.themoviedb.org/3/' + path + '?' + params, { signal });
+  const response = await fetch(tmdbUrl(path + '?' + params), { signal });
   if (!response.ok) throw new Error('TMDB HTTP ' + response.status);
   return response.json();
 }

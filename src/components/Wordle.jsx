@@ -1,9 +1,9 @@
+import { tmdbUrl } from '../tmdbConfig';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 import { POPULAR_MOVIES_POOL } from '../listados';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
-const TMDB_API_KEY = '8005d659cd2756fbe0a09eaba113b878'; 
 const MAX_ATTEMPTS = 4; 
 const TOTAL_MOVIES_PER_ROUND = 10; 
 const STARTING_SCORE = 1000;
@@ -115,7 +115,7 @@ export default function Wordle({ user }) {
     while (searchAttempts < 5) {
       selectedTitle = poolToUse[Math.floor(Math.random() * poolToUse.length)];
       try {
-        const searchRes = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(selectedTitle)}&language=es-ES`);
+        const searchRes = await fetch(tmdbUrl(`search/movie?query=${encodeURIComponent(selectedTitle)}&language=es-ES`));
         if (!searchRes.ok) throw new Error(`HTTP error fetching search for movie: ${selectedTitle}`);
         
         const searchData = await searchRes.json();
@@ -123,7 +123,7 @@ export default function Wordle({ user }) {
         if (searchData.results && searchData.results.length > 0) {
           fetchedMovie = searchData.results[0];
           
-          const imagesRes = await fetch(`https://api.themoviedb.org/3/movie/${fetchedMovie.id}/images?api_key=${TMDB_API_KEY}`);
+          const imagesRes = await fetch(tmdbUrl(`movie/${fetchedMovie.id}/images`));
           if (!imagesRes.ok) throw new Error(`HTTP error fetching images for movie ID: ${fetchedMovie.id}`);
           
           const imagesData = await imagesRes.json();

@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useNavigate } from 'react-router-dom';
@@ -149,7 +150,6 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
   const fetchData = async (signal) => {
     const type = currentMediaType;
     const tmdbId = currentTmdbId;
-    const apiKey = '8005d659cd2756fbe0a09eaba113b878';
 
     // Wrappers asíncronos para evitar usar .catch() directo sobre los Builders de Supabase
     const getAuthUserSafe = async () => {
@@ -290,7 +290,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
     // 4. Funciones individuales para TMDB
     const fetchMainData = async () => {
       try {
-        const tmdbData = await fetchWithTimeout(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${apiKey}&language=es-ES`, 3500, signal);
+        const tmdbData = await fetchWithTimeout(tmdbUrl(`${type}/${tmdbId}?language=es-ES`), 3500, signal);
         if (signal?.aborted) return null;
         setMovieData(tmdbData);
         return tmdbData;
@@ -311,7 +311,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
     const fetchCredits = async (mainTvPromise) => {
       try {
-        const creditsData = await fetchWithTimeout(`https://api.themoviedb.org/3/${type}/${tmdbId}/credits?api_key=${apiKey}&language=es-ES`, 3000, signal);
+        const creditsData = await fetchWithTimeout(tmdbUrl(`${type}/${tmdbId}/credits?language=es-ES`), 3000, signal);
         if (signal?.aborted) return;
         setCast(creditsData.cast?.slice(0, 12) || []);
 
@@ -336,7 +336,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
     const fetchProviders = async () => {
       try {
-        const providersData = await fetchWithTimeout(`https://api.themoviedb.org/3/${type}/${tmdbId}/watch/providers?api_key=${apiKey}`, 3000, signal);
+        const providersData = await fetchWithTimeout(tmdbUrl(`${type}/${tmdbId}/watch/providers`), 3000, signal);
         if (signal?.aborted) return;
         setWatchProviders(providersData.results?.ES?.flatrate || []);
       } catch (e) {
@@ -349,13 +349,13 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
     const fetchTrailers = async () => {
       try {
-        let videoData = await fetchWithTimeout(`https://api.themoviedb.org/3/${type}/${tmdbId}/videos?api_key=${apiKey}&language=es-ES`, 2500, signal);
+        let videoData = await fetchWithTimeout(tmdbUrl(`${type}/${tmdbId}/videos?language=es-ES`), 2500, signal);
         if (signal?.aborted) return;
         let trailer = videoData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
 
         if (!trailer) {
           if (signal?.aborted) return;
-          videoData = await fetchWithTimeout(`https://api.themoviedb.org/3/${type}/${tmdbId}/videos?api_key=${apiKey}`, 2500, signal);
+          videoData = await fetchWithTimeout(tmdbUrl(`${type}/${tmdbId}/videos`), 2500, signal);
           if (signal?.aborted) return;
           trailer = videoData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
         }
@@ -371,7 +371,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
     const fetchRecommendations = async () => {
       try {
-        const recData = await fetchWithTimeout(`https://api.themoviedb.org/3/${type}/${tmdbId}/recommendations?api_key=${apiKey}&language=es-ES`, 3000, signal);
+        const recData = await fetchWithTimeout(tmdbUrl(`${type}/${tmdbId}/recommendations?language=es-ES`), 3000, signal);
         if (signal?.aborted) return;
         setRecommendations(recData.results?.slice(0, 8) || []);
       } catch (e) {

@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import * as Sentry from "@sentry/react";
@@ -85,14 +86,13 @@ export default function CreateReviewPage({ onReviewCreated }) {
     setDetailsLoading(true);
     const type = selectedMedia.media_type || 'movie';
     const tmdbId = selectedMedia.id;
-    const apiKey = '8005d659cd2756fbe0a09eaba113b878';
 
     try {
-      const res = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${apiKey}&language=es-ES`);
+      const res = await fetch(tmdbUrl(`${type}/${tmdbId}?language=es-ES`));
       const tmdbData = await res.json();
       setMovieData(tmdbData);
 
-      const creditsRes = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/credits?api_key=${apiKey}&language=es-ES`);
+      const creditsRes = await fetch(tmdbUrl(`${type}/${tmdbId}/credits?language=es-ES`));
       const creditsData = await creditsRes.json();
       setCast(creditsData.cast?.slice(0, 12) || []);
 
@@ -109,7 +109,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
     }
 
     try {
-      const providersRes = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/watch/providers?api_key=${apiKey}`);
+      const providersRes = await fetch(tmdbUrl(`${type}/${tmdbId}/watch/providers`));
       const providersData = await providersRes.json();
       setWatchProviders(providersData.results?.ES?.flatrate || []);
     } catch (e) { 
@@ -118,12 +118,12 @@ export default function CreateReviewPage({ onReviewCreated }) {
     }
 
     try {
-      let videoRes = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/videos?api_key=${apiKey}&language=es-ES`);
+      let videoRes = await fetch(tmdbUrl(`${type}/${tmdbId}/videos?language=es-ES`));
       let videoData = await videoRes.json();
       let trailer = videoData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
 
       if (!trailer) {
-        videoRes = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/videos?api_key=${apiKey}`);
+        videoRes = await fetch(tmdbUrl(`${type}/${tmdbId}/videos`));
         videoData = await videoRes.json();
         trailer = videoData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
       }
@@ -135,7 +135,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
     }
 
     try {
-      const recRes = await fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/recommendations?api_key=${apiKey}&language=es-ES`);
+      const recRes = await fetch(tmdbUrl(`${type}/${tmdbId}/recommendations?language=es-ES`));
       const recData = await recRes.json();
       setRecommendations(recData.results?.slice(0, 8) || []);
     } catch (e) { 

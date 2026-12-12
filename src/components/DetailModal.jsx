@@ -1,6 +1,6 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useState, useEffect } from 'react';
 
-const API_KEY = "8005d659cd2756fbe0a09eaba113b878";
 
 export default function DetailModal({ movie, onClose }) {
   const [details, setDetails] = useState(null);
@@ -10,7 +10,7 @@ export default function DetailModal({ movie, onClose }) {
     const fetchDetails = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`https://api.themoviedb.org/3/movie/${movie.api_id}?api_key=${API_KEY}&language=es-ES&append_to_response=credits`);
+        const res = await fetch(tmdbUrl(`movie/${movie.api_id}?language=es-ES&append_to_response=credits`));
         const data = await res.json();
         setDetails(data);
       } catch (err) {

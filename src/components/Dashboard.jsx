@@ -1,3 +1,4 @@
+import { tmdbUrl } from '../tmdbConfig';
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import * as Sentry from "@sentry/react";
@@ -120,7 +121,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
       }
 
       try {
-        const res = await fetch(`https://api.themoviedb.org/3/${type}/${m.api_id}?api_key=8005d659cd2756fbe0a09eaba113b878&language=es-ES`);
+        const res = await fetch(tmdbUrl(`${type}/${m.api_id}?language=es-ES`));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         setCachedTmdb(type, m.api_id, data);
