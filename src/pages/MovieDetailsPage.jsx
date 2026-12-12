@@ -1,6 +1,7 @@
-import { tmdbUrl } from '../tmdbConfig';
-import { useEffect, useState } from 'react';
-import { supabase } from '../supabaseClient';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { tmdbUrl } from '../services/tmdb.js';
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from '../services/supabaseClient.js';
 import { useNavigate } from 'react-router-dom';
 
 // ✅ Añadimos los nuevos props newReviews y markReviewAsSeen
@@ -91,7 +92,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
         hour: '2-digit',
         minute: '2-digit'
       });
-    } catch (e) {
+    } catch {
       return '';
     }
   };
@@ -137,17 +138,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
   }, [mediaId]);
 
   // --- Carga de datos optimizada en paralelo ---
-  useEffect(() => {
-    const controller = new AbortController();
-    if (currentTmdbId) {
-      fetchData(controller.signal);
-    }
-    return () => {
-      controller.abort();
-    };
-  }, [currentTmdbId, currentMediaType]);
-
-  const fetchData = async (signal) => {
+  const fetchData = useCallback(async (signal) => {
     const type = currentMediaType;
     const tmdbId = currentTmdbId;
 
@@ -392,7 +383,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
       fetchTrailers(),
       fetchRecommendations()
     ]);
-  };
+  }, [currentTmdbId, currentMediaType]);
 
   // ✅ NUEVO: Lógica para marcar reseñas como vistas al entrar orgánicamente a la película
   useEffect(() => {
@@ -564,6 +555,10 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
     };
     return statuses[status] || status || 'Desconocido';
   };
+
+  useEffect(() => {
+    if (currentTmdbId) return scheduleLoad(fetchData);
+  }, [currentTmdbId, fetchData]);
 
   if (!movieData) return <div className="p-8 text-center text-gray-500 font-medium">Cargando ficha técnica premium...</div>;
 

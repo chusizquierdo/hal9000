@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { useCallback, useState, useEffect } from 'react';
+import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function ProfileSettings({ session, onBack, onProfileUpdated }) {
@@ -8,11 +9,7 @@ export default function ProfileSettings({ session, onBack, onProfileUpdated }) {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    getProfile();
-  }, [session]);
-
-  const getProfile = async () => {
+  const getProfile = useCallback(async () => {
     try {
       setLoading(true);
       const { user } = session;
@@ -38,7 +35,7 @@ export default function ProfileSettings({ session, onBack, onProfileUpdated }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [session]);
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
@@ -104,6 +101,10 @@ export default function ProfileSettings({ session, onBack, onProfileUpdated }) {
       setUploading(false);
     }
   };
+
+  useEffect(() => {
+    return scheduleLoad(getProfile);
+  }, [getProfile]);
 
   return (
     <div className="max-w-md mx-auto bg-white p-8 rounded-3xl shadow-sm border border-gray-100">

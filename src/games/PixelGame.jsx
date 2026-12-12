@@ -1,13 +1,21 @@
-import { tmdbUrl } from '../tmdbConfig';
-import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from "../supabaseClient";
+import { tmdbUrl } from '../services/tmdb.js';
+import { useEffectEvent, useState, useEffect, useRef } from 'react';
+import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
-import { POPULAR_MOVIES_POOL } from '../listados';
-import { HOLLYWOOD_ACTORS } from '../listados';
+
+import { HOLLYWOOD_ACTORS } from '../constants/listados.js';
 
 // CONFIGURACIÓN DE LA API DE TMDB
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 
+
+function chooseActors() {
+  const pool = [...HOLLYWOOD_ACTORS];
+  const selectedNames = Array.from({ length: 4 }, () =>
+    pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
+  );
+  return { selectedNames, chosenTargetName: selectedNames[Math.floor(Math.random() * 4)] };
+}
 
 export default function PixelGame({ onBack }) {
   const [currentQuestion, setCurrentQuestion] = useState(1);
@@ -30,25 +38,6 @@ export default function PixelGame({ onBack }) {
 
   const timerRef = useRef(null);
   const TOTAL_QUESTIONS = 20;
-
-  useEffect(() => {
-    const checkUserAuthentication = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        setCurrentUser(user);
-        if (user) {
-          initNewSession();
-        }
-      } catch (err) {
-        console.error("Error al verificar la identidad del usuario:", err);
-        Sentry.captureException(err); // Capturamos fallos en la autenticación de Supabase
-      } finally {
-        setCheckingAuth(false);
-      }
-    };
-    checkUserAuthentication();
-    return () => clearInterval(timerRef.current);
-  }, []);
 
   useEffect(() => {
     if (checkingAuth || !currentUser) return;
@@ -85,7 +74,7 @@ export default function PixelGame({ onBack }) {
     loadQuestionRound();
   };
 
-  const loadQuestionRound = async () => {
+  const loadQuestionRound = async (attempt = 1) => {
     try {
       setGameState('loading');
       setBlurAmount(45);
@@ -94,10 +83,10 @@ export default function PixelGame({ onBack }) {
       setMovieHint("");
       setShowHint(false);
       setErrorMessage(null);
+      setOptions([]);
+      setTargetActor(null);
 
-      const shuffledPool = [...HOLLYWOOD_ACTORS].sort(() => 0.5 - Math.random());
-      const selectedNames = shuffledPool.slice(0, 4);
-      const chosenTargetName = selectedNames[Math.floor(Math.random() * selectedNames.length)];
+      const { selectedNames, chosenTargetName } = chooseActors();
 
       const searchUrl = tmdbUrl(`search/person?language=es-ES&query=${encodeURIComponent(chosenTargetName)}`);
       const res = await fetch(searchUrl);
@@ -107,8 +96,12 @@ export default function PixelGame({ onBack }) {
       const apiResult = data.results && data.results[0];
 
       if (!apiResult || !apiResult.profile_path) {
-        loadQuestionRound(); 
-        return;
+        if (attempt >= 5) {
+          setErrorMessage('No se pudo cargar el rostro. Inténtalo de nuevo.');
+          setGameState('lost');
+          return;
+        }
+        return loadQuestionRound(attempt + 1);
       }
 
       const famousProduction = apiResult.known_for && apiResult.known_for[0];
@@ -127,7 +120,7 @@ export default function PixelGame({ onBack }) {
     } catch (err) {
       console.error(err);
       Sentry.captureException(err); // Capturamos fallos de red o problemas de parseo de TMDb
-      setErrorMessage("Error de sincronización con TMDB. Comprueba tu API Key.");
+      setErrorMessage("No se pudo cargar el rostro. Inténtalo de nuevo.");
       setGameState('lost');
     }
   };
@@ -185,6 +178,26 @@ export default function PixelGame({ onBack }) {
     }
   };
 
+  const startAfterLogin = useEffectEvent(() => initNewSession());
+  useEffect(() => {
+    const checkUserAuthentication = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        setCurrentUser(user);
+        if (user) {
+          startAfterLogin();
+        }
+      } catch (err) {
+        console.error("Error al verificar la identidad del usuario:", err);
+        Sentry.captureException(err); // Capturamos fallos en la autenticación de Supabase
+      } finally {
+        setCheckingAuth(false);
+      }
+    };
+    checkUserAuthentication();
+    return () => clearInterval(timerRef.current);
+  }, []);
+
   if (checkingAuth) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
@@ -238,6 +251,7 @@ export default function PixelGame({ onBack }) {
   if (gameState === 'summary') {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-8 rounded-3xl text-center text-white font-mono shadow-2xl">
+        {savingPoints && <p>Guardando puntos…</p>}
         <span className="text-6xl">🏆</span>
         <h2 className="text-3xl font-black text-red-500 mt-5 tracking-widest uppercase">Análisis Terminado</h2>
         <p className="text-gray-400 mt-3 text-sm">HAL-9000 ha evaluado tus conocimientos sobre fisonomía de estrellas.</p>
@@ -364,7 +378,7 @@ export default function PixelGame({ onBack }) {
         {gameState === 'lost' && (
           <div className="absolute inset-0 bg-rose-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <span className="bg-rose-600 text-white font-extrabold text-xs px-4 py-2 rounded-xl border border-rose-500 uppercase tracking-wider">
-              {scoreEarned === 0 ? "⚠️ Tiempo Agotado" : "🔴 Error Biométrico"}
+              {errorMessage || (scoreEarned === 0 ? "⚠️ Tiempo Agotado" : "🔴 Error Biométrico")}
             </span>
           </div>
         )}

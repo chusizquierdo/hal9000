@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
-export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
+export default function NavbarTabs({ activeTab, onTabChange }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobileGamesOpen, setIsMobileGamesOpen] = useState(false);
   const [isDesktopGamesOpen, setIsDesktopGamesOpen] = useState(false);

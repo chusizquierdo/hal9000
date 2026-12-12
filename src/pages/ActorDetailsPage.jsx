@@ -1,5 +1,6 @@
-import { tmdbUrl } from '../tmdbConfig';
-import { useEffect, useState } from 'react';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { tmdbUrl } from '../services/tmdb.js';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as Sentry from "@sentry/react";
 
@@ -9,11 +10,7 @@ export default function ActorDetailsPage({ actorId, onBack }) {
   const [movieCredits, setMovieCredits] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchActorData();
-  }, [actorId]);
-
-  const fetchActorData = async () => {
+  const fetchActorData = useCallback(async () => {
     setLoading(true);
     try {
       // 1. Obtener biografía e información general
@@ -54,7 +51,7 @@ export default function ActorDetailsPage({ actorId, onBack }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [actorId]);
 
   const formatDate = (dateString) => {
     if (!dateString) return 'No disponible';
@@ -70,6 +67,10 @@ export default function ActorDetailsPage({ actorId, onBack }) {
     navigate(`/media/${mediaType}/${tmdbId}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    return scheduleLoad(fetchActorData);
+  }, [fetchActorData]);
 
   if (loading) {
     return <div className="p-8 text-center text-gray-500 font-medium">Sincronizando expediente del artista...</div>;

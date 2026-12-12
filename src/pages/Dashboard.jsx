@@ -1,20 +1,21 @@
-import { tmdbUrl } from '../tmdbConfig';
-import { useEffect, useState } from 'react';
-import { supabase } from '../supabaseClient';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { tmdbUrl } from '../services/tmdb.js';
+import { useEffectEvent, useEffect, useState } from 'react';
+import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
-import Trailers from './Trailers'; 
-import Upcoming from './Upcoming';
-import Rankings from './Rankings';
-import UserLeaderboard from './UserLeaderboard';
-import News from './News'; 
-import SuggestionsPage from './SuggestionsPage';
+import Trailers from '../components/Trailers'; 
+import Upcoming from '../components/Upcoming';
+import Rankings from '../components/Rankings';
+import UserLeaderboard from '../components/UserLeaderboard';
+import News from '../components/News'; 
+import SuggestionsPage from '../components/SuggestionsPage';
 
 // 💾 FUNCIONES DE CACHÉ EN SESIÓN (Para evitar consultas repetitivas a TMDB)
 const getCachedTmdb = (type, apiId) => {
   try {
     const cached = sessionStorage.getItem(`tmdb_${type}_${apiId}`);
     return cached ? JSON.parse(cached) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -22,7 +23,7 @@ const getCachedTmdb = (type, apiId) => {
 const setCachedTmdb = (type, apiId, data) => {
   try {
     sessionStorage.setItem(`tmdb_${type}_${apiId}`, JSON.stringify(data));
-  } catch (e) {}
+  } catch { /* Storage may be full or disabled. */ }
 };
 
 export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, isAdmin, activeTab }) {
@@ -32,6 +33,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   const [filterGenre, setFilterGenre] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
+  const [revision, setRevision] = useState(0);
   const PAGE_SIZE = 16;
 
   // ✅ AUTO-SCROLL TOP: Se activa cada vez que cambia la página del Feed
@@ -39,142 +41,132 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
 
+  // Read the current filters for prioritization without reloading on each keystroke.
+  const readView = useEffectEvent(() => ({ page, filterType, searchTerm }));
   useEffect(() => {
-    let isMounted = true;
-    fetchMediaWithData(isMounted);
-    return () => {
-      isMounted = false;
-    };
-  }, [userIdFilter]);
+    const fetchMediaWithData = async (signal) => {
 
-  const fetchMediaWithData = async (isMounted) => {
-    console.log("⏱️ [Dashboard] Iniciando fetchMediaWithData optimizado...");
-    const startTime = performance.now();
+      // 1. Obtener datos rápidos de Supabase
+      const { data: itemsFromDb, error } = await supabase
+        .from('media_items')
+        .select(`*, reviews (id, comment, rating, created_at, user_id)`);
 
-    // 1. Obtener datos rápidos de Supabase
-    const { data: itemsFromDb, error } = await supabase
-      .from('media_items')
-      .select(`*, reviews (id, comment, rating, created_at, user_id)`);
-    
-    if (error) {
-      console.error("❌ [Dashboard] Error al cargar datos de Supabase:", error);
-      Sentry.captureException(error);
-      return;
-    }
-    
-    if (!itemsFromDb) return;
-    if (!isMounted) return;
-
-    const dbTime = performance.now();
-    console.log(`📊 [Dashboard] Supabase devolvió ${itemsFromDb.length} elementos en ${((dbTime - startTime)).toFixed(0)}ms.`);
-
-    // 2. Procesar inmediatamente los datos de Supabase para renderizar la UI al instante
-    const initialItems = itemsFromDb.map(m => {
-      const sortedReviews = (m.reviews || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-      const userReview = userIdFilter ? (m.reviews || []).find(r => r.user_id === userIdFilter) : null;
-      const avg = sortedReviews.length > 0 ? (sortedReviews.reduce((acc, r) => acc + r.rating, 0) / sortedReviews.length) : 0;
-      
-      return {
-        ...m,
-        poster_url: m.poster_url || '',
-        avg,
-        firstReview: userReview || sortedReviews[0],
-        year: 0, 
-        title: m.title, // Usamos el título por defecto guardado en la base de datos
-        genres: [],
-        hasUserReview: userIdFilter ? !!userReview : true,
-        tmdbLoaded: false
-      };
-    });
-
-    // Pintar la interfaz inmediatamente (Carga en < 1 segundo)
-    setItems(initialItems);
-
-    // 3. Organizar cola de peticiones a TMDB: Priorizar elementos de la vista/página actual
-    const startIndex = page * PAGE_SIZE;
-    const endIndex = startIndex + PAGE_SIZE;
-
-    // Hacemos una estimación rápida de qué se verá en pantalla inicialmente
-    const initialFiltered = initialItems.filter(item => {
-      const matchType = filterType === 'all' || item.media_type === filterType;
-      const matchSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchType && item.hasUserReview && matchSearch;
-    });
-
-    const visibleItems = initialFiltered.slice(startIndex, endIndex);
-    const visibleIds = new Set(visibleItems.map(item => item.id));
-
-    // Dividimos la carga: lo que ve el usuario va primero, el resto de fondo
-    const priorityItems = initialItems.filter(item => visibleIds.has(item.id));
-    const backgroundItems = initialItems.filter(item => !visibleIds.has(item.id));
-    const orderedFetchList = [...priorityItems, ...backgroundItems];
-
-    console.log(`⚡ [Dashboard] Iniciando carga de TMDB en segundo plano (Prioritarios: ${priorityItems.length}, Background: ${backgroundItems.length})...`);
-
-    // Función auxiliar para obtener datos de un solo elemento (con control de caché)
-    const fetchSingleTmdb = async (m) => {
-      const type = m.media_type === 'tv' ? 'tv' : 'movie';
-      const cached = getCachedTmdb(type, m.api_id);
-      
-      if (cached) {
-        return { id: m.id, data: cached };
+      if (error) {
+        console.error("❌ [Dashboard] Error al cargar datos de Supabase:", error);
+        Sentry.captureException(error);
+        return;
       }
 
-      try {
-        const res = await fetch(tmdbUrl(`${type}/${m.api_id}?language=es-ES`));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        setCachedTmdb(type, m.api_id, data);
-        return { id: m.id, data };
-      } catch (e) {
-        console.error(`❌ [TMDB] Error para ID API ${m.api_id} ("${m.title}"):`, e.message || e);
-        return { id: m.id, data: null };
-      }
-    };
+      if (!itemsFromDb) return;
+      if (signal.aborted) return;
 
-    // Procesar en chunks de 6 (Respetando el límite máximo de conexiones paralelas del navegador)
-    const CHUNK_SIZE = 6;
-    let currentItems = [...initialItems];
 
-    for (let i = 0; i < orderedFetchList.length; i += CHUNK_SIZE) {
-      if (!isMounted) return;
+      // 2. Procesar inmediatamente los datos de Supabase para renderizar la UI al instante
+      const initialItems = itemsFromDb.map(m => {
+        const sortedReviews = (m.reviews || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        const userReview = userIdFilter ? (m.reviews || []).find(r => r.user_id === userIdFilter) : null;
+        const avg = sortedReviews.length > 0 ? (sortedReviews.reduce((acc, r) => acc + r.rating, 0) / sortedReviews.length) : 0;
 
-      const chunk = orderedFetchList.slice(i, i + CHUNK_SIZE);
-      const results = await Promise.all(chunk.map(item => fetchSingleTmdb(item)));
-
-      // Actualizar progresivamente los elementos con los datos de TMDB obtenidos
-      currentItems = currentItems.map(item => {
-        const result = results.find(r => r.id === item.id);
-        if (result && result.data) {
-          const data = result.data;
-          const date = data.release_date || data.first_air_date;
-          const year = date ? parseInt(date.substring(0, 4)) : 0;
-          const title = data.title || data.name || item.title;
-          const genres = data.genres ? data.genres.map(g => g.name) : [];
-          const poster_url = item.poster_url || (data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : '');
-
-          return {
-            ...item,
-            poster_url,
-            year,
-            title,
-            genres,
-            tmdbLoaded: true
-          };
-        }
-        return item;
+        return {
+          ...m,
+          poster_url: m.poster_url || '',
+          avg,
+          firstReview: userReview || sortedReviews[0],
+          year: 0,
+          title: m.title, // Usamos el título por defecto guardado en la base de datos
+          genres: [],
+          hasUserReview: userIdFilter ? !!userReview : true,
+          tmdbLoaded: false
+        };
       });
 
-      // Guardar el estado actualizado progresivamente sin interrumpir al usuario
-      if (isMounted) {
-        setItems([...currentItems]);
-      }
-    }
+      // Pintar la interfaz inmediatamente (Carga en < 1 segundo)
+      setItems(initialItems);
 
-    const endTime = performance.now();
-    console.log(`🚀 [Dashboard] ¡PROCESO COMPLETADO EN SEGUNDO PLANO!`);
-    console.log(`⏱️ [Dashboard] Tiempo total acumulado de procesamiento: ${((endTime - startTime) / 1000).toFixed(2)} segundos.`);
-  };
+      // 3. Organizar cola de peticiones a TMDB: Priorizar elementos de la vista/página actual
+      const { page, filterType, searchTerm } = readView();
+      const startIndex = page * PAGE_SIZE;
+      const endIndex = startIndex + PAGE_SIZE;
+
+      // Hacemos una estimación rápida de qué se verá en pantalla inicialmente
+      const initialFiltered = initialItems.filter(item => {
+        const matchType = filterType === 'all' || item.media_type === filterType;
+        const matchSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
+        return matchType && item.hasUserReview && matchSearch;
+      });
+
+      const visibleItems = initialFiltered.slice(startIndex, endIndex);
+      const visibleIds = new Set(visibleItems.map(item => item.id));
+
+      // Dividimos la carga: lo que ve el usuario va primero, el resto de fondo
+      const priorityItems = initialItems.filter(item => visibleIds.has(item.id));
+      const backgroundItems = initialItems.filter(item => !visibleIds.has(item.id));
+      const orderedFetchList = [...priorityItems, ...backgroundItems];
+
+
+      // Función auxiliar para obtener datos de un solo elemento (con control de caché)
+      const fetchSingleTmdb = async (m) => {
+        const type = m.media_type === 'tv' ? 'tv' : 'movie';
+        const cached = getCachedTmdb(type, m.api_id);
+
+        if (cached) {
+          return { id: m.id, data: cached };
+        }
+
+        try {
+          const res = await fetch(tmdbUrl(`${type}/${m.api_id}?language=es-ES`));
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          setCachedTmdb(type, m.api_id, data);
+          return { id: m.id, data };
+        } catch (e) {
+          console.error(`❌ [TMDB] Error para ID API ${m.api_id} ("${m.title}"):`, e.message || e);
+          return { id: m.id, data: null };
+        }
+      };
+
+      // Procesar en chunks de 6 (Respetando el límite máximo de conexiones paralelas del navegador)
+      const CHUNK_SIZE = 6;
+      let currentItems = [...initialItems];
+
+      for (let i = 0; i < orderedFetchList.length; i += CHUNK_SIZE) {
+        if (signal.aborted) return;
+
+        const chunk = orderedFetchList.slice(i, i + CHUNK_SIZE);
+        const results = await Promise.all(chunk.map(item => fetchSingleTmdb(item)));
+
+        // Actualizar progresivamente los elementos con los datos de TMDB obtenidos
+        currentItems = currentItems.map(item => {
+          const result = results.find(r => r.id === item.id);
+          if (result && result.data) {
+            const data = result.data;
+            const date = data.release_date || data.first_air_date;
+            const year = date ? parseInt(date.substring(0, 4)) : 0;
+            const title = data.title || data.name || item.title;
+            const genres = data.genres ? data.genres.map(g => g.name) : [];
+            const poster_url = item.poster_url || (data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : '');
+
+            return {
+              ...item,
+              poster_url,
+              year,
+              title,
+              genres,
+              tmdbLoaded: true
+            };
+          }
+          return item;
+        });
+
+        // Guardar el estado actualizado progresivamente sin interrumpir al usuario
+        if (!signal.aborted) {
+          setItems([...currentItems]);
+        }
+      }
+
+    };
+    return scheduleLoad(fetchMediaWithData);
+  }, [userIdFilter, revision]);
 
   const handleDeleteMediaItem = async (itemId, title, e) => {
     e.stopPropagation(); 
@@ -189,7 +181,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
         alert("Error al borrar: " + error.message);
         Sentry.captureException(error);
       } else {
-        await fetchMediaWithData(true);
+        setRevision(value => value + 1);
       }
     } catch (catchError) {
       console.error("Error crítico en el borrado:", catchError);
@@ -240,6 +232,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
     }
     return pages;
   };
+
 
   return (
     <div className="max-w-7xl mx-auto px-2 sm:px-4 py-0">

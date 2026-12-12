@@ -1,17 +1,14 @@
-import { tmdbUrl } from '../tmdbConfig';
-import { useEffect, useState } from 'react';
-import { supabase } from '../supabaseClient';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { tmdbUrl } from '../services/tmdb.js';
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function Watchlist({ onViewMovie, userId, onBack }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchWatchlist();
-  }, []);
-
-  const fetchWatchlist = async () => {
+  const fetchWatchlist = useCallback(async () => {
     setLoading(true);
     try {
       const { data: watchlistData, error: dbError } = await supabase
@@ -54,7 +51,11 @@ export default function Watchlist({ onViewMovie, userId, onBack }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
+
+  useEffect(() => {
+    return scheduleLoad(fetchWatchlist);
+  }, [fetchWatchlist]);
 
   const removeFromWatchlist = async (e, watchlistRowId) => {
     e.stopPropagation();

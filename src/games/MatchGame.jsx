@@ -1,9 +1,9 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import { useState, useEffect } from 'react';
 // IMPORTAMOS EL CLIENTE DE SUPABASE (Ajusta la ruta si tu archivo está en otra carpeta)
-import { supabase } from '../supabaseClient';
+import { supabase } from '../services/supabaseClient.js';
 // Importamos el listado desde la raíz de src
-import { HOLLYWOOD_ACTORS } from '../listados';
+import { HOLLYWOOD_ACTORS } from '../constants/listados.js';
 
 
 // Modifica este número para cambiar cuántas parejas aparecen por ronda
@@ -64,7 +64,7 @@ export default function MatchGame({ onBack }) {
     const idx60s = HOLLYWOOD_ACTORS.indexOf("Robert De Niro");
     const idx90s = HOLLYWOOD_ACTORS.indexOf("Brad Pitt");
 
-    let filteredPool = [];
+    let filteredPool;
 
     if (selectedDifficulty === 'facil') {
       filteredPool = idx90s !== -1 ? HOLLYWOOD_ACTORS.slice(idx90s) : HOLLYWOOD_ACTORS;
@@ -145,7 +145,7 @@ export default function MatchGame({ onBack }) {
   };
 
   // Lógica de comprobación de parejas, puntos y vidas
-  useEffect(() => {
+  const checkPair = (selectedActor, selectedMovie) => {
     if (selectedActor && selectedMovie) {
       if (selectedActor === selectedMovie) {
         // ¡Acierto!
@@ -166,7 +166,7 @@ export default function MatchGame({ onBack }) {
         }, 1000);
       }
     }
-  }, [selectedActor, selectedMovie]);
+  };
 
   const isGameFinished = difficulty && matchedPairs.length === ITEMS_PER_ROUND && lives > 0;
   const isGameOver = lives === 0;
@@ -219,12 +219,16 @@ export default function MatchGame({ onBack }) {
 
   const handleActorClick = (id) => {
     if (matchedPairs.includes(id) || errorPair || loading || lives === 0) return;
-    setSelectedActor(id === selectedActor ? null : id);
+    const next = id === selectedActor ? null : id;
+    setSelectedActor(next);
+    checkPair(next, selectedMovie);
   };
 
   const handleMovieClick = (id) => {
     if (matchedPairs.includes(id) || errorPair || loading || lives === 0) return;
-    setSelectedMovie(id === selectedMovie ? null : id);
+    const next = id === selectedMovie ? null : id;
+    setSelectedMovie(next);
+    checkPair(selectedActor, next);
   };
 
   if (checkingAuth) {

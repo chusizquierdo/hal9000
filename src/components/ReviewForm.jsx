@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../services/supabaseClient';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function ReviewForm({ media, onReviewCreated }) {

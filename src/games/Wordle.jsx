@@ -1,13 +1,15 @@
-import { tmdbUrl } from '../tmdbConfig';
-import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../supabaseClient';
-import { POPULAR_MOVIES_POOL } from '../listados';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { tmdbUrl } from '../services/tmdb.js';
+import { useState, useEffect, useRef } from 'react';
+import { supabase } from '../services/supabaseClient.js';
+import { POPULAR_MOVIES_POOL } from '../constants/listados.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 const MAX_ATTEMPTS = 4; 
 const TOTAL_MOVIES_PER_ROUND = 10; 
 const STARTING_SCORE = 1000;
-const PENALTY_PER_ATTEMPT = 400; 
+const PENALTY_PER_ATTEMPT = 400;
+const pointsForAttempt = attempt => Math.max(0, STARTING_SCORE - attempt * PENALTY_PER_ATTEMPT);
 
 // FUNCIÓN DE NORMALIZACIÓN ULTRA-INTELIGENTE
 // Unifica acentos, signos y traduce números romanos a números normales para evitar fallos en el buscador
@@ -32,7 +34,7 @@ const normalizeForSearch = (str) => {
 
 export default function Wordle({ user }) {
   const [gameState, setGameState] = useState('loading'); 
-  const [currentMovie, setCurrentMovie] = useState(null);
+
   const [targetPoolTitle, setTargetPoolTitle] = useState(''); 
   const [images, setImages] = useState([]);
   const [currentAttempt, setCurrentAttempt] = useState(0);
@@ -61,35 +63,6 @@ export default function Wordle({ user }) {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  useEffect(() => {
-    if (user) {
-      resetFullSession();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
-
-  if (!user) {
-    return (
-      <div className="max-w-4xl mx-auto p-8 mt-10 bg-black border border-red-900/50 rounded-3xl shadow-2xl relative overflow-hidden">
-        <div className="absolute inset-0 bg-red-900/10 pointer-events-none animate-pulse"></div>
-        <div className="relative z-10 flex flex-col items-center text-center">
-          <div className="w-24 h-24 bg-red-600 rounded-full mb-8 shadow-[0_0_50px_rgba(220,38,38,0.8)] border-4 border-red-800 flex items-center justify-center">
-            <div className="w-8 h-8 bg-yellow-400 rounded-full animate-ping opacity-75"></div>
-          </div>
-          <h2 className="text-3xl font-black text-red-500 mb-4 tracking-widest font-mono">
-            ACCESO DENEGADO
-          </h2>
-          <p className="text-red-400 text-lg mb-6 font-mono max-w-lg leading-relaxed">
-            "Lo siento, Dave. Me temo que no puedo hacer eso. Tus credenciales no se encuentran en la base de datos principal."
-          </p>
-          <div className="px-6 py-3 bg-red-950/50 border border-red-800 rounded-xl text-red-300 font-mono text-sm">
-            CÓDIGO DE ERROR: 401_UNAUTHORIZED
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const resetFullSession = () => {
     setMovieRound(1);
@@ -151,13 +124,13 @@ export default function Wordle({ user }) {
 
     if (!fetchedMovie || finalBackdrops.length === 0) {
       selectedTitle = "Origen";
-      fetchedMovie = { title: "Origen", id: 27205 };
+
       finalBackdrops = [{ file_path: "/s3TBrRGB19xpSRuRLGPMf0K0I2R.jpg" }, { file_path: "/s3TBrRGB19xpSRuRLGPMf0K0I2R.jpg" }, { file_path: "/s3TBrRGB19xpSRuRLGPMf0K0I2R.jpg" }, { file_path: "/s3TBrRGB19xpSRuRLGPMf0K0I2R.jpg" }];
     }
 
     setTargetPoolTitle(selectedTitle);
     setUsedMovies([...updatedUsedMovies, selectedTitle]);
-    setCurrentMovie(fetchedMovie);
+
     setImages(finalBackdrops.map(b => `https://image.tmdb.org/t/p/w780${b.file_path}`));
     setCurrentAttempt(0);
     setGuesses(Array(MAX_ATTEMPTS).fill(null));
@@ -222,7 +195,7 @@ export default function Wordle({ user }) {
         return updated;
       });
       
-      const points = STARTING_SCORE - (currentAttempt * PENALTY_PER_ATTEMPT);
+      const points = pointsForAttempt(currentAttempt);
       setScoreEarned(points);
       setSessionScore(prev => prev + points);
       setGameState('won');
@@ -273,6 +246,35 @@ export default function Wordle({ user }) {
     }
   };
 
+  useEffect(() => {
+    if (user) {
+      return scheduleLoad(resetFullSession);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  if (!user) {
+    return (
+      <div className="max-w-4xl mx-auto p-8 mt-10 bg-black border border-red-900/50 rounded-3xl shadow-2xl relative overflow-hidden">
+        <div className="absolute inset-0 bg-red-900/10 pointer-events-none animate-pulse"></div>
+        <div className="relative z-10 flex flex-col items-center text-center">
+          <div className="w-24 h-24 bg-red-600 rounded-full mb-8 shadow-[0_0_50px_rgba(220,38,38,0.8)] border-4 border-red-800 flex items-center justify-center">
+            <div className="w-8 h-8 bg-yellow-400 rounded-full animate-ping opacity-75"></div>
+          </div>
+          <h2 className="text-3xl font-black text-red-500 mb-4 tracking-widest font-mono">
+            ACCESO DENEGADO
+          </h2>
+          <p className="text-red-400 text-lg mb-6 font-mono max-w-lg leading-relaxed">
+            "Lo siento, Dave. Me temo que no puedo hacer eso. Tus credenciales no se encuentran en la base de datos principal."
+          </p>
+          <div className="px-6 py-3 bg-red-950/50 border border-red-800 rounded-xl text-red-300 font-mono text-sm">
+            CÓDIGO DE ERROR: 401_UNAUTHORIZED
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (gameState === 'loading') {
     return (
       <div className="max-w-3xl mx-auto p-12 text-center text-gray-500 font-medium bg-white rounded-3xl shadow-sm border border-gray-100 my-6">
@@ -308,7 +310,7 @@ export default function Wordle({ user }) {
     );
   }
 
-  const currentPotentialPoints = STARTING_SCORE - (currentAttempt * PENALTY_PER_ATTEMPT);
+  const currentPotentialPoints = pointsForAttempt(currentAttempt);
 
   return (
     <div className="max-w-3xl mx-auto p-6 sm:p-8 bg-white rounded-3xl shadow-sm border border-gray-100 my-6">
@@ -420,7 +422,7 @@ export default function Wordle({ user }) {
               onClick={skipAttempt}
               className="text-sm font-bold text-gray-400 hover:text-gray-700 transition-colors underline decoration-gray-300 underline-offset-4"
             >
-              Pasar fotograma voluntariamente (-{PENALTY_PER_ATTEMPT} pts)
+              Pasar fotograma voluntariamente (-{Math.min(currentPotentialPoints, PENALTY_PER_ATTEMPT)} pts)
             </button>
           </div>
         </form>
@@ -430,7 +432,7 @@ export default function Wordle({ user }) {
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center animate-fade-in shadow-sm mt-4">
           <h3 className="text-2xl font-black text-emerald-700 mb-2">¡Correcto! 🏆</h3>
           <p className="text-emerald-600 mb-4 font-medium">
-            La película era exactly <strong>{targetPoolTitle}</strong>. ¡Has ganado <strong className="text-lg">{scoreEarned} puntos</strong>!
+            La película era <strong>{targetPoolTitle}</strong>. ¡Has ganado <strong className="text-lg">{scoreEarned} puntos</strong>!
           </p>
           <button type="button" onClick={handleAdvanceRound} className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl font-bold shadow-md transition-colors">
             {movieRound < TOTAL_MOVIES_PER_ROUND ? `Siguiente Película (${movieRound + 1}/${TOTAL_MOVIES_PER_ROUND})` : 'Ver Resultado Global'}

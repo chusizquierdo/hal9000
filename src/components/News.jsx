@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
+// Fuentes añadidas y rutas de RSS corregidas
+const RSS_FEEDS = [
+  { url: 'https://www.espinof.com/rss2.xml', sourceName: 'Espinof' },
+  { url: 'https://www.ecartelera.com/rss/noticias/', sourceName: 'eCartelera' },
+  { url: 'https://www.fotogramas.es/rss/all.xml/', sourceName: 'Fotogramas' },
+  { url: 'https://www.sensacine.com/rss/noticias.xml', sourceName: 'Sensacine' },
+  { url: 'https://www.cinemania.es/feed/', sourceName: 'Cinemanía' }
+];
+
 export default function News() {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
-
-  // Fuentes añadidas y rutas de RSS corregidas
-  const RSS_FEEDS = [
-    { url: 'https://www.espinof.com/rss2.xml', sourceName: 'Espinof' },
-    { url: 'https://www.ecartelera.com/rss/noticias/', sourceName: 'eCartelera' },
-    { url: 'https://www.fotogramas.es/rss/all.xml/', sourceName: 'Fotogramas' },
-    { url: 'https://www.sensacine.com/rss/noticias.xml', sourceName: 'Sensacine' },
-    { url: 'https://www.cinemania.es/feed/', sourceName: 'Cinemanía' }
-  ];
 
   const fallbackImage = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=1000&auto=format&fit=crop';
 

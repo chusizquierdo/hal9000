@@ -1,0 +1,44 @@
+// Each test owns a fresh in-memory dataset. No request is forwarded.
+export async function simulateDatabase(route,url,db){
+  const request=route.request()
+  const method=request.method()
+  const table=url.pathname.split('/').pop()
+  const params=url.searchParams
+  const headers={'access-control-allow-origin':'*','content-range':'0-0/1'}
+  const send=json=>route.fulfill({json,headers})
+  const body=request.postData() ? request.postDataJSON() : null
+  if(url.pathname.startsWith('/auth/')){
+    if(table==='token') return send({user:db.user,access_token:'local',refresh_token:'local',expires_in:3600,token_type:'bearer'})
+    return send(table==='logout'?{}:db.user)
+  }
+  const single=request.headers().accept?.includes('vnd.pgrst.object')
+  if(method==='GET'||method==='HEAD'){
+    if(table==='profiles') return send(params.has('id')||single ? db.profile : [db.profile])
+    const rows=table==='media_items'?db.media.map(m=>({...m,reviews:db.reviews.filter(r=>r.media_id===m.id)})):db[table]??[]
+    const matches=rows.filter(row=>[...params].every(([key,v])=>!v.startsWith('eq.')||String(row[key])===v.slice(3)))
+    if(table==='poll_options') return send(matches.map(o=>({...o,user_votes:[{count:db.user_votes.filter(v=>v.option_id===o.id).length}]})))
+    return send(single ? matches[0]??null : matches)
+  }
+  db.writes.push({table,method,body})
+  const values=Array.isArray(body)?body:[body]
+  if(table==='profiles') Object.assign(db.profile,body)
+  const rows=table==='media_items'?db.media:db[table]
+  if(!Array.isArray(rows)) return send([])
+  const changed=[]
+  for(const item of values){
+    if(method==='POST'){
+      const previous=rows.find(row=>item.id!=null && row.id===item.id)
+      if(previous && params.get("on_conflict")==="id"){ Object.assign(previous,item); changed.push(previous); continue }
+      const row={id:rows.length+1,...item}
+      if(table==='reviews') Object.assign(row,{profiles:{username:'Tester'},review_likes:[]})
+      rows.push(row)
+      changed.push(row)
+    }else{
+      const index=rows.findIndex(r=>'eq.'+r.id===params.get('id'))
+      if(index<0) continue
+      if(method==='PATCH') Object.assign(rows[index],item)
+      if(method==='DELETE') rows.splice(index,1)
+    }
+  }
+  return send(single?changed[0]??null:changed)
+}

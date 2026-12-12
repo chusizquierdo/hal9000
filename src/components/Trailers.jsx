@@ -1,10 +1,10 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb';
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function Trailers() {
   const [validTrailersPool, setValidTrailersPool] = useState([]); // Almacena TODOS los tráilers válidos confirmados con vídeo
-  const [displayedTrailers, setDisplayedTrailers] = useState([]); // Tráileres que se muestran en la página actual
+
   const [loading, setLoading] = useState(true);
   
   // --- ESTADOS DE PAGINACIÓN ---
@@ -99,16 +99,8 @@ export default function Trailers() {
     fetchAllValidTrailers();
   }, []);
 
-  // EFECTO 2: Segmentar la piscina de tráileres limpios según la página actual (Instantáneo en memoria)
-  useEffect(() => {
-    if (validTrailersPool.length === 0) return;
-
-    const indexOfLastItem = currentPage * ITEMS_PER_PAGE;
-    const indexOfFirstItem = indexOfLastItem - ITEMS_PER_PAGE;
-    
-    // Al segmentar aquí, garantizamos que siempre tome exactamente 8 elementos válidos
-    setDisplayedTrailers(validTrailersPool.slice(indexOfFirstItem, indexOfLastItem));
-  }, [validTrailersPool, currentPage]);
+  const end = currentPage * ITEMS_PER_PAGE;
+  const displayedTrailers = validTrailersPool.slice(end - ITEMS_PER_PAGE, end);
 
   // Cálculo de páginas totales basado exclusivamente en contenido real
   const totalPages = Math.ceil(validTrailersPool.length / ITEMS_PER_PAGE) || 1;

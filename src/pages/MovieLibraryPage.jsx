@@ -1,7 +1,8 @@
-import { tmdbUrl } from '../tmdbConfig';
-import { useState, useEffect, useRef } from 'react';
-import { supabase } from '../supabaseClient';
-import DetailModal from './DetailModal';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { tmdbUrl } from '../services/tmdb.js';
+import { useCallback, useState, useEffect, useRef } from 'react';
+import { supabase } from '../services/supabaseClient.js';
+import DetailModal from '../components/DetailModal';
 
 const ITEMS_PER_PAGE = 30;
 
@@ -46,10 +47,10 @@ export default function MovieLibraryPage() {
   const blurayCount = library.filter(m => m.format === 'bluray').length;
   const fourKCount = library.filter(m => m.format === '4k').length;
 
-  const updateLibraryState = (newLib) => {
+  const updateLibraryState = useCallback((newLib) => {
     libraryRef.current = newLib;
     setLibrary(newLib);
-  };
+  }, []);
 
   const setDraggedIndex = (idx) => {
     setDraggedIndexState(idx);
@@ -84,7 +85,7 @@ export default function MovieLibraryPage() {
     });
 
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.removeProperty('overflow');
       if (touchTimeoutRef.current) clearTimeout(touchTimeoutRef.current);
       // Cancelamos la suscripción al desmontar para evitar fugas de memoria
       subscription?.unsubscribe();
@@ -92,7 +93,12 @@ export default function MovieLibraryPage() {
   }, []);
 
   // 👥 Obtener perfiles de usuarios de la tabla "profiles"
-  const fetchProfiles = async () => {
+  const notify = useCallback((type, text) => {
+    setStatus({ type, text });
+    setTimeout(() => setStatus({ type: '', text: '' }), 5000);
+  }, []);
+
+  const fetchProfiles = useCallback(async () => {
     setLoadingProfiles(true);
     const { data, error } = await supabase
       .from('profiles')
@@ -105,16 +111,16 @@ export default function MovieLibraryPage() {
       setProfiles(data || []);
     }
     setLoadingProfiles(false);
-  };
+  }, [notify]);
 
   useEffect(() => {
     if (showProfilesModal && userId) {
-      fetchProfiles();
+      return scheduleLoad(fetchProfiles);
     }
-  }, [showProfilesModal, userId]);
+  }, [showProfilesModal, userId, fetchProfiles]);
 
   // 👥 Carga la biblioteca correspondiente (del usuario actual o del seleccionado)
-  const fetchLibrary = async () => {
+  const fetchLibrary = useCallback(async () => {
     const targetUserId = selectedLibraryUser ? selectedLibraryUser.id : userId;
     if (!targetUserId) return;
 
@@ -129,13 +135,13 @@ export default function MovieLibraryPage() {
     } else {
       updateLibraryState(data || []);
     }
-  };
+  }, [notify, updateLibraryState, userId, selectedLibraryUser]);
 
   useEffect(() => {
     if (userId) {
-      fetchLibrary();
+      return scheduleLoad(fetchLibrary);
     }
-  }, [userId, selectedLibraryUser]);
+  }, [userId, fetchLibrary]);
 
   useEffect(() => {
     const handleGlobalDragOver = (e) => {
@@ -152,11 +158,6 @@ export default function MovieLibraryPage() {
     return () => window.removeEventListener('dragover', handleGlobalDragOver);
   }, [selectedLibraryUser]);
 
-  const notify = (type, text) => {
-    setStatus({ type, text });
-    setTimeout(() => setStatus({ type: '', text: '' }), 5000);
-  };
-
   const handleSearch = async (e) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
@@ -165,7 +166,7 @@ export default function MovieLibraryPage() {
       const res = await fetch(tmdbUrl(`search/movie?language=es-ES&query=${encodeURIComponent(searchQuery)}&page=1`));
       const data = await res.json();
       setSearchResults(data.results || []);
-    } catch (err) {
+    } catch {
       notify('error', 'Fallo de conexión.');
     } finally {
       setLoading(false);
@@ -245,7 +246,7 @@ export default function MovieLibraryPage() {
     setSearchResults([]);
   };
 
-  const filteredLibrary = libraryRef.current.filter(movie => {
+  const filteredLibrary = library.filter(movie => {
     const matchesSearch = movie.title.toLowerCase().includes(localSearchQuery.toLowerCase());
     const matchesFormat = activeFormatFilter === 'all' || movie.format === activeFormatFilter;
     return matchesSearch && matchesFormat;
@@ -345,7 +346,7 @@ export default function MovieLibraryPage() {
       setDraggedIndex(realIndex);
       isTouchDraggingRef.current = true;
       setIsTouchDragging(true);
-      document.body.style.overflow = 'hidden'; 
+      document.body.style.setProperty('overflow', 'hidden');
       if (navigator.vibrate) navigator.vibrate(50); // Feedback háptico
     }, 400);
   };
@@ -396,7 +397,7 @@ export default function MovieLibraryPage() {
       setDraggedIndex(null);
       isTouchDraggingRef.current = false;
       setIsTouchDragging(false);
-      document.body.style.overflow = '';
+      document.body.style.removeProperty('overflow');
       
       e.preventDefault();
       e.stopPropagation();
@@ -705,7 +706,7 @@ export default function MovieLibraryPage() {
               labelText = "DVD VIDEO";
             }
 
-            const isCurrentlyDragged = draggedIndexState === libraryRef.current.findIndex(m => m.id === movie.id);
+            const isCurrentlyDragged = draggedIndexState === library.findIndex(m => m.id === movie.id);
 
             let dragStyles = "border-blue-900/50 hover:scale-[1.02]";
             if (isCurrentlyDragged) {

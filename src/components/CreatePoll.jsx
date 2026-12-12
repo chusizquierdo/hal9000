@@ -1,19 +1,11 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
+import { useState } from 'react';
+import { supabase } from '../services/supabaseClient';
 
 export default function CreatePoll({ onClose, onPollSaved, initialPoll = null, initialOptions = [] }) {
-  const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState([{ id: null, text: '' }, { id: null, text: '' }]);
-
-  useEffect(() => {
-    // Si recibimos datos, estamos en modo edición
-    if (initialPoll) {
-      setQuestion(initialPoll.question);
-      if (initialOptions.length > 0) {
-        setOptions(initialOptions.map(o => ({ id: o.id, text: o.option_text })));
-      }
-    }
-  }, [initialPoll, initialOptions]);
+  const [question, setQuestion] = useState(initialPoll?.question ?? '');
+  const [options, setOptions] = useState(() => initialPoll && initialOptions.length
+    ? initialOptions.map(o => ({ id: o.id, text: o.option_text }))
+    : [{ id: null, text: '' }, { id: null, text: '' }]);
 
   const addOption = () => setOptions([...options, { id: null, text: '' }]);
   
