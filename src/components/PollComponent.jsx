@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { useCallback, useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient';
 import CreatePoll from './CreatePoll';
 
@@ -11,11 +12,7 @@ export default function PollComponent({ pollId, isAdmin, onPollDeleted }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isEditingModalOpen, setIsEditingModalOpen] = useState(false);
 
-  useEffect(() => {
-    fetchPollData();
-  }, [pollId]);
-
-  async function fetchPollData() {
+  const fetchPollData = useCallback(async () => {
     setLoading(true);
     const { data: pollData } = await supabase.from('polls').select('*').eq('id', pollId).single();
     
@@ -36,7 +33,9 @@ export default function PollComponent({ pollId, isAdmin, onPollDeleted }) {
     const total = optionsData?.reduce((acc, opt) => acc + (opt.user_votes[0]?.count || 0), 0) || 0;
     setTotalVotes(total);
     setLoading(false);
-  }
+  }, [pollId]);
+
+  useEffect(() => scheduleLoad(fetchPollData), [fetchPollData]);
 
   async function handleVote(optionId) {
     if (!poll.is_active) return alert("Encuesta cerrada.");

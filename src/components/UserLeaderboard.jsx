@@ -1,3 +1,4 @@
+import { scheduleLoad } from '../services/scheduleLoad.js';
 import { useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -32,21 +33,17 @@ export default function UserLeaderboard({ onViewMovie }) {
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
-  useEffect(() => {
-    fetchLeaderboardData();
-  }, []);
-
-  // Reiniciar la página y búsqueda al cambiar de pestaña activa o dificultades
-  useEffect(() => {
+  const changeRanking = (setter, value) => {
+    setter(value);
     setCurrentPage(1);
     setSearchQuery('');
-    setExpandedUserId(null); 
-  }, [activeTab, sopaDifficulty, matchDifficulty]);
+    setExpandedUserId(null);
+  };
 
-  // Reiniciar a la página 1 cuando el usuario escribe en el buscador
-  useEffect(() => {
+  const search = (value) => {
+    setSearchQuery(value);
     setCurrentPage(1);
-  }, [searchQuery]);
+  };
 
   const fetchLeaderboardData = async () => {
     try {
@@ -146,7 +143,7 @@ export default function UserLeaderboard({ onViewMovie }) {
           created_at,
           media_items (
             id,
-            title
+            title, media_type
           )
         `)
         .eq('user_id', userId)
@@ -188,6 +185,10 @@ export default function UserLeaderboard({ onViewMovie }) {
         );
     }
   };
+
+  useEffect(() => {
+    return scheduleLoad(fetchLeaderboardData);
+  }, []);
 
   if (loading) {
     return (
@@ -273,7 +274,7 @@ export default function UserLeaderboard({ onViewMovie }) {
         {/* Selector de Pestañas Estilizado */}
         <div className="flex flex-wrap bg-gray-100 p-1 rounded-2xl self-start lg:self-center border border-gray-200/50 gap-y-1">
           <button
-            onClick={() => setActiveTab('critics')}
+            onClick={() => changeRanking(setActiveTab, 'critics')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'critics' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -281,7 +282,7 @@ export default function UserLeaderboard({ onViewMovie }) {
             🔥 Críticos
           </button>
           <button
-            onClick={() => setActiveTab('quiz')}
+            onClick={() => changeRanking(setActiveTab, 'quiz')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'quiz' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -289,7 +290,7 @@ export default function UserLeaderboard({ onViewMovie }) {
             🏆 Trivial
           </button>
           <button
-            onClick={() => setActiveTab('pixel')}
+            onClick={() => changeRanking(setActiveTab, 'pixel')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'pixel' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -297,7 +298,7 @@ export default function UserLeaderboard({ onViewMovie }) {
             🎬 Pixelado
           </button>
           <button
-            onClick={() => setActiveTab('timeline')}
+            onClick={() => changeRanking(setActiveTab, 'timeline')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'timeline' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -305,7 +306,7 @@ export default function UserLeaderboard({ onViewMovie }) {
             ⏱️ Cronología
           </button>
           <button
-            onClick={() => setActiveTab('wordle')}
+            onClick={() => changeRanking(setActiveTab, 'wordle')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'wordle' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -313,7 +314,7 @@ export default function UserLeaderboard({ onViewMovie }) {
             🧩 Wordle
           </button>
           <button
-            onClick={() => setActiveTab('sopa')}
+            onClick={() => changeRanking(setActiveTab, 'sopa')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'sopa' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -321,7 +322,7 @@ export default function UserLeaderboard({ onViewMovie }) {
             🔤 Sopa Letras
           </button>
           <button
-            onClick={() => setActiveTab('match')}
+            onClick={() => changeRanking(setActiveTab, 'match')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'match' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -337,7 +338,7 @@ export default function UserLeaderboard({ onViewMovie }) {
           <span className="text-xs font-extrabold text-indigo-950 ml-2 uppercase tracking-wide">⚙️ Dificultad del ranking:</span>
           <div className="flex gap-1">
             <button
-              onClick={() => setSopaDifficulty('easy')}
+              onClick={() => changeRanking(setSopaDifficulty, 'easy')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 sopaDifficulty === 'easy' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-600 hover:bg-indigo-100/50'
               }`}
@@ -345,7 +346,7 @@ export default function UserLeaderboard({ onViewMovie }) {
               🟢 Fácil
             </button>
             <button
-              onClick={() => setSopaDifficulty('normal')}
+              onClick={() => changeRanking(setSopaDifficulty, 'normal')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 sopaDifficulty === 'normal' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-600 hover:bg-indigo-100/50'
               }`}
@@ -353,7 +354,7 @@ export default function UserLeaderboard({ onViewMovie }) {
               🔵 Normal
             </button>
             <button
-              onClick={() => setSopaDifficulty('hard')}
+              onClick={() => changeRanking(setSopaDifficulty, 'hard')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 sopaDifficulty === 'hard' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-600 hover:bg-indigo-100/50'
               }`}
@@ -370,7 +371,7 @@ export default function UserLeaderboard({ onViewMovie }) {
           <span className="text-xs font-extrabold text-blue-950 ml-2 uppercase tracking-wide">⚙️ Dificultad del ranking:</span>
           <div className="flex gap-1">
             <button
-              onClick={() => setMatchDifficulty('easy')}
+              onClick={() => changeRanking(setMatchDifficulty, 'easy')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 matchDifficulty === 'easy' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-100/50'
               }`}
@@ -378,7 +379,7 @@ export default function UserLeaderboard({ onViewMovie }) {
               🟢 Fácil
             </button>
             <button
-              onClick={() => setMatchDifficulty('normal')}
+              onClick={() => changeRanking(setMatchDifficulty, 'normal')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 matchDifficulty === 'normal' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-100/50'
               }`}
@@ -386,7 +387,7 @@ export default function UserLeaderboard({ onViewMovie }) {
               🔵 Normal
             </button>
             <button
-              onClick={() => setMatchDifficulty('hard')}
+              onClick={() => changeRanking(setMatchDifficulty, 'hard')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 matchDifficulty === 'hard' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-100/50'
               }`}
@@ -402,13 +403,13 @@ export default function UserLeaderboard({ onViewMovie }) {
         <input
           type="text"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => search(e.target.value)}
           placeholder="Buscar usuario por nombre..."
           className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all"
         />
         {searchQuery && (
           <button 
-            onClick={() => setSearchQuery('')}
+            onClick={() => search('')}
             className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400 hover:text-gray-600"
           >
             Limpiar
@@ -537,7 +538,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                           <div key={review.id} className="p-4 bg-white border border-gray-100 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                             <div className="space-y-1">
                               <button
-                                onClick={() => onViewMovie && review.media_items?.id && onViewMovie(review.media_items.id)}
+                                onClick={() => onViewMovie && review.media_items?.id && onViewMovie(review.media_items.id, review.media_items.media_type)}
                                 className="text-sm font-bold text-gray-900 hover:text-blue-600 text-left transition-colors block"
                               >
                                 {review.media_items?.title || 'Contenido Desconocido'}

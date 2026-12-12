@@ -997,7 +997,7 @@ export const ALL_QUIZ_QUESTIONS = [
     respuestaCorrecta: 'b',
     tituloPelicula: 'The Social Network',
     imagenUrlFallback: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=700&q=80',
-    curiosidad: "La frase exacta del guion de Aaron Sorkin es: 'Quítale el \'The\'. Queda más limpio: Facebook'."
+    curiosidad: "La frase exacta del guion de Aaron Sorkin es: 'Quítale el 'The'. Queda más limpio: Facebook'."
   },
   {
     id: 115,
@@ -1319,7 +1319,7 @@ export const ALL_QUIZ_QUESTIONS = [
     respuestaCorrecta: 'b',
     tituloPelicula: 'Network',
     imagenUrlFallback: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=700&q=80',
-    curiosidad: "La frase original en inglés ('I\'m as mad as hell, and I\'m not going to take this anymore!') se convirtió en el eslogan antisistema definitivo del cine setentero."
+    curiosidad: "La frase original en inglés ('I'm as mad as hell, and I'm not going to take this anymore!') se convirtió en el eslogan antisistema definitivo del cine setentero."
   },
   {
     id: 138,
@@ -1445,7 +1445,7 @@ export const ALL_QUIZ_QUESTIONS = [
     respuestaCorrecta: 'c',
     tituloPelicula: 'BoJack Horseman',
     imagenUrlFallback: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=700&q=80',
-    curiosidad: "El episodio de la última temporada centrado en su demencia senil y sus recuerdos fragmentados ('Time\'s Arrow') es considerado una obra maestra de la televisión."
+    curiosidad: "El episodio de la última temporada centrado en su demencia senil y sus recuerdos fragmentados ('Time's Arrow') es considerado una obra maestra de la televisión."
   },
   {
     id: 147,

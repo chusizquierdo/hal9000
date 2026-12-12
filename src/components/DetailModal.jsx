@@ -13,7 +13,7 @@ export default function DetailModal({ movie, onClose }) {
         const res = await fetch(tmdbUrl(`movie/${movie.api_id}?language=es-ES&append_to_response=credits`));
         const data = await res.json();
         setDetails(data);
-      } catch (err) {
+      } catch {
         console.error("Error cargando detalles");
       } finally {
         setLoading(false);

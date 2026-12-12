@@ -1,18 +1,4 @@
-import { test, expect } from '@playwright/test';
-const movie={id:550,title:'Fight Club',media_type:'movie',overview:'Test synopsis',release_date:'1999-10-15',poster_path:null,genres:[],runtime:139};
-test.beforeEach(async ({page})=>{
- await page.route('**/*',async route=>{
- const u=new URL(route.request().url());
- if(u.hostname==='127.0.0.1' && u.pathname!=='/api/tmdb') return route.continue();
- if(u.pathname==='/api/tmdb'){
- const p=u.searchParams.get('path')||'';
- const data=p.includes('search/')?{results:[movie],total_pages:1,total_results:1}:p.includes('/credits')?{cast:[],crew:[]}:p.includes('/watch/providers')?{results:{ES:{flatrate:[]}}}:p.includes('/videos')?{results:[]}:p.includes('movie/550')?movie:{results:[],total_pages:1,total_results:0};
- return route.fulfill({json:data});
- }
- if(u.hostname==='test.invalid') return route.fulfill({json:u.pathname.includes('/auth/')?{user:null}:[],headers:{'access-control-allow-origin':'*','content-range':'0-0/0'}});
- return route.abort();
- });
-});
+import {test,expect} from './fixture.mjs';
 for(const path of ['/','/feed','/rankings','/upcoming','/trailers','/suggestions','/news','/leaderboard','/polls','/blu_ray_library','/quiz','/pixel','/timeline','/wordle','/soup','/match','/contact','/admin-panel','/donde-esta','/media/movie/550','/actor/1']){
  test('route '+path,async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -41,3 +27,35 @@ test('login form opens',async({page})=>{
  await expect(page.getByPlaceholder('Correo electrónico')).toBeVisible();
  await expect(page.getByPlaceholder('Contraseña')).toBeVisible();
 });
+
+test('registro y recuperación sin enviar correos', async ({page})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'Iniciar Sesión',exact:true}).click()
+  await page.getByRole('button',{name:/Regístrate/}).click()
+  await expect(page.getByPlaceholder('Usuario')).toBeEditable()
+  await page.getByRole('button',{name:/Ya estás registrado/}).click()
+  await page.getByRole('button',{name:/Olvidaste/}).click()
+  await expect(page.getByRole('button',{name:/Enviar enlace/i})).toBeVisible()
+  await expect(page.getByPlaceholder('Contraseña')).toHaveCount(0)
+})
+
+test.describe('usuario estándar', ()=>{
+  test.use({member:true})
+  test('panel reservado a administradores',async ({page})=>{
+    await page.goto('/admin-panel')
+    await expect(page.getByRole('button',{name:'T',exact:true})).toBeVisible()
+    await expect(page.getByRole('heading',{name:'Acceso Restringido'})).toBeVisible()
+  })
+})
+
+for(const path of ['/settings','/my-reviews','/watchlist','/notifications','/create']){
+  test('acceso sin sesión '+path,async ({page,db})=>{
+    await page.goto(path)
+    const login=page.locator('main').getByRole('button',{name:/Iniciar sesión/i})
+    await expect(page.locator("main input, main textarea")).toHaveCount(0)
+    await expect(login).toBeVisible({timeout:2000})
+    await login.click()
+    await expect(page.getByPlaceholder('Correo electrónico')).toBeVisible()
+    expect(db.writes).toEqual([])
+  })
+}

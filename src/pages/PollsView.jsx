@@ -1,3 +1,4 @@
+import { scheduleLoad } from '../services/scheduleLoad.js';
 import { useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import PollComponent from '../components/PollComponent';
@@ -23,7 +24,7 @@ export default function PollsView({ isAdmin }) {
   };
 
   useEffect(() => {
-    fetchPolls();
+    return scheduleLoad(fetchPolls);
   }, []);
 
   const totalPages = Math.ceil(polls.length / POLLS_PER_PAGE);

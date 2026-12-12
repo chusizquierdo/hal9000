@@ -1,5 +1,6 @@
+import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl } from '../services/tmdb';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 // Mapa unificado de IDs para mostrar los nombres de los géneros en los chips de la lista
@@ -37,15 +38,7 @@ export default function Rankings({ onViewMovie }) {
   const [rankedItems, setRankedItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (isBoxOffice) {
-      fetchBoxOfficeRankings();
-    } else {
-      fetchGlobalRankings();
-    }
-  }, [mediaType, selectedGenre, isBoxOffice]);
-
-  const fetchGlobalRankings = async () => {
+  const fetchGlobalRankings = useCallback(async () => {
     setLoading(true);
     try {
       let url = '';
@@ -77,7 +70,7 @@ export default function Rankings({ onViewMovie }) {
     } finally { 
       setLoading(false); 
     }
-  };
+  }, [mediaType, selectedGenre]);
 
   const fetchBoxOfficeRankings = async () => {
     setLoading(true);
@@ -117,6 +110,14 @@ export default function Rankings({ onViewMovie }) {
   const getPodiumBadge = (index) => index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
   const currentGenresList = mediaType === 'movie' ? MOVIE_GENRES : TV_GENRES;
 
+  useEffect(() => {
+    if (isBoxOffice) {
+      return scheduleLoad(fetchBoxOfficeRankings);
+    } else {
+      return scheduleLoad(fetchGlobalRankings);
+    }
+  }, [fetchGlobalRankings, isBoxOffice]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
@@ -148,7 +149,7 @@ export default function Rankings({ onViewMovie }) {
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden divide-y divide-gray-100">
           {rankedItems.map((m, index) => (
-            <div key={m.id} onClick={() => onViewMovie && onViewMovie(m.id)} className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4 hover:bg-gray-50 transition-colors cursor-pointer group">
+            <div key={m.id} onClick={() => onViewMovie && onViewMovie(m.id, isBoxOffice ? 'movie' : mediaType)} className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4 hover:bg-gray-50 transition-colors cursor-pointer group">
               <div className="w-8 sm:w-12 text-center font-black flex justify-center items-center flex-shrink-0">
                 <span className={index < 3 ? 'text-xl sm:text-2xl' : 'text-xs sm:text-sm text-gray-400'}>{getPodiumBadge(index)}</span>
               </div>

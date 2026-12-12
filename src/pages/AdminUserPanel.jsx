@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { scheduleLoad } from '../services/scheduleLoad.js';
+import { useCallback, useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
@@ -19,23 +20,13 @@ export default function AdminUserPanel({ isAdmin }) {
   const USERS_PER_PAGE = 10;
 
   // Sincronizar recarga cuando cambian los modificadores de búsqueda o paginación
-  useEffect(() => {
-    if (isAdmin) {
-      if (activeSubTab === 'users') {
-        fetchUsers();
-      } else {
-        fetchSuggestions();
-      }
-    }
-  }, [isAdmin, currentPage, activeSubTab, searchQuery]);
-
-  // Reiniciar valores al cambiar de subpestaña interna
-  useEffect(() => {
+  const changeTab = (tab) => {
+    setActiveSubTab(tab);
     setCurrentPage(1);
     setSearchQuery('');
-  }, [activeSubTab]);
+  };
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       const from = (currentPage - 1) * USERS_PER_PAGE;
@@ -81,7 +72,7 @@ export default function AdminUserPanel({ isAdmin }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, searchQuery]);
 
   const fetchSuggestions = async () => {
     try {
@@ -178,6 +169,16 @@ export default function AdminUserPanel({ isAdmin }) {
     (item.profiles?.username || 'Usuario eliminado').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  useEffect(() => {
+    if (isAdmin) {
+      if (activeSubTab === 'users') {
+        return scheduleLoad(fetchUsers);
+      } else {
+        return scheduleLoad(fetchSuggestions);
+      }
+    }
+  }, [isAdmin, activeSubTab, fetchUsers]);
+
   if (!isAdmin) {
     return (
       <div className="max-w-4xl mx-auto p-6 bg-red-50 rounded-3xl border border-red-100 text-center my-6 mx-4 sm:mx-auto">
@@ -213,7 +214,7 @@ export default function AdminUserPanel({ isAdmin }) {
       {/* SUB-NAVEGACIÓN INTERNA PARA EL PANEL DEL ADMIN */}
       <div className="flex gap-2 p-1 bg-gray-100 rounded-2xl mb-6 max-w-md">
         <button
-          onClick={() => setActiveSubTab('users')}
+          onClick={() => changeTab('users')}
           className={`flex-1 py-2.5 text-xs font-black rounded-xl transition-all ${
             activeSubTab === 'users' 
               ? 'bg-white text-gray-900 shadow-sm' 
@@ -223,7 +224,7 @@ export default function AdminUserPanel({ isAdmin }) {
           👥 Usuarios Registrados
         </button>
         <button
-          onClick={() => setActiveSubTab('suggestions')}
+          onClick={() => changeTab('suggestions')}
           className={`flex-1 py-2.5 text-xs font-black rounded-xl transition-all ${
             activeSubTab === 'suggestions' 
               ? 'bg-white text-purple-700 shadow-sm' 

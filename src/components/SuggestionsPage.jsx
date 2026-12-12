@@ -1,5 +1,6 @@
+import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl } from '../services/tmdb';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react";
 
 import netflixLogo from '../assets/netflix.jpg';
@@ -52,7 +53,7 @@ export default function SuggestionsPage({ onViewMovie }) {
     setPage(1); 
   };
 
-  const fetchMovies = async () => {
+  const fetchMovies = useCallback(async (signal) => {
     setLoading(true);
     const today = new Date().toISOString().split('T')[0];
     
@@ -67,7 +68,7 @@ export default function SuggestionsPage({ onViewMovie }) {
 
     try {
       console.log("Petición activa a TMDB:", url);
-      const res = await fetch(url);
+      const res = await fetch(url, { signal });
       const data = await res.json();
       
       setTotalPages(data.total_pages || 1);
@@ -76,15 +77,15 @@ export default function SuggestionsPage({ onViewMovie }) {
       const filteredResults = (data.results || []).filter(m => (m.release_date || '9999-12-31') <= today);
       setMovies(filteredResults.sort(() => Math.random() - 0.5));
     } catch (err) {
-      Sentry.captureException(err);
+      if (!signal.aborted) Sentry.captureException(err);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  };
+  }, [page, filters.genre, filters.year, filters.personId, filters.providers, filters.minRating]);
 
   useEffect(() => { 
-    fetchMovies(); 
-  }, [page, filters.genre, filters.year, filters.personId, filters.providers, filters.minRating]);
+    return scheduleLoad(fetchMovies);
+  }, [fetchMovies]);
 
   const handlePersonSearch = async () => {
     if (!filters.personQuery) {

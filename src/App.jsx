@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { scheduleLoad } from './services/scheduleLoad.js';
+import { useCallback, useState, useEffect } from 'react';
 import { supabase } from "./services/supabaseClient.js";
 import * as Sentry from "@sentry/react";
-import { Routes, Route, useNavigate, useLocation, useParams } from 'react-router-dom';
+import { Routes, Route, Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 
 import Dashboard from './pages/Dashboard.jsx';
 import WhereToWatch from './pages/WhereToWatch.jsx';
@@ -183,10 +184,10 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(undefined);
   const [showAuthModal, setShowAuthModal] = useState(false);
   
-  const [activeTab, setActiveTab] = useState('feed');
+
   const [refreshKey, setRefreshKey] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
@@ -197,36 +198,15 @@ export default function App() {
   const [suggestionCount, setSuggestionCount] = useState(0);
   const [newReviews, setNewReviews] = useState([]);
 
-  useEffect(() => {
-    const path = location.pathname.substring(1); 
-    const validTabs = [
-      'feed', 'rankings', 'leaderboard', 'upcoming', 'trailers', 'suggestions', 
-      'blu_ray_library', 'news', 'polls', 'quiz', 'pixel', 'timeline', 
-      'wordle', 'soup', 'match', 'contact'
-    ];
-    
-    if (path === 'donde-esta' || path.startsWith('donde-esta/')) {
-      setActiveTab('donde-esta');
-    } else if (validTabs.includes(path)) {
-      setActiveTab(path);
-    } else if (path === '') {
-      setActiveTab('feed');
-    }
-  }, [location.pathname]);
+  const path = location.pathname.split('/')[1];
+  const activeTab = !path || path === 'my-reviews' ? 'feed' : path;
 
   const goBack = () => {
     navigate(-1);
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setSession(session);
-        setShowAuthModal(false);
-      }
-    });
-
-    supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
         setSession(session);
         setShowAuthModal(false);
@@ -240,21 +220,35 @@ export default function App() {
         navigate('/update-password');
       }
     });
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
-  useEffect(() => {
-    if (session?.user && !session.isGuest) {
-      fetchUserProfile();
+  const fetchNewReviews = useCallback(async (lastViewedAt, dismissedReviews = []) => {
+    if (!session?.user || session.isGuest) return;
+    try {
+      const { data, error } = await supabase
+        .from('reviews')
+        .select(`
+          *,
+          media_items ( title, media_type )
+        `)
+        .gt('created_at', lastViewedAt);
+
+      if (!error && data) {
+        const filteredReviews = data.filter((review) => {
+          const isMine = review.user_id === session.user.id;
+          const isDismissed = dismissedReviews.some(id => String(id) === String(review.id));
+          return !isMine && !isDismissed;
+        });
+
+        setNewReviews(filteredReviews);
+      }
+    } catch (err) {
+      console.error("Error consultando nuevas reseñas:", err);
     }
   }, [session]);
 
-  useEffect(() => {
-    if (isAdmin) {
-      fetchSuggestionCount();
-    }
-  }, [isAdmin, location.pathname]);
-
-  const fetchUserProfile = async () => {
+  const fetchUserProfile = useCallback(async () => {
     if (!session?.user) return;
 
     const { data } = await supabase
@@ -284,32 +278,7 @@ export default function App() {
       });
       setIsAdmin(false);
     }
-  };
-
-  const fetchNewReviews = async (lastViewedAt, dismissedReviews = []) => {
-    if (!session?.user || session.isGuest) return;
-    try {
-      const { data, error } = await supabase
-        .from('reviews') 
-        .select(`
-          *,
-          media_items ( title, media_type )
-        `)
-        .gt('created_at', lastViewedAt);
-
-      if (!error && data) {
-        const filteredReviews = data.filter((review) => {
-          const isMine = review.user_id === session.user.id;
-          const isDismissed = dismissedReviews.some(id => String(id) === String(review.id));
-          return !isMine && !isDismissed;
-        });
-
-        setNewReviews(filteredReviews);
-      }
-    } catch (err) {
-      console.error("Error consultando nuevas reseñas:", err);
-    }
-  };
+  }, [session, fetchNewReviews]);
 
   const markReviewAsSeen = async (reviewId) => {
     setNewReviews(prev => prev.filter(r => r.id !== reviewId));
@@ -379,6 +348,18 @@ export default function App() {
     await markReviewsAsRead();
     navigateToDashboard();
   };
+
+  useEffect(() => {
+    if (session?.user && !session.isGuest) {
+      return scheduleLoad(fetchUserProfile);
+    }
+  }, [session, fetchUserProfile]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      return scheduleLoad(fetchSuggestionCount);
+    }
+  }, [isAdmin, location.pathname]);
 
   const handleGuestLogin = () => {
     setSession({
@@ -553,7 +534,7 @@ export default function App() {
             </div>
           </div>
         </nav>
-        <NavbarTabs activeTab={activeTab} onTabChange={handleTabChange} isAdmin={isAdmin} />
+        <NavbarTabs activeTab={activeTab} onTabChange={handleTabChange} />
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -569,27 +550,35 @@ export default function App() {
           <Route path="/news" element={<Dashboard key="news" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
 
           {/* Rutas para Usuarios Logueados */}
-          {session && !session.isGuest && (
-            <>
-              <Route path="/notifications" element={
-                <NotificationsPage 
-                  newReviews={newReviews} 
-                  onClearNotifications={handleClearNotifications} 
-                  onViewReviews={handleViewReviews} 
-                  onViewMovie={handleViewReviewFromNotification}
-                  onBack={goBack} 
-                />
-              } />
-              <Route path="/my-reviews" element={
-                <Dashboard key="my-library" isAdmin={isAdmin} activeTab={activeTab} userIdFilter={session.user.id} onViewMovie={handleNavigateToMedia} onBack={goBack} />
-              } />
-              <Route path="/watchlist" element={
-                <Watchlist onViewMovie={handleNavigateToMedia} userId={session.user.id} onBack={goBack} />
-              } />
-              <Route path="/create" element={<CreateReviewPage onReviewCreated={navigateToDashboard} />} />
-              <Route path="/settings" element={<ProfileSettings session={session} onBack={goBack} onProfileUpdated={fetchUserProfile} />} />
-            </>
-          )}
+          <Route element={
+            session === undefined ? <p>Comprobando sesión…</p> :
+            session && !session.isGuest ? <Outlet /> : (
+              <section className="text-center space-y-3">
+                <p>Inicia sesión para consultar esta sección.</p>
+                <button className="font-bold text-blue-600" onClick={() => setShowAuthModal(true)}>
+                  Iniciar sesión
+                </button>
+              </section>
+            )
+          }>
+            <Route path="/notifications" element={
+              <NotificationsPage
+                newReviews={newReviews}
+                onClearNotifications={handleClearNotifications}
+                onViewReviews={handleViewReviews}
+                onViewMovie={handleViewReviewFromNotification}
+                onBack={goBack}
+              />
+            } />
+            <Route path="/my-reviews" element={
+              <Dashboard key="my-library" isAdmin={isAdmin} activeTab={activeTab} userIdFilter={session?.user.id} onViewMovie={handleNavigateToMedia} onBack={goBack} />
+            } />
+            <Route path="/watchlist" element={
+              <Watchlist onViewMovie={handleNavigateToMedia} userId={session?.user.id} onBack={goBack} />
+            } />
+            <Route path="/create" element={<CreateReviewPage onReviewCreated={navigateToDashboard} />} />
+            <Route path="/settings" element={<ProfileSettings session={session} onBack={goBack} onProfileUpdated={fetchUserProfile} />} />
+          </Route>
 
           {/* Detalles de Película (ruta legacy por si hay links guardados) */}
           <Route path="/movie/:id" element={
@@ -618,7 +607,7 @@ export default function App() {
           } />
           
           {/* Resto de Secciones, Juegos y Herramientas */}
-          <Route path="/leaderboard" element={<UserLeaderboard />} />
+          <Route path="/leaderboard" element={<UserLeaderboard onViewMovie={handleNavigateToMedia} />} />
           <Route path="/admin-panel" element={<AdminUserPanel isAdmin={isAdmin} />} />
           <Route path="/contact" element={<ContactAdminPage session={session} onBack={navigateToDashboard} />} />
           <Route path="/quiz" element={<QuizGame onBack={navigateToDashboard} />} />

@@ -1,13 +1,10 @@
+import { scheduleLoad } from '../services/scheduleLoad.js';
 import { useEffect, useState } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function AdminPanel() {
   const [profiles, setProfiles] = useState([]);
-
-  useEffect(() => {
-    fetchProfiles();
-  }, []);
 
   const fetchProfiles = async () => {
     try {
@@ -21,6 +18,10 @@ export default function AdminPanel() {
       Sentry.captureException(err); // Capturamos fallos de lectura de perfiles en Supabase
     }
   };
+
+  useEffect(() => {
+    return scheduleLoad(fetchProfiles);
+  }, []);
 
   const toggleRole = async (id, currentRole) => {
     const newRole = currentRole === 'admin' ? 'user' : 'admin';

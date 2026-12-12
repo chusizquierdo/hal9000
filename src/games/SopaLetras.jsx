@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useEffectEvent, useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
 import { SOPA_MOVIES_POOL } from '../constants/listados.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -15,6 +15,122 @@ export default function SopaLetras({ user }) {
     );
   }
 
+  return <Puzzle key={user.id} user={user} />;
+}
+
+// Mezclador Fisher-Yates uniforme
+const shuffleArray = (array) => {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+const buildGrid = (difficulty, previousWords) => {
+  let size = 15;
+  if (difficulty === 'easy') size = 12;
+  if (difficulty === 'hard') size = 18;
+
+
+  let newGrid = Array.from({ length: size }, () => Array(size).fill(''));
+
+  const uniquePool = [...new Set(SOPA_MOVIES_POOL)];
+  const filteredPool = uniquePool.filter(word => word.length <= size);
+  let shuffledPool = shuffleArray(filteredPool);
+
+  let candidateWords = shuffledPool.filter(word => !previousWords.includes(word));
+  if (candidateWords.length < 10) {
+    candidateWords = shuffledPool;
+  }
+
+  let selectedMovies = candidateWords.slice(0, 10);
+
+
+  selectedMovies.sort((a, b) => b.length - a.length);
+
+  let placedWords = [];
+  let diagonalPlaced = false;
+
+  selectedMovies.forEach((word) => {
+    const cleanWord = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    let placed = false;
+    let attempts = 0;
+
+    while (!placed && attempts < 200) {
+      let dir;
+
+      if (!diagonalPlaced) {
+        const diagDirs = difficulty === 'hard' ? [2, 5] : [2];
+        dir = diagDirs[Math.floor(Math.random() * diagDirs.length)];
+      } else {
+        const maxDirs = difficulty === 'hard' ? 6 : 3;
+        dir = Math.floor(Math.random() * maxDirs);
+      }
+
+      const r = Math.floor(Math.random() * size);
+      const c = Math.floor(Math.random() * size);
+
+      if (canPlace(newGrid, cleanWord, r, c, dir, size)) {
+        placeWord(newGrid, cleanWord, r, c, dir);
+        placedWords.push(cleanWord);
+        placed = true;
+
+        if (dir === 2 || dir === 5) {
+          diagonalPlaced = true;
+        }
+      }
+      attempts++;
+    }
+  });
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (newGrid[r][c] === '') {
+        newGrid[r][c] = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+      }
+    }
+  }
+
+  return { size, selectedMovies, newGrid, words: shuffleArray(placedWords) };
+};
+
+const getDirectionDeltas = (dir) => {
+  switch (dir) {
+    case 0: return { dr: 0, dc: 1 };
+    case 1: return { dr: 1, dc: 0 };
+    case 2: return { dr: 1, dc: 1 };
+    case 3: return { dr: 0, dc: -1 };
+    case 4: return { dr: -1, dc: 0 };
+    case 5: return { dr: -1, dc: -1 };
+    default: return { dr: 0, dc: 1 };
+  }
+};
+
+const canPlace = (grid, word, r, c, dir, size) => {
+  const { dr, dc } = getDirectionDeltas(dir);
+  if (r + dr * (word.length - 1) < 0 || r + dr * (word.length - 1) >= size) return false;
+  if (c + dc * (word.length - 1) < 0 || c + dc * (word.length - 1) >= size) return false;
+
+  for (let i = 0; i < word.length; i++) {
+    const targetR = r + dr * i;
+    const targetC = c + dc * i;
+    if (grid[targetR][targetC] !== '' && grid[targetR][targetC] !== word[i]) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const placeWord = (grid, word, r, c, dir) => {
+  const { dr, dc } = getDirectionDeltas(dir);
+  for (let i = 0; i < word.length; i++) {
+    grid[r + dr * i][c + dc * i] = word[i];
+  }
+};
+
+function Puzzle({ user }) {
   // --- ESTADOS DE CONFIGURACIÓN Y JUEGO ---
   const [difficulty, setDifficulty] = useState(null); // null, 'easy', 'normal', 'hard'
   const [gridSize, setGridSize] = useState(15);
@@ -35,89 +151,12 @@ export default function SopaLetras({ user }) {
   const [finalTimeStr, setFinalTimeStr] = useState('');
   const [isGameFinished, setIsGameFinished] = useState(false);
 
-  // --- INICIALIZAR O REINICIAR SEGÚN DIFICULTAD ---
-  useEffect(() => {
-    if (difficulty) {
-      generateGame();
-    }
-  }, [difficulty]);
-
-  // Mezclador Fisher-Yates uniforme
-  const shuffleArray = (array) => {
-    const arr = [...array];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-  };
-
-  const generateGame = () => {
-    let size = 15;
-    if (difficulty === 'easy') size = 12;
-    if (difficulty === 'hard') size = 18;
+  const generateGame = (difficulty) => {
+    const { size, selectedMovies, newGrid, words } = buildGrid(difficulty, previousWords);
+    setDifficulty(difficulty);
     setGridSize(size);
-
-    let newGrid = Array.from({ length: size }, () => Array(size).fill(''));
-    
-    const uniquePool = [...new Set(SOPA_MOVIES_POOL)];
-    const filteredPool = uniquePool.filter(word => word.length <= size);
-    let shuffledPool = shuffleArray(filteredPool);
-    
-    let candidateWords = shuffledPool.filter(word => !previousWords.includes(word));
-    if (candidateWords.length < 10) {
-      candidateWords = shuffledPool;
-    }
-    
-    let selectedMovies = candidateWords.slice(0, 10);
     setPreviousWords(selectedMovies);
-
-    selectedMovies.sort((a, b) => b.length - a.length);
-
-    let placedWords = [];
-    let diagonalPlaced = false;
-
-    selectedMovies.forEach((word) => {
-      const cleanWord = word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-      let placed = false;
-      let attempts = 0;
-
-      while (!placed && attempts < 200) {
-        let dir;
-        
-        if (!diagonalPlaced) {
-          const diagDirs = difficulty === 'hard' ? [2, 5] : [2];
-          dir = diagDirs[Math.floor(Math.random() * diagDirs.length)];
-        } else {
-          const maxDirs = difficulty === 'hard' ? 6 : 3;
-          dir = Math.floor(Math.random() * maxDirs);
-        }
-        
-        const r = Math.floor(Math.random() * size);
-        const c = Math.floor(Math.random() * size);
-
-        if (canPlace(newGrid, cleanWord, r, c, dir, size)) {
-          placeWord(newGrid, cleanWord, r, c, dir);
-          placedWords.push(cleanWord);
-          placed = true;
-          
-          if (dir === 2 || dir === 5) {
-            diagonalPlaced = true;
-          }
-        }
-        attempts++;
-      }
-    });
-
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (newGrid[r][c] === '') {
-          newGrid[r][c] = String.fromCharCode(65 + Math.floor(Math.random() * 26));
-        }
-      }
-    }
-
-    setWordsToFind(shuffleArray(placedWords));
+    setWordsToFind(words);
     setFoundWords([]);
     setCorrectCells([]);
     setSelection([]);
@@ -126,40 +165,6 @@ export default function SopaLetras({ user }) {
     setIsGameFinished(false);
     setStartTime(Date.now());
     setGrid(newGrid);
-  };
-
-  const getDirectionDeltas = (dir) => {
-    switch (dir) {
-      case 0: return { dr: 0, dc: 1 };
-      case 1: return { dr: 1, dc: 0 };
-      case 2: return { dr: 1, dc: 1 };
-      case 3: return { dr: 0, dc: -1 };
-      case 4: return { dr: -1, dc: 0 };
-      case 5: return { dr: -1, dc: -1 };
-      default: return { dr: 0, dc: 1 };
-    }
-  };
-
-  const canPlace = (grid, word, r, c, dir, size) => {
-    const { dr, dc } = getDirectionDeltas(dir);
-    if (r + dr * (word.length - 1) < 0 || r + dr * (word.length - 1) >= size) return false;
-    if (c + dc * (word.length - 1) < 0 || c + dc * (word.length - 1) >= size) return false;
-
-    for (let i = 0; i < word.length; i++) {
-      const targetR = r + dr * i;
-      const targetC = c + dc * i;
-      if (grid[targetR][targetC] !== '' && grid[targetR][targetC] !== word[i]) {
-        return false;
-      }
-    }
-    return true;
-  };
-
-  const placeWord = (grid, word, r, c, dir) => {
-    const { dr, dc } = getDirectionDeltas(dir);
-    for (let i = 0; i < word.length; i++) {
-      grid[r + dr * i][c + dc * i] = word[i];
-    }
   };
 
   // --- GUARDAR RÉCORD ---
@@ -285,17 +290,18 @@ export default function SopaLetras({ user }) {
     }
   };
 
+  const handleGlobalEnd = useEffectEvent(() => {
+    if (isSelecting) handleEnd();
+  });
+
   useEffect(() => {
-    const handleGlobalEnd = () => {
-      if (isSelecting) handleEnd();
-    };
     window.addEventListener('mouseup', handleGlobalEnd);
     window.addEventListener('touchend', handleGlobalEnd);
     return () => {
       window.removeEventListener('mouseup', handleGlobalEnd);
       window.removeEventListener('touchend', handleGlobalEnd);
     };
-  }, [isSelecting, selection, grid, wordsToFind, foundWords, isGameFinished]);
+  }, []);
 
   // --- SELECCIÓN DE DIFICULTAD ---
   if (!difficulty) {
@@ -307,19 +313,19 @@ export default function SopaLetras({ user }) {
         
         <div className="flex flex-col gap-3">
           <button 
-            onClick={() => setDifficulty('easy')}
+            onClick={() => generateGame('easy')}
             className="w-full py-3.5 px-4 bg-gray-50 hover:bg-emerald-50 hover:text-emerald-700 text-gray-700 font-bold rounded-2xl border border-gray-200 hover:border-emerald-300 transition-all active:scale-[0.99] shadow-sm"
           >
             🟢 Fácil (Matriz 12X12)
           </button>
           <button 
-            onClick={() => setDifficulty('normal')}
+            onClick={() => generateGame('normal')}
             className="w-full py-3.5 px-4 bg-gray-50 hover:bg-blue-50 hover:text-blue-600 text-gray-700 font-bold rounded-2xl border border-gray-200 hover:border-blue-300 transition-all active:scale-[0.99] shadow-sm"
           >
             🔵 Normal (Matriz 15X15)
           </button>
           <button 
-            onClick={() => setDifficulty('hard')}
+            onClick={() => generateGame('hard')}
             className="w-full py-3.5 px-4 bg-gray-50 hover:bg-purple-50 hover:text-purple-700 text-gray-700 font-bold rounded-2xl border border-gray-200 hover:border-purple-300 transition-all active:scale-[0.99] shadow-sm"
           >
             🟣 Difícil (Matriz 18X18 + Inversas)
@@ -341,7 +347,7 @@ export default function SopaLetras({ user }) {
           </p>
           <div className="mt-3 flex gap-3 justify-center">
             <button
-              onClick={generateGame}
+              onClick={() => generateGame(difficulty)}
               className="px-4 py-2 bg-emerald-600 text-white font-black text-xs rounded-xl shadow-md transition-all active:scale-95"
             >
               🔄 Jugar otra vez

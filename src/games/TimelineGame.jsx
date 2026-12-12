@@ -1,5 +1,5 @@
 import { tmdbUrl } from '../services/tmdb.js';
-import React, { useState, useEffect } from 'react';
+import { useEffectEvent, useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
 import { POPULAR_MOVIES_POOL } from '../constants/listados.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -23,26 +23,6 @@ export default function TimelineGame({ onBack }) {
 
   const TOTAL_ROUNDS = 10; 
 
-  useEffect(() => {
-    const checkUserAuthentication = async () => {
-      try {
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-        if (authError) throw authError;
-        
-        setCurrentUser(user);
-        if (user) {
-          initNewGame();
-        }
-      } catch (err) {
-        console.error("Error al verificar la identidad del usuario:", err);
-        Sentry.captureException(err); // Capturamos fallos en la autenticación inicial del juego
-      } finally {
-        setCheckingAuth(false);
-      }
-    };
-    checkUserAuthentication();
-  }, []);
-
   const initNewGame = () => {
     setCurrentRound(1);
     setAccumulatedScore(0);
@@ -60,7 +40,7 @@ export default function TimelineGame({ onBack }) {
       const usedTitlesPool = [...POPULAR_MOVIES_POOL].sort(() => 0.5 - Math.random());
 
       // Algoritmo de extracción para evitar colisiones de años en la misma ronda
-      for (const title of usedTitlesPool) {
+      for (const title of usedTitlesPool.slice(0, 15)) {
         if (fetchedMovies.length === 5) break;
 
         const res = await fetch(tmdbUrl(`search/movie?query=${encodeURIComponent(title)}&language=es-ES`));
@@ -86,19 +66,9 @@ export default function TimelineGame({ onBack }) {
         }
       }
 
-      // Si por problemas de red o API no se llenan, metemos IDs aleatorios asegurando años diferentes como fallback alternativo
-      while (fetchedMovies.length < 5) {
-        const randomYear = 1940 + Math.floor(Math.random() * 80);
-        if (!trackingYears.has(randomYear)) {
-          trackingYears.add(randomYear);
-          fetchedMovies.push({
-            id: Math.random(),
-            title: `Película de Prueba Alternativa (${randomYear})`,
-            poster: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500',
-            releaseDate: `${randomYear}-01-01`,
-            year: randomYear
-          });
-        }
+      if (fetchedMovies.length < 5) {
+        setGameState('error');
+        return;
       }
 
       const scrambledMovies = [...fetchedMovies].sort(() => 0.5 - Math.random());
@@ -107,7 +77,7 @@ export default function TimelineGame({ onBack }) {
     } catch (err) {
       console.error("Error cargando la ronda cronológica:", err);
       Sentry.captureException(err); // Capturamos incidencias de red o parseo con la API de TMDb
-      setGameState('playing');
+      setGameState('error');
     }
   };
 
@@ -213,6 +183,27 @@ export default function TimelineGame({ onBack }) {
     }
   };
 
+  const startAfterLogin = useEffectEvent(() => initNewGame());
+  useEffect(() => {
+    const checkUserAuthentication = async () => {
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError && authError.name !== 'AuthSessionMissingError') throw authError;
+
+        setCurrentUser(user);
+        if (user) {
+          startAfterLogin();
+        }
+      } catch (err) {
+        console.error("Error al verificar la identidad del usuario:", err);
+        Sentry.captureException(err); // Capturamos fallos en la autenticación inicial del juego
+      } finally {
+        setCheckingAuth(false);
+      }
+    };
+    checkUserAuthentication();
+  }, []);
+
   if (checkingAuth) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
@@ -260,6 +251,17 @@ export default function TimelineGame({ onBack }) {
         <p className="text-sm text-gray-400 tracking-widest animate-pulse">
           🎬 RECOPILANDO ARCHIVOS CRONOLÓGICOS DE HOLLYWOOD...
         </p>
+      </div>
+    );
+  }
+
+  if (gameState === 'error') {
+    return (
+      <div className="max-w-2xl mx-auto bg-gray-950 rounded-3xl p-8 text-center text-white">
+        <p role="alert">No se pudo completar la ronda con cinco películas de años distintos.</p>
+        <button className="mt-4 rounded-xl bg-red-800 px-5 py-3" onClick={loadTimelineRound}>
+          Reintentar
+        </button>
       </div>
     );
   }

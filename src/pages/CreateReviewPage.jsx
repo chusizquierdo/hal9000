@@ -1,5 +1,6 @@
+import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl } from '../services/tmdb.js';
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
 import MediaSearch from '../components/MediaSearch';
@@ -42,21 +43,6 @@ export default function CreateReviewPage({ onReviewCreated }) {
     setTimeout(() => textarea.focus(), 0);
   };
 
-  // --- Carga de datos al seleccionar un elemento ---
-  useEffect(() => { 
-    if (selectedMedia) {
-      checkWatchlist(); 
-      fetchMediaDetails();
-    } else {
-      setMovieData(null);
-      setCast([]);
-      setDirector('');
-      setWatchProviders([]);
-      setTrailerKey('');
-      setRecommendations([]);
-    }
-  }, [selectedMedia]);
-
   // --- Funciones auxiliares de formato ---
   const formatRuntime = (minutes) => {
     if (!minutes) return 'No disponible';
@@ -82,8 +68,8 @@ export default function CreateReviewPage({ onReviewCreated }) {
   };
 
   // --- Consulta de datos en TMDb ---
-  const fetchMediaDetails = async () => {
-    setDetailsLoading(true);
+  const fetchMediaDetails = useCallback(async () => {
+
     const type = selectedMedia.media_type || 'movie';
     const tmdbId = selectedMedia.id;
 
@@ -145,9 +131,9 @@ export default function CreateReviewPage({ onReviewCreated }) {
     }
 
     setDetailsLoading(false);
-  };
+  }, [selectedMedia]);
 
-  const checkWatchlist = async () => {
+  const checkWatchlist = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -178,6 +164,26 @@ export default function CreateReviewPage({ onReviewCreated }) {
       console.error("⚠️ Error silencioso al verificar la watchlist:", err);
       Sentry.captureException(err); 
     }
+  }, [selectedMedia]);
+
+  useEffect(() => {
+    if (!selectedMedia) return;
+    return scheduleLoad(() => {
+      checkWatchlist();
+      fetchMediaDetails();
+    });
+  }, [selectedMedia, checkWatchlist, fetchMediaDetails]);
+
+  const clearMedia = () => {
+    setSelectedMedia(null);
+    setMovieData(null);
+    setCast([]);
+    setDirector('');
+    setWatchProviders([]);
+    setTrailerKey('');
+    setRecommendations([]);
+    setIsInWatchlist(false);
+    setWatchlistId(null);
   };
 
   const handleToggleWatchlist = async () => {
@@ -342,7 +348,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
         <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-gray-100">
           <h2 className="text-2xl sm:text-3xl font-black text-gray-900 mb-6">Nueva Reseña</h2>
           <div className="space-y-4">
-            <MediaSearch onSelect={setSelectedMedia} />
+            <MediaSearch onSelect={media => { setDetailsLoading(true); setSelectedMedia(media); }} />
             <button onClick={onReviewCreated} className="w-full py-3 text-gray-500 font-bold hover:underline">Cancelar</button>
           </div>
         </div>
@@ -367,7 +373,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
   // --- Estado 3: Renderizado con el diseño premium max-w-4xl ---
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 bg-white rounded-3xl shadow-sm border border-gray-100">
-      <button onClick={() => setSelectedMedia(null)} className="text-blue-600 mb-6 font-bold hover:underline inline-flex items-center gap-1">← Cambiar título</button>
+      <button onClick={clearMedia} className="text-blue-600 mb-6 font-bold hover:underline inline-flex items-center gap-1">← Cambiar título</button>
       
       <div className="flex gap-6 md:gap-8 flex-col md:flex-row">
         {movieData.poster_path ? (

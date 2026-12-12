@@ -1,5 +1,5 @@
 import { tmdbUrl } from '../services/tmdb.js';
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { ALL_QUIZ_QUESTIONS } from './quizData.jsx';
 import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -55,24 +55,21 @@ export default function QuizGame({ onBack }) {
   useEffect(() => {
     if (isAnswered || gameFinished || !currentUser || checkingAuth) return;
 
-    if (timeLeft === 0) {
-      setIsAnswered(true);
-      setSelectedOption(null); // Registrar que no hubo respuesta a tiempo
-      return;
-    }
-
-    const intervalId = setInterval(() => {
-      setTimeLeft(prev => prev - 1);
+    const timer = setTimeout(() => {
+      setTimeLeft(timeLeft - 1);
+      if (timeLeft === 1) {
+        setIsAnswered(true);
+        setSelectedOption(null);
+      }
     }, 1000);
-
-    return () => clearInterval(intervalId);
+    return () => clearTimeout(timer);
   }, [timeLeft, isAnswered, gameFinished, currentUser, checkingAuth]);
 
   // Búsqueda inteligente por título en la API de cine
   useEffect(() => {
     if (checkingAuth || !currentUser || !currentQuestion) return;
 
-    setMovieImage(defaultFallback);
+    let active = true;
 
 
     const query = encodeURIComponent(currentQuestion.tituloPelicula);
@@ -82,7 +79,7 @@ export default function QuizGame({ onBack }) {
         return res.json();
       })
       .then(data => {
-        if (data.results && data.results.length > 0) {
+        if (active && data.results && data.results.length > 0) {
           const movie = data.results[0];
           if (movie.backdrop_path) {
             setMovieImage(`https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`);
@@ -96,16 +93,10 @@ export default function QuizGame({ onBack }) {
         console.error("Error al consultar TMDb API:", err);
         Sentry.captureException(err); // Captura si la API Key está caída, bloqueada o no hay conexión de red
       });
+    return () => { active = false; };
   }, [currentQuestionIndex, currentQuestion, currentUser, checkingAuth]);
 
-  // Efecto para guardar automáticamente la puntuación en Supabase al terminar el juego
-  useEffect(() => {
-    if (gameFinished && currentUser) {
-      saveQuizScore();
-    }
-  }, [gameFinished]);
-
-  const saveQuizScore = async () => {
+  const saveQuizScore = useCallback(async () => {
     try {
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
@@ -130,7 +121,7 @@ export default function QuizGame({ onBack }) {
       console.error("Error al guardar la puntuación en la tabla profiles:", err);
       Sentry.captureException(err); // Captura problemas al actualizar los tops o fallos de la base de datos
     }
-  };
+  }, [currentUser, score]);
 
   const handleOptionClick = (optionId) => {
     if (isAnswered || !currentQuestion) return;
@@ -146,6 +137,7 @@ export default function QuizGame({ onBack }) {
   const handleNext = () => {
     setSelectedOption(null);
     setIsAnswered(false);
+    setMovieImage(defaultFallback);
     setTimeLeft(TIME_LIMIT_PER_QUESTION);
     
     if (currentQuestionIndex + 1 < questions.length) {
@@ -163,8 +155,16 @@ export default function QuizGame({ onBack }) {
     setIsAnswered(false);
     setScore(0);
     setGameFinished(false);
+    setMovieImage(defaultFallback);
     setTimeLeft(TIME_LIMIT_PER_QUESTION);
   };
+
+  // Efecto para guardar automáticamente la puntuación en Supabase al terminar el juego
+  useEffect(() => {
+    if (gameFinished && currentUser) {
+      saveQuizScore();
+    }
+  }, [gameFinished, currentUser, saveQuizScore]);
 
   if (checkingAuth) {
     return (
