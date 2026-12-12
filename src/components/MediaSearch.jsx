@@ -1,22 +1,28 @@
 import { useState } from 'react';
+import { TMDB_API_KEY } from '../tmdbConfig';
 
 export default function MediaSearch({ onSelect }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [error, setError] = useState('');
 
-  const TMDB_API_KEY = '8005d659cd2756fbe0a09eaba113b878';
 
   const searchMedia = async (e) => {
     e.preventDefault();
     if (!query.trim()) return;
 
     setLoading(true);
+    setSearched(true);
+    setError('');
+    setResults([]);
     try {
       // 1. Usamos 'multi' para buscar películas y series
       const res = await fetch(
         `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&language=es-ES`
       );
+      if (!res.ok) throw new Error('TMDB HTTP ' + res.status);
       const data = await res.json();
       
       // 2. Filtramos para excluir personas y solo mostrar 'movie' o 'tv'
@@ -24,6 +30,7 @@ export default function MediaSearch({ onSelect }) {
       setResults(filtered);
     } catch (error) {
       console.error("Error buscando en TMDB:", error);
+      setError("No se pudo realizar la búsqueda. Inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -49,7 +56,7 @@ export default function MediaSearch({ onSelect }) {
       </form>
 
       <div className="grid gap-2 max-h-96 overflow-y-auto border-t pt-2">
-        {results.length === 0 && !loading && <p className="text-gray-400 text-sm italic">Escribe algo para empezar a buscar...</p>}
+        {results.length === 0 && !loading && <p className="text-gray-400 text-sm italic">{error || (searched ? 'No se encontraron películas ni series.' : 'Escribe algo para empezar a buscar...')}</p>}
         {results.map((item) => {
           // 3. Normalizamos datos (título/nombre y fecha)
           const title = item.title || item.name;
@@ -57,7 +64,7 @@ export default function MediaSearch({ onSelect }) {
           
           return (
             <button 
-              key={item.id}
+              key={`${item.media_type}-${item.id}`}
               className="flex items-center gap-4 p-2 border rounded hover:bg-blue-50 text-left transition-colors"
               onClick={() => onSelect({ 
                 id: item.id, 
