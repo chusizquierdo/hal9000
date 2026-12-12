@@ -4,6 +4,8 @@ import * as Sentry from "@sentry/react";
 import { Routes, Route, useNavigate, useLocation, useParams } from 'react-router-dom';
 
 import Dashboard from './components/Dashboard';
+import WhereToWatch from './components/WhereToWatch';
+import WhereToWatchDetails from './components/WhereToWatchDetails';
 import MovieDetailsPage from './components/MovieDetailsPage';
 import CreateReviewPage from './components/CreateReviewPage';
 import Watchlist from './components/Watchlist';
@@ -203,7 +205,9 @@ export default function App() {
       'wordle', 'soup', 'match', 'contact'
     ];
     
-    if (validTabs.includes(path)) {
+    if (path === 'donde-esta' || path.startsWith('donde-esta/')) {
+      setActiveTab('donde-esta');
+    } else if (validTabs.includes(path)) {
       setActiveTab(path);
     } else if (path === '') {
       setActiveTab('feed');
@@ -554,6 +558,8 @@ export default function App() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Routes>
+          <Route path="/donde-esta" element={<WhereToWatch />} />
+          <Route path="/donde-esta/:type/:id" element={<WhereToWatchDetails />} />
           <Route path="/" element={<Dashboard key={refreshKey} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
           <Route path="/feed" element={<Dashboard key="feed" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
           <Route path="/rankings" element={<Dashboard key="rankings" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
