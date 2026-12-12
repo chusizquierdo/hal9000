@@ -24,7 +24,9 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
     'blu_ray_library': 'blu_ray_library'
   };
 
-  if (routeToTabMap[path]) {
+  if (path === 'donde-esta' || path.startsWith('donde-esta/')) {
+    currentActive = 'donde-esta';
+  } else if (routeToTabMap[path]) {
     currentActive = routeToTabMap[path];
   } else if (path === '' || path.startsWith('movie/')) {
     // En la página principal o detalles de película, usamos el estado interno del Dashboard
@@ -38,6 +40,7 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin }) {
     { id: 'upcoming', label: 'Próximos Estrenos' },
     { id: 'trailers', label: 'Próximos Trailers' },
     { id: 'suggestions', label: '¿Qué ver?' },
+    { id: 'donde-esta', label: '¿Dónde está?' },
     { id: 'blu_ray_library', label: 'Mi Videoteca' }, 
   ];
 
