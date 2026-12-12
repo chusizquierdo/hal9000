@@ -1,7 +1,7 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import React, { useState, useEffect } from 'react';
-import { ALL_QUIZ_QUESTIONS } from './quizData';
-import { supabase } from "../supabaseClient";
+import { ALL_QUIZ_QUESTIONS } from './quizData.jsx';
+import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 // Tu API Key de TMDb activa para las fotos reales de Hollywood tanto en local como en producción

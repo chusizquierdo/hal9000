@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb';
 import { useState, useEffect } from 'react';
 
 

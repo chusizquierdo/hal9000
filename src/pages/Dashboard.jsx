@@ -1,13 +1,13 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import { useEffect, useState } from 'react';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
-import Trailers from './Trailers'; 
-import Upcoming from './Upcoming';
-import Rankings from './Rankings';
-import UserLeaderboard from './UserLeaderboard';
-import News from './News'; 
-import SuggestionsPage from './SuggestionsPage';
+import Trailers from '../components/Trailers'; 
+import Upcoming from '../components/Upcoming';
+import Rankings from '../components/Rankings';
+import UserLeaderboard from '../components/UserLeaderboard';
+import News from '../components/News'; 
+import SuggestionsPage from '../components/SuggestionsPage';
 
 // 💾 FUNCIONES DE CACHÉ EN SESIÓN (Para evitar consultas repetitivas a TMDB)
 const getCachedTmdb = (type, apiId) => {

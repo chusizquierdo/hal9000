@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import MediaSearch from './MediaSearch';
+import MediaSearch from '../components/MediaSearch';
 
 export default function WhereToWatch() {
   const navigate = useNavigate();

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from "../supabaseClient";
-import { SOPA_MOVIES_POOL } from '../listados';
+import { supabase } from "../services/supabaseClient.js";
+import { SOPA_MOVIES_POOL } from '../constants/listados.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function SopaLetras({ user }) {

@@ -1,7 +1,7 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import { useState, useEffect, useRef } from 'react';
-import { supabase } from '../supabaseClient';
-import DetailModal from './DetailModal';
+import { supabase } from '../services/supabaseClient.js';
+import DetailModal from '../components/DetailModal';
 
 const ITEMS_PER_PAGE = 30;
 

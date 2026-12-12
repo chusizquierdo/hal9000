@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb';
 import { useState } from 'react';
 
 export default function MediaSearch({ onSelect }) {

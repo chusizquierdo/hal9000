@@ -1,9 +1,9 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from "../supabaseClient";
+import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
-import { POPULAR_MOVIES_POOL } from '../listados';
-import { HOLLYWOOD_ACTORS } from '../listados';
+import { POPULAR_MOVIES_POOL } from '../constants/listados.js';
+import { HOLLYWOOD_ACTORS } from '../constants/listados.js';
 
 // CONFIGURACIÓN DE LA API DE TMDB
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';

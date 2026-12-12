@@ -1,7 +1,7 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import React, { useState, useEffect } from 'react';
-import { supabase } from "../supabaseClient";
-import { POPULAR_MOVIES_POOL } from '../listados';
+import { supabase } from "../services/supabaseClient.js";
+import { POPULAR_MOVIES_POOL } from '../constants/listados.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 // CONFIGURACIÓN DE LA API DE TMDB

@@ -1,9 +1,9 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import { useState, useEffect } from 'react';
 // IMPORTAMOS EL CLIENTE DE SUPABASE (Ajusta la ruta si tu archivo está en otra carpeta)
-import { supabase } from '../supabaseClient';
+import { supabase } from '../services/supabaseClient.js';
 // Importamos el listado desde la raíz de src
-import { HOLLYWOOD_ACTORS } from '../listados';
+import { HOLLYWOOD_ACTORS } from '../constants/listados.js';
 
 
 // Modifica este número para cambiar cuántas parejas aparecen por ronda

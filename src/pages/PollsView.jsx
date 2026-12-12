@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
-import PollComponent from './PollComponent';
-import CreatePoll from './CreatePoll';
+import { supabase } from '../services/supabaseClient.js';
+import PollComponent from '../components/PollComponent';
+import CreatePoll from '../components/CreatePoll';
 
 export default function PollsView({ isAdmin }) {
   const [polls, setPolls] = useState([]);

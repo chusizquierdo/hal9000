@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb';
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react";
 

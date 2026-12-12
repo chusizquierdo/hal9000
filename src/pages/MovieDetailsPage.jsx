@@ -1,6 +1,6 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import { useEffect, useState } from 'react';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../services/supabaseClient.js';
 import { useNavigate } from 'react-router-dom';
 
 // ✅ Añadimos los nuevos props newReviews y markReviewAsSeen

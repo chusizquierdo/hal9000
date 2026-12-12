@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from "../supabaseClient";
+import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function AdminUserPanel({ isAdmin }) {

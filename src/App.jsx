@@ -1,34 +1,34 @@
 import { useState, useEffect } from 'react';
-import { supabase } from "./supabaseClient";
+import { supabase } from "./services/supabaseClient.js";
 import * as Sentry from "@sentry/react";
 import { Routes, Route, useNavigate, useLocation, useParams } from 'react-router-dom';
 
-import Dashboard from './components/Dashboard';
-import WhereToWatch from './components/WhereToWatch';
-import WhereToWatchDetails from './components/WhereToWatchDetails';
-import MovieDetailsPage from './components/MovieDetailsPage';
-import CreateReviewPage from './components/CreateReviewPage';
-import Watchlist from './components/Watchlist';
-import ProfileSettings from './components/ProfileSettings';
-import Auth from './components/Auth';
-import UpdatePassword from './components/UpdatePassword';
+import Dashboard from './pages/Dashboard.jsx';
+import WhereToWatch from './pages/WhereToWatch.jsx';
+import WhereToWatchDetails from './pages/WhereToWatchDetails.jsx';
+import MovieDetailsPage from './pages/MovieDetailsPage.jsx';
+import CreateReviewPage from './pages/CreateReviewPage.jsx';
+import Watchlist from './pages/Watchlist.jsx';
+import ProfileSettings from './pages/ProfileSettings.jsx';
+import Auth from './pages/Auth.jsx';
+import UpdatePassword from './pages/UpdatePassword.jsx';
 
 // COMPONENTES IMPORTADOS
-import AdminUserPanel from './components/AdminUserPanel';
+import AdminUserPanel from './pages/AdminUserPanel.jsx';
 import UserLeaderboard from './components/UserLeaderboard';
 import NavbarTabs from './components/NavbarTabs';
-import ContactAdminPage from './components/ContactAdminPage';
-import QuizGame from './components/QuizGame';
-import PixelGame from './components/PixelGame';
-import TimelineGame from './components/TimelineGame';
-import Wordle from './components/Wordle';
-import SopaLetras from './components/SopaLetras';
-import MatchGame from './components/MatchGame';
-import PollsView from './components/PollsView';
-import MovieLibraryPage from './components/MovieLibraryPage';
+import ContactAdminPage from './pages/ContactAdminPage.jsx';
+import QuizGame from './games/QuizGame.jsx';
+import PixelGame from './games/PixelGame.jsx';
+import TimelineGame from './games/TimelineGame.jsx';
+import Wordle from './games/Wordle.jsx';
+import SopaLetras from './games/SopaLetras.jsx';
+import MatchGame from './games/MatchGame.jsx';
+import PollsView from './pages/PollsView.jsx';
+import MovieLibraryPage from './pages/MovieLibraryPage.jsx';
 
 // NUEVO: Importamos el componente del actor
-import ActorDetailsPage from './components/ActorDetailsPage';
+import ActorDetailsPage from './pages/ActorDetailsPage.jsx';
 
 // INICIALIZACIÓN DE SENTRY EN EL ÁMBITO GLOBAL
 Sentry.init({

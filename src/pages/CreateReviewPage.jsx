@@ -1,8 +1,8 @@
-import { tmdbUrl } from '../tmdbConfig';
+import { tmdbUrl } from '../services/tmdb.js';
 import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
-import MediaSearch from './MediaSearch';
+import MediaSearch from '../components/MediaSearch';
 import { useNavigate } from 'react-router-dom';
 
 export default function CreateReviewPage({ onReviewCreated }) {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
+import { supabase } from '../services/supabaseClient';
 import CreatePoll from './CreatePoll';
 
 export default function PollComponent({ pollId, isAdmin, onPollDeleted }) {
