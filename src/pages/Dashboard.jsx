@@ -1,15 +1,15 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl } from '../services/tmdb.js';
-import { useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { FEED_PAGE_SIZE as PAGE_SIZE, fetchFeedCards } from '../services/reviewFeed.js';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
-import Trailers from '../components/Trailers'; 
-import Upcoming from '../components/Upcoming';
-import Rankings from '../components/Rankings';
-import UserLeaderboard from '../components/UserLeaderboard';
-import News from '../components/News'; 
-import SuggestionsPage from '../components/SuggestionsPage';
+const Trailers = lazy(() => import('../components/Trailers.jsx'));
+const Upcoming = lazy(() => import('../components/Upcoming.jsx'));
+const Rankings = lazy(() => import('../components/Rankings.jsx'));
+const UserLeaderboard = lazy(() => import('../components/UserLeaderboard.jsx'));
+const News = lazy(() => import('../components/News.jsx'));
+const SuggestionsPage = lazy(() => import('../components/SuggestionsPage.jsx'));
 
 // 💾 FUNCIONES DE CACHÉ EN SESIÓN (Para evitar consultas repetitivas a TMDB)
 const getCachedTmdb = (type, apiId) => {
