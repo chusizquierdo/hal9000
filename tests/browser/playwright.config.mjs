@@ -1,4 +1,5 @@
 import {defineConfig} from '@playwright/test'
+import {fileURLToPath} from 'node:url'
 
 const baseURL = 'http://127.0.0.1:4173'
 export default defineConfig({
@@ -23,6 +24,7 @@ export default defineConfig({
     {name:'mobile', use:{viewport:{width:390,height:844},isMobile:true,hasTouch:true}}
   ],
   webServer: {
+    cwd: fileURLToPath(new URL('../..', import.meta.url)),
     command: 'VITE_SUPABASE_URL=https://test.invalid VITE_SUPABASE_ANON_KEY=fake npm run build -- --outDir dist-e2e && TMDB_API_KEY=fake npm run preview -- --outDir dist-e2e --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,
     reuseExistingServer: false
