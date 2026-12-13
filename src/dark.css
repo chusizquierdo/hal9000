@@ -1,0 +1,105 @@
+/* Keep the existing utility variants (hover, disabled, gradients and opacity)
+   while giving neutral surfaces a cool, low-glare palette. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0c111b;
+  --panel: #151e2d;
+  --raised: #202c40;
+  --line: #33425a;
+  --ink: #f1f5fb;
+  --muted: #afbdd2;
+  --accent: #88bbff;
+
+  --color-gray-50: var(--canvas);
+  --color-gray-100: var(--raised);
+  --color-gray-200: var(--line);
+  --color-gray-300: #506079;
+  --color-gray-400: var(--muted);
+  --color-gray-500: var(--muted);
+  --color-blue-50: #172f51;
+  --color-blue-100: #203d65;
+  --color-blue-200: #244469;
+  --color-indigo-50: #222849;
+  --color-indigo-100: #353a68;
+  --color-amber-50: #382919;
+  --color-amber-100: #51381d;
+  --color-yellow-50: #382f19;
+  --color-yellow-100: #544522;
+  --color-red-50: #391e2c;
+  --color-red-100: #542637;
+  --color-green-50: #0e312b;
+  --color-green-100: #144338;
+  --color-green-200: #205843;
+  --color-emerald-50: #0f332d;
+  --color-emerald-100: #16483d;
+  --color-teal-50: #123333;
+  --color-purple-50: #30234a;
+  --color-purple-100: #443064;
+  --color-purple-200: #58417b;
+  --color-orange-50: #482b19;
+  --color-slate-50: #26354d;
+  background: var(--canvas);
+  color: var(--ink);
+  accent-color: var(--accent);
+}
+
+/* Scope these overrides to the utility layer so interactive states still win.
+   White text, image pixels and solid action backgrounds stay independent. */
+@layer utilities {
+  :where(html[data-theme="dark"]) {
+    .bg-white, .focus\:bg-white:focus { background-color: var(--panel); }
+    .text-gray-950, .text-gray-900, .text-gray-800, .text-gray-100,
+    .hover\:text-gray-900:hover, .hover\:text-gray-800:hover { color: var(--ink); }
+    .text-gray-700, .text-gray-600, .text-gray-200, .text-gray-300,
+    .hover\:text-gray-700:hover, .hover\:text-gray-600:hover { color: #d3deef; }
+    .text-slate-500, .text-zinc-500 { color: var(--muted); }
+    .text-blue-100, .text-blue-200, .hover\:text-blue-200:hover { color: #d6e8ff; }
+    .text-blue-500, .text-blue-600, .text-blue-600\/90, .text-blue-700,
+    .text-blue-800, .text-blue-900, .text-blue-950,
+    .hover\:text-blue-600:hover, .hover\:text-blue-700:hover,
+    .group:hover .group-hover\:text-blue-600 { color: var(--accent); }
+    .text-indigo-600, .text-indigo-700, .text-indigo-950,
+    .text-purple-600, .text-purple-600\/90, .text-purple-700, .text-purple-800,
+    .text-purple-950, .hover\:text-purple-600:hover, .hover\:text-purple-700:hover { color: #cfbaff; }
+    .text-green-100, .text-green-600, .text-green-600\/90, .text-green-700,
+    .text-green-800, .text-emerald-100, .text-emerald-600, .text-emerald-700,
+    .text-emerald-800, .text-emerald-900, .hover\:text-emerald-700:hover { color: #80ecc0; }
+    .text-amber-600, .text-amber-700, .text-amber-800,
+    .text-yellow-600, .text-yellow-700 { color: #ffce74; }
+    .text-red-100 { color: #ffe4e6; }
+    .text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-950,
+    .hover\:text-red-500:hover, .hover\:text-red-700:hover { color: #ff9aa7; }
+    .bg-emerald-500.text-white, .bg-emerald-600, .bg-green-600 { background-color: #047457; }
+    .bg-red-500.text-white, .hover\:bg-red-500:hover { background-color: #c62843; }
+    .bg-amber-500.text-gray-950 { color: #141721; }
+    .hover\:bg-yellow-500:hover { background-color: #88530c; }
+    .bg-cyan-600 { background-color: #08718b; }
+    .hover\:bg-cyan-500:hover { background-color: #087994; }
+    .text-cyan-700 { color: #77dfef; }
+    .border-white { border-color: var(--panel); }
+    .border-gray-900 { border-color: #7084a2; }
+    .border-blue-600 { border-color: var(--accent); }
+    .bg-gray-50:not(.min-h-screen, .theme-toggle) { background-color: #111a29; }
+    .divide-gray-100 > :not(:last-child) { border-color: var(--line); }
+    .spoiler-blur.revealed { color: var(--ink); background: var(--raised); }
+  }
+}
+
+html[data-theme="dark"] :is(select, input:not([type]), input[type="text"], input[type="email"], input[type="password"], textarea) {
+  background-color: var(--panel);
+  border-color: #566984;
+  color: var(--ink);
+}
+html[data-theme="dark"] ::placeholder { color: #a7b6cc; opacity: 1; }
+html[data-theme="dark"] option { background: var(--panel); color: var(--ink); }
+html[data-theme="dark"] :focus-visible, .theme-toggle:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 3px;
+}
+html[data-theme="dark"] .theme-toggle { color: #ffda87; background: var(--raised); }
+html[data-theme="dark"] .theme-toggle:hover { background: var(--line); }
+
+/* Change text and surfaces together, without fading through equal colors. */
+html.changing-theme *, html.changing-theme *::before, html.changing-theme *::after {
+  transition: none !important;
+}

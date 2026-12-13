@@ -23,13 +23,18 @@ test('búsqueda sin resultados, serie y cambio de país', async ({page})=>{
   await expect(page.getByText(/No hay plataformas/)).toBeVisible()
 })
 
-test('ficha, reparto y filmografía',async ({page})=>{
-  await page.goto('/media/movie/550')
-  await page.getByText('Test Actor').first().click()
-  await expect(page).toHaveURL(/actor\/1/)
-  await page.getByText('Fight Club').first().click()
-  await expect(page).toHaveURL(/media\/movie\/550/)
-})
+for (const theme of ['light', 'dark']) {
+  test('ficha, reparto y filmografía en '+theme, async ({page})=>{
+    await page.goto('/media/movie/550')
+    if (theme === 'dark') await page.getByRole('button',{name:'Modo oscuro'}).click()
+    await page.getByText('Test Actor').first().click()
+    await expect(page).toHaveURL(/actor\/1/)
+    await expect(page.getByRole('heading',{name:/Filmografía Destacada/})).toBeVisible()
+    await page.getByTitle('Fight Club',{exact:true}).click()
+    await expect(page).toHaveURL(/media\/movie\/550/)
+    await expect(page.getByText('Test synopsis').first()).toBeVisible()
+  })
+}
 
 test('estrenos cambia el periodo y puede volver',async ({page})=>{
   await page.goto('/upcoming')
