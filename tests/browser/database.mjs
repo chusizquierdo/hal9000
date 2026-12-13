@@ -4,7 +4,7 @@ export async function simulateDatabase(route,url,db){
   const method=request.method()
   const table=url.pathname.split('/').pop()
   const params=url.searchParams
-  const headers={'access-control-allow-origin':'*','content-range':'0-0/1'}
+  const headers={'access-control-allow-origin':'*','access-control-expose-headers':'content-range','content-range':'0-0/1'}
   const send=json=>route.fulfill({json,headers})
   const body=request.postData() ? request.postDataJSON() : null
   if(url.pathname.startsWith('/auth/')){
