@@ -1,0 +1,58 @@
+import { test, expect } from './fixture.mjs';
+
+function seed(db) {
+  for (let i = 0; i < 35; i++) {
+    const id = 8000 + i;
+    db.media.push({ id, api_id: String(id), title: 'Registro '+id, media_type: i % 2 ? 'movie' : 'tv' });
+    db.reviews.push({ id: 100+i, media_id: id, user_id:'other', rating:i === 0 ? 10 : 7,
+      comment:'Comentario '+id, created_at:new Date(Date.UTC(2026,1,i+1)).toISOString(), is_spoiler:i === 34 });
+  }
+}
+
+test('feed asks only for 16 cards and loads the next slice without duplicate titles', async ({page,db}) => {
+  seed(db);
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name:'Serie 8034'})).toBeVisible();
+  await expect(page.getByText('Comentario 8034')).toHaveCount(0);
+  await expect(page.getByText('Mostrando 1 - 16 de 35 títulos')).toBeVisible();
+  expect(db.feedReads).toEqual([{offset:0,limit:16,type:undefined,results:16}]);
+  await page.getByTitle('Siguiente página').click();
+  await expect(page.getByRole('heading', {name:'Serie 8018'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Serie 8034'})).toHaveCount(0);
+  await expect(page.getByText('Mostrando 17 - 32 de 35 títulos')).toBeVisible();
+  expect(db.feedReads.at(-1)).toMatchObject({offset:16,limit:16,results:16});
+});
+
+test('feed rating and type cover all titles, with links preserving TV type', async ({page,db}) => {
+  seed(db);
+  await page.goto('/feed');
+  await page.locator('select').nth(0).selectOption('tv');
+  await page.locator('select').nth(2).selectOption('rating');
+  await expect(page.getByRole('heading', {name:'Serie 8000'})).toBeVisible();
+  await expect(page.getByText('Mostrando 1 - 16 de 18 títulos')).toBeVisible();
+  expect(db.feedReads.at(-1)).toMatchObject({offset:0,type:'tv',limit:16});
+  await page.getByRole('heading', {name:'Serie 8000'}).click();
+  await expect(page).toHaveURL(/\/media\/tv\/8000$/);
+});
+
+test('localized search can find titles beyond the initial page', async ({page,db}) => {
+  seed(db);
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name:'Serie 8034'})).toBeVisible();
+  await page.getByPlaceholder('Buscar título...').fill('Serie 8000');
+  await expect(page.getByRole('heading', {name:'Serie 8000'})).toBeVisible({timeout:15000});
+  await expect(page.getByRole('heading', {name:'Serie 8034'})).toHaveCount(0);
+  await page.getByPlaceholder('Buscar título...').fill('Sin coincidencias');
+  await expect(page.getByText('No hay títulos que coincidan.')).toBeVisible();
+});
+
+test('genre and year filters still work across pages', async ({page,db}) => {
+  seed(db);
+  await page.goto('/');
+  await page.locator('select').nth(1).selectOption('Drama');
+  await expect(page.getByText('Mostrando 1 - 16 de 18 títulos')).toBeVisible({timeout:15000});
+  await expect(page.getByRole('heading', {name:'Película 8033'})).toHaveCount(0);
+  await page.locator('select').nth(1).selectOption('all');
+  await page.locator('select').nth(2).selectOption('year_old');
+  await expect(page.locator('h2').first()).toHaveText(/Serie /, {timeout:15000});
+});

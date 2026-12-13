@@ -4,7 +4,7 @@ export async function simulateDatabase(route,url,db){
   const method=request.method()
   const table=url.pathname.split('/').pop()
   const params=url.searchParams
-  const headers={'access-control-allow-origin':'*','content-range':'0-0/1'}
+  const headers={'access-control-allow-origin':'*','access-control-expose-headers':'content-range','content-range':'0-0/1'}
   const send=json=>route.fulfill({json,headers})
   const body=request.postData() ? request.postDataJSON() : null
   if(url.pathname.startsWith('/auth/')){
@@ -14,6 +14,29 @@ export async function simulateDatabase(route,url,db){
   const single=request.headers().accept?.includes('vnd.pgrst.object')
   if(method==='GET'||method==='HEAD'){
     if(table==='profiles') return send(params.has('id')||single ? db.profile : [db.profile])
+    if (table === 'hal_review_feed') {
+      const offset = Number(params.get('offset') || 0)
+      const limit = Number(params.get('limit') || 1000)
+      const type = params.get('media_type')?.replace(/^eq\./, '')
+      const byRating = params.get('order')?.startsWith('average_rating')
+      const cards = db.media.filter(m => !type || m.media_type === type).map(m => {
+        const reviews = db.reviews.filter(r => r.media_id === m.id)
+          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+        const latest = reviews[0]
+        return {
+          ...m,
+          latest_comment: latest?.is_spoiler ? null : latest?.comment,
+          latest_review_at: latest?.created_at,
+          average_rating: reviews.length ? reviews.reduce((acc,r) => acc + Number(r.rating),0) / reviews.length : 0
+        }
+      }).sort((a,b) => (byRating ? b.average_rating - a.average_rating : 0)
+        || (Date.parse(b.latest_review_at) || 0) - (Date.parse(a.latest_review_at) || 0)
+        || String(a.id).localeCompare(String(b.id)))
+      const results = cards.slice(offset,offset+limit)
+      db.feedReads.push({ offset, limit, type, results:results.length })
+      return route.fulfill({ json:results, headers:{ ...headers, 'content-range':results.length
+        ? `${offset}-${offset+results.length-1}/${cards.length}` : `*/${cards.length}` } })
+    }
     const rows=table==='media_items'?db.media.map(m=>({...m,reviews:db.reviews.filter(r=>r.media_id===m.id)})):db[table]??[]
     const matches=rows.filter(row=>[...params].every(([key,v])=>!v.startsWith('eq.')||String(row[key])===v.slice(3)))
     if(table==='poll_options') return send(matches.map(o=>({...o,user_votes:[{count:db.user_votes.filter(v=>v.option_id===o.id).length}]})))
