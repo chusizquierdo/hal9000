@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/:section(feed|rankings|upcoming|trailers|suggestions|news|leaderboard|polls|blu_ray_library|quiz|pixel|timeline|wordle|soup|match|contact|admin-panel|donde-esta|settings|my-reviews|watchlist|notifications|create|update-password)",
+      "destination": "/index.html"
+    },
+    { "source": "/media/:type/:id", "destination": "/index.html" },
+    { "source": "/movie/:id", "destination": "/index.html" },
+    { "source": "/actor/:id", "destination": "/index.html" },
+    { "source": "/donde-esta/:type/:id", "destination": "/index.html" }
+  ]
+}

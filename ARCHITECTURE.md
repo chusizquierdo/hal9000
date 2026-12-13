@@ -8,3 +8,9 @@
 - `api`: server-side TMDB proxy.
 
 This phase moves modules and updates imports without intentional behavior changes. Further extraction of hooks and business logic should be incremental. Local validation: npm run build, npm run dev, test routes, auth, reviews, games, polls and streaming search. Keep existing .env.local configuration.
+
+## Review feed
+
+Apply the additive Supabase migration in `supabase/migrations` before deploying the paginated feed. The read-only view uses caller permissions; it returns one public card per title. Local databases without the view fall back to the original catalogue query. The primary feed and rating sort fetch 16 cards at a time; year, genre and localized-title filters need catalogue metadata.
+
+Vercel rewrites only the app’s known browser routes to `index.html`; direct links and reloads work without intercepting `/api` or static assets.
