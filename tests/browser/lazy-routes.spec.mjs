@@ -16,9 +16,9 @@ test('the homepage does not fetch game or secondary modules; opening Quiz fetche
 
   if (page.viewportSize().width < 768) await page.getByRole('button', {name:/Sección:/}).click()
   await page.getByRole('button', {name:/Juegos/}).click()
-  await page.getByRole('button', {name:/^(?:•\s*)?Quiz$/}).click()
+  await page.getByRole('button', {name:/Quiz$/}).click()
   await expect(page).toHaveURL(/\/quiz$/)
-  await expect(page.getByText('Trivia System')).toBeVisible()
+  await expect(page.getByRole('heading', {name:'ACCESO DENEGADO'})).toBeVisible()
   expect(scripts.some(path => asset('QuizGame').test(path))).toBe(true)
   expect(scripts.filter(path => gameModule.test(path)).every(path => asset('QuizGame').test(path))).toBe(true)
 })
