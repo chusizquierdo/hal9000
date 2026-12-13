@@ -7,6 +7,7 @@ import { Routes, Route, Outlet, useNavigate, useLocation, useParams } from 'reac
 import Dashboard from './pages/Dashboard.jsx';
 import NavbarTabs from './components/NavbarTabs';
 import ChristmasBanner from './components/ChristmasBanner.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
 
 // Keep the feed and navigation available on the initial load.
 const WhereToWatch = lazy(() => import('./pages/WhereToWatch.jsx'));
@@ -445,7 +446,7 @@ export default function App() {
     <div className="min-h-screen bg-gray-50">
       <header className="sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
         <nav className="bg-white">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-2">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-2 max-[360px]:flex-wrap">
 
             <div className="relative group flex items-center shrink-0">
               <h1
@@ -462,6 +463,7 @@ export default function App() {
             </div>
 
             <div className="flex gap-2 sm:gap-4 items-center shrink-0">
+              <ThemeToggle />
               {session && !session.isGuest && (
                 <button
                   onClick={() => { navigate('/create'); setIsDropdownOpen(false); }}
