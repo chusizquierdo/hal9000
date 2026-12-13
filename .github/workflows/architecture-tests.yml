@@ -1,13 +1,13 @@
 name: Architecture browser tests
 on:
-  push:
-    branches: [refactor/architecture]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       VITE_SUPABASE_URL: https://test.invalid
