@@ -6,6 +6,7 @@ import { Routes, Route, Outlet, useNavigate, useLocation, useParams } from 'reac
 
 import Dashboard from './pages/Dashboard.jsx';
 import NavbarTabs from './components/NavbarTabs';
+import ChristmasBanner from './components/ChristmasBanner.jsx';
 
 // Keep the feed and navigation available on the initial load.
 const WhereToWatch = lazy(() => import('./pages/WhereToWatch.jsx'));
@@ -540,6 +541,7 @@ export default function App() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {(location.pathname === '/' || location.pathname === '/feed') && <ChristmasBanner />}
         <Suspense fallback={<LoadingSection />}>
         <Routes>
           <Route path="/donde-esta" element={<WhereToWatch />} />
