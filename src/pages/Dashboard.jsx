@@ -1,6 +1,7 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl } from '../services/tmdb.js';
-import { useEffectEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FEED_PAGE_SIZE as PAGE_SIZE, fetchFeedCards } from '../services/reviewFeed.js';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
 import Trailers from '../components/Trailers'; 
@@ -27,146 +28,138 @@ const setCachedTmdb = (type, apiId, data) => {
 };
 
 export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, isAdmin, activeTab }) {
-  const [items, setItems] = useState([]);
   const [sortBy, setSortBy] = useState('recent');
   const [filterType, setFilterType] = useState('all');
   const [filterGenre, setFilterGenre] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
-  const PAGE_SIZE = 16;
+  const [genreCatalog, setGenreCatalog] = useState([]);
+  const [result, setResult] = useState(null);
+  const isFeed = activeTab === 'feed';
+  const needsMetadata = filterGenre !== 'all' || sortBy.startsWith('year_') || sortBy === 'title' || !!searchTerm.trim();
+  const serverPaged = !userIdFilter && !needsMetadata;
+  const fetchPage = serverPaged ? page : 0;
+  const fetchType = userIdFilter ? 'all' : filterType;
+  const fetchSort = serverPaged ? sortBy : 'recent';
+  const requestKey = JSON.stringify([userIdFilter, fetchPage, fetchType, fetchSort, serverPaged, revision]);
+  const current = result?.key === requestKey ? result : null;
+  const loading = isFeed && !current;
 
-  // ✅ AUTO-SCROLL TOP: Se activa cada vez que cambia la página del Feed
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
 
-  // Read the current filters for prioritization without reloading on each keystroke.
-  const readView = useEffectEvent(() => ({ page, filterType, searchTerm }));
   useEffect(() => {
-    const fetchMediaWithData = async (signal) => {
-
-      // 1. Obtener datos rápidos de Supabase
-      const { data: itemsFromDb, error } = await supabase
-        .from('media_items')
-        .select(`*, reviews (id, comment, rating, created_at, user_id)`);
-
-      if (error) {
-        console.error("❌ [Dashboard] Error al cargar datos de Supabase:", error);
-        Sentry.captureException(error);
-        return;
+    if (!isFeed || userIdFilter) return;
+    return scheduleLoad(async signal => {
+      const responses = await Promise.allSettled(['movie', 'tv'].map(async type => {
+        const response = await fetch(tmdbUrl(`genre/${type}/list?language=es-ES`), { signal });
+        return response.ok ? (await response.json()).genres || [] : [];
+      }));
+      if (!signal.aborted) {
+        setGenreCatalog(responses.flatMap(result => result.status === 'fulfilled' ? result.value.map(genre => genre.name) : []));
       }
+    });
+  }, [isFeed, userIdFilter]);
 
-      if (!itemsFromDb) return;
-      if (signal.aborted) return;
-
-
-      // 2. Procesar inmediatamente los datos de Supabase para renderizar la UI al instante
-      const initialItems = itemsFromDb.map(m => {
-        const sortedReviews = (m.reviews || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        const userReview = userIdFilter ? (m.reviews || []).find(r => r.user_id === userIdFilter) : null;
-        const avg = sortedReviews.length > 0 ? (sortedReviews.reduce((acc, r) => acc + r.rating, 0) / sortedReviews.length) : 0;
-
-        return {
-          ...m,
-          poster_url: m.poster_url || '',
-          avg,
-          firstReview: userReview || sortedReviews[0],
-          year: 0,
-          title: m.title, // Usamos el título por defecto guardado en la base de datos
-          genres: [],
-          hasUserReview: userIdFilter ? !!userReview : true,
-          tmdbLoaded: false
-        };
-      });
-
-      // Pintar la interfaz inmediatamente (Carga en < 1 segundo)
-      setItems(initialItems);
-
-      // 3. Organizar cola de peticiones a TMDB: Priorizar elementos de la vista/página actual
-      const { page, filterType, searchTerm } = readView();
-      const startIndex = page * PAGE_SIZE;
-      const endIndex = startIndex + PAGE_SIZE;
-
-      // Hacemos una estimación rápida de qué se verá en pantalla inicialmente
-      const initialFiltered = initialItems.filter(item => {
-        const matchType = filterType === 'all' || item.media_type === filterType;
-        const matchSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
-        return matchType && item.hasUserReview && matchSearch;
-      });
-
-      const visibleItems = initialFiltered.slice(startIndex, endIndex);
-      const visibleIds = new Set(visibleItems.map(item => item.id));
-
-      // Dividimos la carga: lo que ve el usuario va primero, el resto de fondo
-      const priorityItems = initialItems.filter(item => visibleIds.has(item.id));
-      const backgroundItems = initialItems.filter(item => !visibleIds.has(item.id));
-      const orderedFetchList = [...priorityItems, ...backgroundItems];
-
-
-      // Función auxiliar para obtener datos de un solo elemento (con control de caché)
-      const fetchSingleTmdb = async (m) => {
-        const type = m.media_type === 'tv' ? 'tv' : 'movie';
-        const cached = getCachedTmdb(type, m.api_id);
-
-        if (cached) {
-          return { id: m.id, data: cached };
-        }
-
-        try {
-          const res = await fetch(tmdbUrl(`${type}/${m.api_id}?language=es-ES`));
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          setCachedTmdb(type, m.api_id, data);
-          return { id: m.id, data };
-        } catch (e) {
-          console.error(`❌ [TMDB] Error para ID API ${m.api_id} ("${m.title}"):`, e.message || e);
-          return { id: m.id, data: null };
-        }
-      };
-
-      // Procesar en chunks de 6 (Respetando el límite máximo de conexiones paralelas del navegador)
-      const CHUNK_SIZE = 6;
-      let currentItems = [...initialItems];
-
-      for (let i = 0; i < orderedFetchList.length; i += CHUNK_SIZE) {
-        if (signal.aborted) return;
-
-        const chunk = orderedFetchList.slice(i, i + CHUNK_SIZE);
-        const results = await Promise.all(chunk.map(item => fetchSingleTmdb(item)));
-
-        // Actualizar progresivamente los elementos con los datos de TMDB obtenidos
-        currentItems = currentItems.map(item => {
-          const result = results.find(r => r.id === item.id);
-          if (result && result.data) {
-            const data = result.data;
-            const date = data.release_date || data.first_air_date;
-            const year = date ? parseInt(date.substring(0, 4)) : 0;
-            const title = data.title || data.name || item.title;
-            const genres = data.genres ? data.genres.map(g => g.name) : [];
-            const poster_url = item.poster_url || (data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : '');
-
-            return {
-              ...item,
-              poster_url,
-              year,
-              title,
-              genres,
-              tmdbLoaded: true
-            };
-          }
-          return item;
+  useEffect(() => {
+    if (!isFeed) return;
+    return scheduleLoad(async signal => {
+      async function loadLegacy() {
+        let query = supabase.from('media_items')
+          .select('id,api_id,media_type,title,poster_url,reviews(id,comment,rating,created_at,user_id,is_spoiler)')
+          .order('id');
+        if (fetchType !== 'all') query = query.eq('media_type', fetchType);
+        const { data, error } = await query.abortSignal(signal);
+        if (error) throw error;
+        return data.map(item => {
+          const reviews = [...(item.reviews || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+          const own = userIdFilter ? reviews.find(r => r.user_id === userIdFilter) : null;
+          return {
+            ...item,
+            poster_url: item.poster_url || '',
+            avg: reviews.length ? reviews.reduce((acc, r) => acc + Number(r.rating), 0) / reviews.length : 0,
+            firstReview: own || reviews[0],
+            year: 0,
+            genres: [],
+            hasUserReview: !userIdFilter || !!own,
+            tmdbLoaded: false
+          };
         });
-
-        // Guardar el estado actualizado progresivamente sin interrumpir al usuario
-        if (!signal.aborted) {
-          setItems([...currentItems]);
+      }
+      async function loadCards() {
+        if (userIdFilter) return { items: await loadLegacy(), count: null, paged: false };
+        try {
+          if (serverPaged) {
+            return { ...await fetchFeedCards({ page: fetchPage, type: fetchType, sort: fetchSort, signal }), paged: true };
+          }
+          // Genre, localized-title and year filters need catalogue metadata; fetch
+          // only card summaries, never all comments or individual reviews.
+          const pageSize = 100;
+          const items = [];
+          for (let p = 0; !signal.aborted; p++) {
+            const batch = await fetchFeedCards({ page: p, pageSize, type: fetchType, sort: fetchSort, signal });
+            items.push(...batch.items);
+            if (items.length >= batch.count || batch.items.length < pageSize) break;
+          }
+          return { items, count: items.length, paged: false };
+        } catch (error) {
+          // Keep the site usable if the optional database view has not been applied locally.
+          if (!['PGRST205', '42P01'].includes(error.code)) throw error;
+          return { items: await loadLegacy(), count: null, paged: false };
+        }
+      }
+      async function enrich(item) {
+        const type = item.media_type === 'tv' ? 'tv' : 'movie';
+        try {
+          let data = getCachedTmdb(type, item.api_id);
+          if (!data) {
+            const response = await fetch(tmdbUrl(`${type}/${item.api_id}?language=es-ES`), { signal });
+            if (!response.ok) return { ...item, tmdbLoaded: true };
+            data = await response.json();
+            if (!signal.aborted) setCachedTmdb(type, item.api_id, data);
+          }
+          return {
+            ...item,
+            poster_url: item.poster_url || (data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : ''),
+            title: data.title || data.name || item.title,
+            year: Number((data.release_date || data.first_air_date || '').slice(0, 4)),
+            genres: (data.genres || []).map(g => g.name),
+            tmdbLoaded: true
+          };
+        } catch {
+          return { ...item, tmdbLoaded: true };
         }
       }
 
-    };
-    return scheduleLoad(fetchMediaWithData);
-  }, [userIdFilter, revision]);
+      try {
+        const { items, count, paged } = await loadCards();
+        if (signal.aborted) return;
+        if (paged && fetchPage > 0 && !items.length) {
+          setPage(Math.max(0, Math.ceil(count / PAGE_SIZE) - 1));
+          return;
+        }
+        let rows = items.filter(item => item.hasUserReview);
+        const waitForMetadata = !paged && !serverPaged && !userIdFilter;
+        if (!waitForMetadata) {
+          setResult({ key: requestKey, rows, count, paged });
+        }
+        for (let start = 0; start < rows.length; start += 6) {
+          if (signal.aborted) return;
+          const batch = await Promise.all(rows.slice(start, start + 6).map(enrich));
+          if (signal.aborted) return;
+          rows = [...rows.slice(0, start), ...batch, ...rows.slice(start + batch.length)];
+          if (!waitForMetadata) setResult({ key: requestKey, rows, count, paged });
+        }
+        if (!signal.aborted && waitForMetadata) setResult({ key: requestKey, rows, count, paged });
+      } catch (error) {
+        if (signal.aborted) return;
+        Sentry.captureException(error);
+        setResult({ key: requestKey, rows: [], count: 0, paged: false, error: true });
+      }
+    });
+  }, [fetchPage, fetchType, fetchSort, isFeed, requestKey, serverPaged, userIdFilter]);
 
   const handleDeleteMediaItem = async (itemId, title, e) => {
     e.stopPropagation(); 
@@ -190,9 +183,10 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
     }
   };
 
-  const allGenres = [...new Set(items.flatMap(item => item.genres || []))].sort();
+  const items = current?.rows || [];
+  const allGenres = [...new Set([...genreCatalog, ...items.flatMap(item => item.genres), ...(filterGenre === 'all' ? [] : [filterGenre])])].sort();
 
-  const filteredAndSortedItems = items
+  const filteredAndSortedItems = current?.paged ? items : items
     .filter(item => {
       const matchType = filterType === 'all' || item.media_type === filterType;
       const matchGenre = filterGenre === 'all' || item.genres.includes(filterGenre);
@@ -212,10 +206,11 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
       return 0;
     });
 
-  const paginatedItems = filteredAndSortedItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const paginatedItems = current?.paged ? items : filteredAndSortedItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const totalItems = current?.paged ? current.count : filteredAndSortedItems.length;
 
   // 🧮 CÁLCULO DE PÁGINAS Y NÚMEROS A MOSTRAR (Máximo 5 botones numéricos)
-  const totalPages = Math.ceil(filteredAndSortedItems.length / PAGE_SIZE);
+  const totalPages = Math.ceil(totalItems / PAGE_SIZE);
 
   const getPageNumbers = () => {
     const maxButtons = 5; 
@@ -297,9 +292,17 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
 
       {activeTab === 'feed' ? (
         <div>
+          {loading && <p role="status" className="py-6 text-center text-gray-600">Cargando reseñas…</p>}
+          {current?.error && (
+            <p role="alert" className="py-6 text-center text-gray-600">
+              No se pudieron cargar las reseñas.{' '}
+              <button onClick={() => setRevision(value => value + 1)} className="font-bold text-blue-600">Reintentar</button>
+            </p>
+          )}
+          {!loading && !current?.error && !totalItems && <p className="py-6 text-center text-gray-600">No hay títulos que coincidan.</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
               {paginatedItems.map(m => (
-                <div key={m.id} className="group bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 border border-gray-100 cursor-pointer flex flex-col relative overflow-hidden" onClick={() => onViewMovie(m.id)}>
+                <div key={m.id} className="group bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 border border-gray-100 cursor-pointer flex flex-col relative overflow-hidden" onClick={() => onViewMovie(m.id, m.media_type === 'tv' ? 'tv' : 'movie')}>
                   <div className="relative h-60 sm:h-64 overflow-hidden rounded-t-2xl bg-gray-100">
                     
                     {/* 🎬 Control de renderizado del Póster o carga progresiva */}
@@ -335,11 +338,11 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
                   </div>
                   <div className="p-4 sm:p-5 flex-grow flex flex-col">
                     <h2 className="font-bold text-gray-900 text-base sm:text-lg truncate">{m.title}</h2>
-                    <p className="text-gray-500 text-xs sm:text-sm mb-1">{m.year > 0 ? m.year : 'Cargando año...'}</p>
+                    <p className="text-gray-500 text-xs sm:text-sm mb-1">{m.year > 0 ? m.year : m.tmdbLoaded ? 'Año no disponible' : 'Cargando año...'}</p>
                     <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wide mb-3">
-                      {m.genres && m.genres.length > 0 ? m.genres.slice(0, 2).join(' • ') : 'Cargando géneros...'}
+                      {m.genres && m.genres.length > 0 ? m.genres.slice(0, 2).join(' • ') : m.tmdbLoaded ? '' : 'Cargando géneros...'}
                     </p>
-                    {m.firstReview && <p className="text-xs text-gray-400 italic mb-4 line-clamp-2 border-t pt-3">"{m.firstReview.comment}"</p>}
+                    {m.firstReview?.comment && !m.firstReview.is_spoiler && <p className="text-xs text-gray-400 italic mb-4 line-clamp-2 border-t pt-3">"{m.firstReview.comment}"</p>}
                     <div className="flex items-center gap-1 font-bold text-yellow-500 mt-auto text-sm sm:text-base">★ <span className="text-gray-900">{m.avg > 0 ? m.avg.toFixed(1) : '0.0'}</span></div>
                   </div>
                 </div>
@@ -412,7 +415,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
 
               {/* Información del progreso */}
               <span className="text-xs sm:text-sm font-bold text-gray-500">
-                Mostrando {page * PAGE_SIZE + 1} - {Math.min((page + 1) * PAGE_SIZE, filteredAndSortedItems.length)} de {filteredAndSortedItems.length} películas
+                Mostrando {page * PAGE_SIZE + 1} - {Math.min((page + 1) * PAGE_SIZE, totalItems)} de {totalItems} títulos
               </span>
 
             </div>

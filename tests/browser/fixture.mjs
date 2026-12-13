@@ -12,6 +12,12 @@ const list = (...results) => ({results,total_pages:1,total_results:results.lengt
 function tmdb(params, actors) {
   const path = params.get('path')
   const query = params.get('query')
+  if (path.startsWith('genre/')) return {genres:[{id:18,name:'Drama'}]}
+  if (/^(tv|movie)\/\d+$/.test(path) && Number(path.split('/')[1]) >= 8000) {
+    const id = Number(path.split('/')[1]);
+    const details = {id, poster_path:'/poster.jpg', genres:id % 2 === 0 ? [{id:18,name:'Drama'}] : []};
+    return path.startsWith('tv/') ? {...details,name:'Serie '+id,first_air_date:'1990-04-08'} : {...details,title:'Película '+id,release_date:'2000-01-01'};
+  }
   if (path === 'movie/550/images') return {backdrops:[{file_path:'/still.jpg',iso_639_1:null}]}
   if (path === 'person/1') return {...actor,biography:'Test biography'}
   if (path === 'search/person') {
@@ -44,7 +50,7 @@ export const test = base.extend({
     const user = {id:'local-user',email:'tester@example.invalid',aud:'authenticated',user_metadata:{}}
     await use({
       user, profile:{id:user.id,username:'Tester',role:member==='admin'?'admin':'user',reviews:[{count:1}],quiz_score:8},
-      media:[], reviews:[], watchlist:[], videoteca:[], polls:[], poll_options:[], user_votes:[], writes:[], dialogs:[]
+      media:[], reviews:[], feedReads:[], watchlist:[], videoteca:[], polls:[], poll_options:[], user_votes:[], writes:[], dialogs:[]
     })
   },
   page: async ({page,member,db},use,testInfo) => {
