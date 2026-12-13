@@ -1,35 +1,37 @@
 import { scheduleLoad } from './services/scheduleLoad.js';
-import { useCallback, useState, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useState, useEffect } from 'react';
 import { supabase } from "./services/supabaseClient.js";
 import * as Sentry from "@sentry/react";
 import { Routes, Route, Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 
 import Dashboard from './pages/Dashboard.jsx';
-import WhereToWatch from './pages/WhereToWatch.jsx';
-import WhereToWatchDetails from './pages/WhereToWatchDetails.jsx';
-import MovieDetailsPage from './pages/MovieDetailsPage.jsx';
-import CreateReviewPage from './pages/CreateReviewPage.jsx';
-import Watchlist from './pages/Watchlist.jsx';
-import ProfileSettings from './pages/ProfileSettings.jsx';
-import Auth from './pages/Auth.jsx';
-import UpdatePassword from './pages/UpdatePassword.jsx';
-
-// COMPONENTES IMPORTADOS
-import AdminUserPanel from './pages/AdminUserPanel.jsx';
-import UserLeaderboard from './components/UserLeaderboard';
 import NavbarTabs from './components/NavbarTabs';
-import ContactAdminPage from './pages/ContactAdminPage.jsx';
-import QuizGame from './games/QuizGame.jsx';
-import PixelGame from './games/PixelGame.jsx';
-import TimelineGame from './games/TimelineGame.jsx';
-import Wordle from './games/Wordle.jsx';
-import SopaLetras from './games/SopaLetras.jsx';
-import MatchGame from './games/MatchGame.jsx';
-import PollsView from './pages/PollsView.jsx';
-import MovieLibraryPage from './pages/MovieLibraryPage.jsx';
 
-// NUEVO: Importamos el componente del actor
-import ActorDetailsPage from './pages/ActorDetailsPage.jsx';
+// Keep the feed and navigation available on the initial load.
+const WhereToWatch = lazy(() => import('./pages/WhereToWatch.jsx'));
+const WhereToWatchDetails = lazy(() => import('./pages/WhereToWatchDetails.jsx'));
+const MovieDetailsPage = lazy(() => import('./pages/MovieDetailsPage.jsx'));
+const CreateReviewPage = lazy(() => import('./pages/CreateReviewPage.jsx'));
+const Watchlist = lazy(() => import('./pages/Watchlist.jsx'));
+const ProfileSettings = lazy(() => import('./pages/ProfileSettings.jsx'));
+const Auth = lazy(() => import('./pages/Auth.jsx'));
+const UpdatePassword = lazy(() => import('./pages/UpdatePassword.jsx'));
+const AdminUserPanel = lazy(() => import('./pages/AdminUserPanel.jsx'));
+const UserLeaderboard = lazy(() => import('./components/UserLeaderboard.jsx'));
+const ContactAdminPage = lazy(() => import('./pages/ContactAdminPage.jsx'));
+const QuizGame = lazy(() => import('./games/QuizGame.jsx'));
+const PixelGame = lazy(() => import('./games/PixelGame.jsx'));
+const TimelineGame = lazy(() => import('./games/TimelineGame.jsx'));
+const Wordle = lazy(() => import('./games/Wordle.jsx'));
+const SopaLetras = lazy(() => import('./games/SopaLetras.jsx'));
+const MatchGame = lazy(() => import('./games/MatchGame.jsx'));
+const PollsView = lazy(() => import('./pages/PollsView.jsx'));
+const MovieLibraryPage = lazy(() => import('./pages/MovieLibraryPage.jsx'));
+const ActorDetailsPage = lazy(() => import('./pages/ActorDetailsPage.jsx'));
+
+function LoadingSection() {
+  return <p role="status" className="py-8 text-center text-gray-600">Cargando sección…</p>;
+}
 
 // INICIALIZACIÓN DE SENTRY EN EL ÁMBITO GLOBAL
 Sentry.init({
@@ -435,7 +437,7 @@ export default function App() {
   };
 
   if (location.pathname === '/update-password') {
-    return <UpdatePassword />;
+    return <Suspense fallback={<LoadingSection />}><UpdatePassword /></Suspense>;
   }
 
   return (
@@ -538,6 +540,7 @@ export default function App() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Suspense fallback={<LoadingSection />}>
         <Routes>
           <Route path="/donde-esta" element={<WhereToWatch />} />
           <Route path="/donde-esta/:type/:id" element={<WhereToWatchDetails />} />
@@ -619,10 +622,13 @@ export default function App() {
           <Route path="/polls" element={<PollsView isAdmin={isAdmin} />} />
           <Route path="/blu_ray_library" element={<MovieLibraryPage />} />
         </Routes>
+        </Suspense>
       </main>
 
       {showAuthModal && (
-        <Auth onGuestLogin={handleGuestLogin} onClose={() => setShowAuthModal(false)} />
+        <Suspense fallback={<LoadingSection />}>
+          <Auth onGuestLogin={handleGuestLogin} onClose={() => setShowAuthModal(false)} />
+        </Suspense>
       )}
     </div>
   );
