@@ -17,3 +17,7 @@ Vercel rewrites only the app’s known browser routes to `index.html`; direct li
 
 ## Initial JavaScript
 The feed and navigation remain eager. Other sections, individual games, title pages and account screens use React lazy imports with a loading fallback. To measure a cold start against another revision, build both with `npm run build -- --manifest` and compare the entry module plus its static imports (not the sum of optional chunks).
+
+## Sentry environments
+
+Browser error reporting, tracing and Replay only start on the public production HTTPS aliases. Local development, local production builds, automated browser tests and Vercel previews leave the SDK uninitialized. The production hostname allowlist lives in `src/services/sentryEnvironment.js`; update it when adding a public domain. An explicit non-production Vercel environment always disables telemetry.
