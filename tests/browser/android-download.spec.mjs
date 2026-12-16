@@ -42,7 +42,7 @@ test.describe('administración', () => {
       await dialog.getByRole('link',{name:'Guardar APK'}).click()
     }
     const file = await pending
-    expect(requested).toEqual([[0,'Bearer local'],[1,'Bearer local']])
+    expect(requested.sort()).toEqual([[0,'Bearer local'],[1,'Bearer local']])
     expect(file.suggestedFilename()).toBe('HAL9000-prueba.apk')
     expect(readFileSync(await file.path()).equals(sample)).toBe(true)
   })

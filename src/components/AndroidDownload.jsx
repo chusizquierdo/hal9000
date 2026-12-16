@@ -23,9 +23,12 @@ export default function AndroidDownload() {
     request.current = controller
     const timeout = setTimeout(() => controller.abort(), 45000)
     try {
-      const file = await downloadAndroid(controller.signal)
+      const file = await downloadAndroid(controller.signal, (completed, total) => {
+        if (completed < total) setMessage(`Descargando APK · ${completed} de ${total} partes recibidas`)
+      })
       if (controller.signal.aborted) throw new Error()
       const url = URL.createObjectURL(file)
+      setMessage('')
       setApk({file, url})
       if (!appleMobile) {
         const link = document.createElement('a')
@@ -36,6 +39,7 @@ export default function AndroidDownload() {
         link.remove()
       }
     } catch (error) {
+      controller.abort()
       if (request.current !== controller) return
       setMessage(error.message === 'Sesión caducada' ? 'Vuelve a iniciar sesión para descargar el APK.'
         : error.message === 'Acceso denegado' ? 'Esta descarga requiere una cuenta de administrador.'

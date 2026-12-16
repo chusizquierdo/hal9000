@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { createDecipheriv } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 
+export const partSize = 3 * 1024 * 1024
+
 export async function checkAdmin(token, env) {
   const client = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -35,7 +37,7 @@ export function androidHandler(env, authorize = checkAdmin) {
       decipher.setAuthTag(bytes.subarray(-16))
       const apk = Buffer.concat([decipher.update(bytes.subarray(12,-16)), decipher.final()])
       // Mantener cada respuesta por debajo del límite de una función de Vercel.
-      const size = 3 * 1024 * 1024
+      const size = partSize
       const start = Number(part) * size
       if (start >= apk.length) return stop(416)
       res.setHeader('Content-Type','application/octet-stream')

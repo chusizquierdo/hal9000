@@ -1,4 +1,5 @@
-import { androidHandler } from './api/android.js'
+import { statSync } from 'node:fs'
+import { androidHandler, partSize } from './api/android.js'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -16,6 +17,8 @@ export default defineConfig(({ mode }) => {
     })
   }
   return {
+    // El paquete contiene 12 bytes de IV y 16 de etiqueta GCM.
+    define: { 'import.meta.env.APK_PARTS': Math.ceil((statSync('packages/android.bin').size - 28) / partSize) },
     server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem,apk}', '**/.git/**', '**/*.apk'] } },
     plugins: [
       react(),

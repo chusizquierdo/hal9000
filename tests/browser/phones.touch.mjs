@@ -139,12 +139,12 @@ test.describe('Descarga del APK', () => {
     let release
     const wait = new Promise(resolve => { release = resolve })
     await page.route('**/api/android?*',async route => {
-      await wait
-      await route.fulfill({body:'apk',headers:{'X-APK-Parts':'1'}})
+      if (route.request().url().endsWith('part=0')) await wait
+      await route.fulfill({body:'apk',headers:{'X-APK-Parts':'2'}})
     })
     await page.getByRole('button',{name:/Descargar app para Android/}).tap()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText('Preparando el APK…')).toBeVisible()
+    await expect(dialog.getByText(/1 de 2 partes recibidas/)).toBeVisible()
     release()
     await expect(dialog.getByRole('link')).toBeVisible()
     await dialog.getByRole('button',{name:'Cerrar'}).tap()

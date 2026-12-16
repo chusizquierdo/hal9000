@@ -1,11 +1,11 @@
 import { supabase } from './supabaseClient.js'
 
-export async function downloadAndroid(signal) {
+export async function downloadAndroid(signal, onProgress) {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session?.access_token) throw new Error('Sesión caducada')
-  const parts = []
-  let count = 1
-  for (let i = 0; i < count; i++) {
+  const count = import.meta.env.APK_PARTS
+  let completed = 0
+  const parts = await Promise.all(Array.from({length:count}, async (_, i) => {
     const response = await fetch('/api/android?part=' + i, {
       headers: { Authorization: 'Bearer ' + session.access_token },
       signal,
@@ -16,11 +16,12 @@ export async function downloadAndroid(signal) {
     if (response.status === 403) throw new Error('Acceso denegado')
     if (!response.ok) throw new Error('Descarga no disponible')
     const total = Number(response.headers.get('X-APK-Parts'))
-    if (!Number.isInteger(total) || total < 1 || total > 100 || (i && total !== count)) {
+    if (total !== count) {
       throw new Error('Respuesta incompleta')
     }
-    count = total
-    parts.push(await response.arrayBuffer())
-  }
+    const part = await response.arrayBuffer()
+    if (!signal.aborted) onProgress(++completed, count)
+    return part
+  }))
   return new File(parts, 'HAL9000-prueba.apk', {type:'application/vnd.android.package-archive'})
 }
