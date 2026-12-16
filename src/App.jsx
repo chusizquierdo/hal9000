@@ -7,6 +7,7 @@ import { Routes, Route, Outlet, useNavigate, useLocation, useParams } from 'reac
 import Dashboard from './pages/Dashboard.jsx';
 import NavbarTabs from './components/NavbarTabs';
 import ChristmasBanner from './components/ChristmasBanner.jsx';
+import { downloadAndroid } from './services/downloadAndroid.js';
 import ThemeToggle from './components/ThemeToggle.jsx';
 
 // Keep the feed and navigation available on the initial load.
@@ -198,6 +199,7 @@ export default function App() {
   
   const [profile, setProfile] = useState({ username: 'Usuario', avatar_url: '', dismissed_reviews: [] });
 
+  const [downloading, setDownloading] = useState(false);
   const [adminUserId, setAdminUserId] = useState(null);
   const isAdmin = Boolean(adminUserId && session?.user?.id === adminUserId && !session.isGuest);
   const [suggestionCount, setSuggestionCount] = useState(0);
@@ -465,10 +467,20 @@ export default function App() {
 
             <div className="flex gap-1 min-[400px]:gap-2 lg:gap-4 items-center shrink-0">
               <ThemeToggle />
-              {isAdmin && import.meta.env.ANDROID_DOWNLOAD && (
-                <a
-                  href={import.meta.env.ANDROID_DOWNLOAD}
-                  download="HAL9000-prueba.apk"
+              {isAdmin && import.meta.env.MODE !== 'mobile' && (
+                <button
+                  type="button"
+                  disabled={downloading}
+                  onClick={async () => {
+                    setDownloading(true);
+                    try {
+                      await downloadAndroid();
+                    } catch {
+                      alert('No se pudo descargar la app. Comprueba tu sesión de administrador y vuelve a intentarlo.');
+                    } finally {
+                      setDownloading(false);
+                    }
+                  }}
                   aria-label="Descargar app para Android (APK de prueba)"
                   title="Descargar app para Android (APK de prueba)"
                   className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full border border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 md:w-auto md:px-3 text-xs font-bold"
@@ -476,8 +488,8 @@ export default function App() {
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
                   </svg>
-                  <span className="hidden md:inline">Descargar Android · Prueba</span>
-                </a>
+                  <span className="hidden md:inline">{downloading ? 'Descargando…' : 'Descargar Android · Prueba'}</span>
+                </button>
               )}
               {session && !session.isGuest && (
                 <button
