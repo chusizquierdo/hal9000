@@ -446,7 +446,7 @@ export default function App() {
     <div className="min-h-screen bg-gray-50">
       <header className="sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
         <nav className="bg-white">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-2 max-[360px]:flex-wrap">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-2 flex-wrap">
 
             <div className="relative group flex items-center shrink-0">
               <h1
@@ -462,8 +462,22 @@ export default function App() {
               </h1>
             </div>
 
-            <div className="flex gap-2 sm:gap-4 items-center shrink-0">
+            <div className="flex gap-1 min-[400px]:gap-2 lg:gap-4 items-center shrink-0">
               <ThemeToggle />
+              {import.meta.env.ANDROID_DOWNLOAD && (
+                <a
+                  href={import.meta.env.ANDROID_DOWNLOAD}
+                  download="HAL9000-prueba.apk"
+                  aria-label="Descargar app para Android (APK de prueba)"
+                  title="Descargar app para Android (APK de prueba)"
+                  className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full border border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 md:w-auto md:px-3 text-xs font-bold"
+                >
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+                  </svg>
+                  <span className="hidden md:inline">Descargar Android · Prueba</span>
+                </a>
+              )}
               {session && !session.isGuest && (
                 <button
                   onClick={() => { navigate('/create'); setIsDropdownOpen(false); }}
