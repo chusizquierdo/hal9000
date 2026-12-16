@@ -198,7 +198,8 @@ export default function App() {
   
   const [profile, setProfile] = useState({ username: 'Usuario', avatar_url: '', dismissed_reviews: [] });
 
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminUserId, setAdminUserId] = useState(null);
+  const isAdmin = Boolean(adminUserId && session?.user?.id === adminUserId && !session.isGuest);
   const [suggestionCount, setSuggestionCount] = useState(0);
   const [newReviews, setNewReviews] = useState([]);
 
@@ -216,7 +217,7 @@ export default function App() {
         setShowAuthModal(false);
       } else {
         setSession(null);
-        setIsAdmin(false);
+        setAdminUserId(null);
         setSuggestionCount(0);
         setNewReviews([]);
       }
@@ -269,7 +270,7 @@ export default function App() {
         avatar_url: data.avatar_url || '',
         dismissed_reviews: dismissedArray
       });
-      setIsAdmin(data.role === 'admin');
+      setAdminUserId(data.role === 'admin' ? session.user.id : null);
       
       if (data.last_viewed_reviews_at) {
         fetchNewReviews(data.last_viewed_reviews_at, dismissedArray);
@@ -280,7 +281,7 @@ export default function App() {
         avatar_url: '',
         dismissed_reviews: []
       });
-      setIsAdmin(false);
+      setAdminUserId(null);
     }
   }, [session, fetchNewReviews]);
 
@@ -371,14 +372,14 @@ export default function App() {
       user: { id: 'guest-user', email: 'invitado@hal9000.com' }
     });
     setProfile({ username: 'Invitado', avatar_url: '', dismissed_reviews: [] });
-    setIsAdmin(false);
+    setAdminUserId(null);
     navigate('/');
     setShowAuthModal(false);
   };
 
   const handleLogout = async () => {
     setIsDropdownOpen(false);
-    setIsAdmin(false);
+    setAdminUserId(null);
     setSuggestionCount(0);
     setNewReviews([]);
     if (session?.isGuest) {
@@ -464,7 +465,7 @@ export default function App() {
 
             <div className="flex gap-1 min-[400px]:gap-2 lg:gap-4 items-center shrink-0">
               <ThemeToggle />
-              {import.meta.env.ANDROID_DOWNLOAD && (
+              {isAdmin && import.meta.env.ANDROID_DOWNLOAD && (
                 <a
                   href={import.meta.env.ANDROID_DOWNLOAD}
                   download="HAL9000-prueba.apk"
