@@ -1,3 +1,4 @@
+import { legacyCss } from './scripts/legacy-css.mjs'
 import { statSync } from 'node:fs'
 import { androidHandler, partSize } from './api/android.js'
 import { defineConfig, loadEnv } from 'vite'
@@ -23,6 +24,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      legacyCss(),
       { name: 'local-tmdb-api', configureServer: middleware, configurePreviewServer: middleware },
     ],
   }
