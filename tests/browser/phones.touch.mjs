@@ -1,0 +1,80 @@
+import { test, expect } from './fixture.mjs'
+
+test('menú táctil, búsqueda de una serie, plataformas y vuelta al buscador', async ({page}) => {
+  await page.goto('/')
+  await page.getByRole('button', {name: /Sección: Biblioteca/}).tap()
+  await page.getByRole('button', {name: '¿Dónde está?', exact: true}).tap()
+  const input = page.getByPlaceholder('Busca películas o series...')
+  await input.tap()
+  await input.fill('Test Series')
+  await page.getByRole('button', {name: 'Buscar', exact: true}).tap()
+  await page.getByRole('button', {name: /Test Series/}).tap()
+  await expect(page).toHaveURL(/\/donde-esta\/tv\/550$/)
+  await expect(page.getByRole('heading', {name: 'Test Series'})).toBeVisible()
+  await expect(page.getByText('Cine Local')).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/donde-esta$/)
+  await expect(input).toBeEditable()
+})
+
+test('la reseña de inicio se puede abrir con el dedo y recuperar al volver en modo oscuro', async ({page, db}) => {
+  db.media.push({id: 5, api_id: '550', title: 'Fight Club', media_type: 'movie'})
+  db.reviews.push({id: 1, media_id: 5, rating: 8, user_id: 'other', created_at: '2026-01-01', comment: 'Reseña de prueba móvil'})
+  await page.goto('/')
+  const review = page.getByText(/Reseña de prueba móvil/)
+  await expect(review).toBeVisible()
+  await expect(page.getByText('1999', {exact: true})).toBeVisible()
+  await page.getByRole('button', {name: 'Modo oscuro'}).tap()
+  // La biblioteca enlaza al registro local y la ficha resuelve su identificador de TMDB.
+  const [details] = await Promise.all([
+    page.waitForRequest(req => new URL(req.url()).searchParams.get('path') === 'movie/550'),
+    page.getByRole('heading', {name: 'Fight Club'}).tap()
+  ])
+  expect(new URL(details.url()).pathname).toBe('/api/tmdb')
+  await expect(page).toHaveURL(/\/media\/movie\/5$/)
+  await expect(page.getByText('Test synopsis').first()).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(review).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('compartir mantiene el tipo y el identificador público', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', {
+    value: async data => { window.shared = data }
+  }))
+  await page.goto('/media/tv/550')
+  await page.getByRole('button', {name:'Compartir ficha'}).tap()
+  expect(await page.evaluate(() => window.shared)).toEqual({
+    title: 'Test Series', url: new URL('/media/tv/550', page.url()).href
+  })
+})
+
+test('permite copiar el enlace si el sistema no ofrece compartir', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {value: undefined})
+    Object.defineProperty(navigator, 'clipboard', {value: {writeText: async url => { window.copied = url }}})
+  })
+  await page.goto('/media/movie/550')
+  await page.getByRole('button', {name:'Compartir ficha'}).tap()
+  await expect(page.getByText('Enlace copiado')).toBeVisible()
+  expect(await page.evaluate(() => window.copied)).toBe(new URL('/media/movie/550', page.url()).href)
+})
+
+test.describe('Redacción sin recargar la página', () => {
+  test.use({member:true})
+  test('la desconexión no borra el texto de una reseña', async ({page,context}) => {
+    await page.goto('/create')
+    await page.getByPlaceholder('Busca películas o series...').fill('Fight Club')
+    await page.getByRole('button',{name:'Buscar'}).tap()
+    await page.getByText('Fight Club').first().tap()
+    const input = page.locator('#review-textarea')
+    await input.fill('Mi reseña')
+    await context.setOffline(true)
+    await expect(page.getByText(/Sin conexión/)).toBeVisible()
+    await input.fill('Mi reseña completa')
+    await context.setOffline(false)
+    await expect(page.getByText(/Sin conexión/)).toHaveCount(0)
+    await expect(input).toHaveValue('Mi reseña completa')
+  })
+})

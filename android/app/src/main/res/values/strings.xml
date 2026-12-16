@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HAL9000</string>
+    <string name="title_activity_main">HAL9000</string>
+    <string name="package_name">com.chusizquierdo.hal9000</string>
+    <string name="custom_url_scheme">com.chusizquierdo.hal9000</string>
+</resources>

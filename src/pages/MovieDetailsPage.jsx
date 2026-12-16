@@ -1,3 +1,4 @@
+import ShareMedia from '../components/ShareMedia.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl } from '../services/tmdb.js';
 import { useCallback, useEffect, useState } from 'react';
@@ -596,6 +597,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
             </span>
           </div>
           
+          <ShareMedia key={currentMediaType + currentTmdbId} type={currentMediaType} id={currentTmdbId} title={movieData.title || movieData.name} />
           <div className="mt-3">
             <button 
               onClick={handleToggleWatchlist}

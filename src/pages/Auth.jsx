@@ -1,3 +1,4 @@
+import { webOrigin } from '../services/webOrigin.js';
 import { useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -124,7 +125,7 @@ export default function Auth({ onClose }) {
         }
       } else if (view === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}`,
+          redirectTo: webOrigin || window.location.origin,
         });
         if (error) {
           setMessage(error.message);

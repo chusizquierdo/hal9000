@@ -26,8 +26,13 @@ test('feed asks only for 16 cards and loads the next slice without duplicate tit
 test('feed rating and type cover all titles, with links preserving TV type', async ({page,db}) => {
   seed(db);
   await page.goto('/feed');
+  // Verifica las tarjetas ya traducidas antes de cambiar el filtro que cancela la carga anterior.
+  const cards = page.getByRole('heading', {level:2, name:/^(Serie|Película) 8[0-9]{3}$/});
+  await expect(cards).toHaveCount(16);
   await page.locator('select').nth(0).selectOption('tv');
+  await expect(page.getByRole('heading', {level:2, name:/^Serie 8[0-9]{3}$/})).toHaveCount(16);
   await page.locator('select').nth(2).selectOption('rating');
+  await expect(cards).toHaveCount(16);
   await expect(page.getByRole('heading', {name:'Serie 8000'})).toBeVisible();
   await expect(page.getByText('Mostrando 1 - 16 de 18 títulos')).toBeVisible();
   expect(db.feedReads.at(-1)).toMatchObject({offset:0,type:'tv',limit:16});
@@ -49,10 +54,13 @@ test('localized search can find titles beyond the initial page', async ({page,db
 test('genre and year filters still work across pages', async ({page,db}) => {
   seed(db);
   await page.goto('/');
+  const movie = page.getByRole('heading', {name:'Película 8033'});
+  await expect(page.getByRole('heading', {level:2, name:/^(Serie|Película) 8[0-9]{3}$/})).toHaveCount(16);
   await page.locator('select').nth(1).selectOption('Drama');
   await expect(page.getByText('Mostrando 1 - 16 de 18 títulos')).toBeVisible({timeout:15000});
   await expect(page.getByRole('heading', {name:'Película 8033'})).toHaveCount(0);
   await page.locator('select').nth(1).selectOption('all');
+  await expect(movie).toBeVisible();
   await page.locator('select').nth(2).selectOption('year_old');
-  await expect(page.locator('h2').first()).toHaveText(/Serie /, {timeout:15000});
+  await expect(page.locator('h2')).toHaveText(Array(16).fill(/^Serie /), {timeout:15000});
 });

@@ -6,7 +6,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   { files: ['api/**/*.js', 'vite.config.js'], languageOptions: { globals: globals.node } },
-  globalIgnores(['dist', 'dist-e2e', 'playwright-report', 'test-results']),
+  globalIgnores(['android', 'ios', 'dist-mobile', 'dist', 'dist-e2e', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

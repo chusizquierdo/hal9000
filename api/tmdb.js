@@ -7,6 +7,11 @@ function json(res, status, body) {
 }
 export function createTmdbHandler(getKey) {
   return async function handler(req, res) {
+    const origin = req.headers?.origin;
+    res.setHeader('Vary', 'Origin');
+    if (origin === 'capacitor://localhost' || origin === 'https://localhost') {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+    }
     if (req.method !== 'GET') {
       res.setHeader('Allow', 'GET');
       return json(res, 405, { error: 'Method not allowed' });

@@ -43,3 +43,15 @@ test('interrupción del proveedor',async t=>{
   assert.equal(response.statusCode,502)
   assert.equal(response.data.error,'TMDB unavailable')
 })
+
+test('El catálogo permite solo los dos orígenes móviles para CORS', async () => {
+  for (const origin of ['capacitor://localhost', 'https://localhost', 'https://localhost.example.org']) {
+    const headers = {}
+    await createTmdbHandler(() => '')(
+      { method: 'GET', url: '/api/tmdb?path=movie/1', headers: { origin } },
+      { setHeader(key, value) { headers[key] = value }, end() {} }
+    )
+    assert.equal(headers.Vary, 'Origin')
+    assert.equal(headers['Access-Control-Allow-Origin'], origin.endsWith('.org') ? undefined : origin)
+  }
+})
