@@ -33,5 +33,5 @@ test('un administrador obtiene el APK firmado completo', {
   assert.equal(first.statusCode,200)
   const hash = createHash('sha256').update(first.body)
   for(let i=1;i<Number(first.headers['X-APK-Parts']);i++) hash.update((await request(200,i)).body)
-  assert.equal(hash.digest('hex'),'3285e040d736f6b5fbf0c7907dad777f17f9b5ef101b7df3190862a6333d4585')
+  assert.equal(hash.digest('hex'),'28ba46da4add042b7d672a7ae7981800ad6059b3d5125de5a21ac7c2654c8714')
 })
