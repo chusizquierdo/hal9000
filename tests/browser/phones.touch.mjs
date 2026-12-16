@@ -102,3 +102,32 @@ test.describe('Borradores locales', () => {
     await expect(input).toHaveValue('')
   })
 })
+
+test.describe('Cabecera móvil de administración', () => {
+  test.use({member:'admin'})
+  test('los cuatro controles quedan a la derecha incluso en segunda fila', async ({page,db}) => {
+    db.profile.avatar_url = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="royalblue"/><text x="16" y="22" text-anchor="middle" fill="white">T</text></svg>')
+    await page.goto('/')
+    const avatar = page.getByAltText('User Avatar', {exact:true})
+    await expect(avatar).toBeVisible()
+    const theme = page.locator('header .theme-toggle')
+    await expect(page.getByRole('button',{name:/Descargar app para Android/})).toBeVisible()
+    for (const dark of [false,true]) {
+      if (dark) await theme.click()
+      for (const width of [320,375,390,430]) {
+        await page.setViewportSize({width,height:812})
+        const layout = await theme.evaluate(button => {
+          const actions = button.parentElement
+          const row = actions.parentElement
+          const edge = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight)
+          const controls = [...actions.children].map(el => el.getBoundingClientRect())
+          return {gap:Math.abs(edge-controls.at(-1).right), centers:controls.map(r=>Math.round(r.top+r.height/2))}
+        })
+        expect(layout.gap).toBeLessThan(1)
+        expect(layout.centers).toHaveLength(4)
+        expect(new Set(layout.centers).size).toBe(1)
+        if (width === 375) await page.locator('header').screenshot({path:test.info().outputPath('cabecera-'+dark+'.png')})
+      }
+    }
+  })
+})

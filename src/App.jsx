@@ -465,7 +465,7 @@ export default function App() {
               </h1>
             </div>
 
-            <div className="flex gap-1 min-[400px]:gap-2 lg:gap-4 items-center shrink-0">
+            <div className="ml-auto flex gap-1 min-[400px]:gap-2 lg:gap-4 items-center shrink-0">
               <ThemeToggle />
               {isAdmin && import.meta.env.MODE !== 'mobile' && (
                 <button
