@@ -36,6 +36,11 @@ test.describe('administración', () => {
     await page.getByRole('button', {name:'Modo oscuro'}).click()
     const pending = page.waitForEvent('download', {timeout:8000})
     await link.click()
+    if (await page.evaluate(() => /iPhone|iPad|iPod/.test(navigator.userAgent))) {
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.getByText(/solo se instala en Android/)).toBeVisible()
+      await dialog.getByRole('link',{name:'Guardar APK'}).click()
+    }
     const file = await pending
     expect(requested).toEqual([[0,'Bearer local'],[1,'Bearer local']])
     expect(file.suggestedFilename()).toBe('HAL9000-prueba.apk')

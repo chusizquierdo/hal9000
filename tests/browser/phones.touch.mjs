@@ -131,3 +131,23 @@ test.describe('Cabecera móvil de administración', () => {
     }
   })
 })
+
+test.describe('Descarga del APK', () => {
+  test.use({member:'admin'})
+  test('muestra la espera y permite cerrar el diálogo en móvil', async ({page}) => {
+    await page.goto('/')
+    let release
+    const wait = new Promise(resolve => { release = resolve })
+    await page.route('**/api/android?*',async route => {
+      await wait
+      await route.fulfill({body:'apk',headers:{'X-APK-Parts':'1'}})
+    })
+    await page.getByRole('button',{name:/Descargar app para Android/}).tap()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('Preparando el APK…')).toBeVisible()
+    release()
+    await expect(dialog.getByRole('link')).toBeVisible()
+    await dialog.getByRole('button',{name:'Cerrar'}).tap()
+    await expect(dialog).toHaveCount(0)
+  })
+})
