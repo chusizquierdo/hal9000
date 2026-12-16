@@ -17,3 +17,24 @@ for (const dir of ['ios/App/App/public', 'android/app/src/main/assets/public']) 
   }
   console.log(dir, assets.length, 'archivos verificados')
 }
+
+// La cabecera IHDR se puede comprobar sin herramientas gráficas nativas.
+function checkIcon(file, size) {
+  const png = readFileSync(file)
+  assert.equal(png.toString('ascii', 1, 4), 'PNG', file)
+  assert.equal(png.readUInt32BE(16), size, file)
+  assert.equal(png.readUInt32BE(20), size, file)
+}
+const assetsIOS = 'ios/App/App/Assets.xcassets'
+checkIcon(join(assetsIOS,'AppIcon.appiconset/AppIcon-512@2x.png'), 1024)
+const splash = join(assetsIOS, 'Splash.imageset')
+for (const item of JSON.parse(readFileSync(join(splash,'Contents.json'),'utf8')).images) {
+  checkIcon(join(splash,item.filename), 2732)
+}
+for (const [density, size] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192})) {
+  const base = 'android/app/src/main/res/mipmap-' + density
+  checkIcon(join(base,'ic_launcher.png'), size)
+  checkIcon(join(base,'ic_launcher_round.png'), size)
+  checkIcon(join(base,'ic_launcher_foreground.png'), size * 9 / 4)
+}
+console.log('Dimensiones verificadas en iOS y Android')

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createTmdbHandler} from '../../api/tmdb.js'
-import {tmdbUrl} from '../../src/services/tmdb.js'
+import {tmdbUrl,nativeCatalogRequest} from '../../src/services/tmdb.js'
 
 async function request(t, upstream) {
   const calls=[]
@@ -54,4 +54,20 @@ test('El catálogo permite solo los dos orígenes móviles para CORS', async () 
     assert.equal(headers.Vary, 'Origin')
     assert.equal(headers['Access-Control-Allow-Origin'], origin.endsWith('.org') ? undefined : origin)
   }
+})
+
+test('el transporte móvil conserva el estado HTTP y el JSON del catálogo', async () => {
+  for (const status of [200, 503]) {
+    const http = {get:async ({url})=>({status,data:{url}})}
+    const response = await nativeCatalogRequest(http, 'https://test.invalid/api/tmdb?path=movie/1')
+    assert.equal(response.status,status)
+    assert.equal((await response.json()).url,'https://test.invalid/api/tmdb?path=movie/1')
+  }
+})
+
+test('una consulta móvil cancelada no entrega resultados tardíos', async () => {
+  const controller = new AbortController()
+  const pending = nativeCatalogRequest({get:()=>new Promise(()=>{})}, 'https://test.invalid', controller.signal)
+  controller.abort()
+  await assert.rejects(pending, {name:'AbortError'})
 })

@@ -1,5 +1,5 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import DetailModal from '../components/DetailModal';
@@ -163,7 +163,7 @@ export default function MovieLibraryPage() {
     if (!searchQuery.trim()) return;
     setLoading(true);
     try {
-      const res = await fetch(tmdbUrl(`search/movie?language=es-ES&query=${encodeURIComponent(searchQuery)}&page=1`));
+      const res = await fetchCatalog(tmdbUrl(`search/movie?language=es-ES&query=${encodeURIComponent(searchQuery)}&page=1`));
       const data = await res.json();
       setSearchResults(data.results || []);
     } catch {

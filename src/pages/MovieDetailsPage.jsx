@@ -1,6 +1,6 @@
 import ShareMedia from '../components/ShareMedia.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import { useNavigate } from 'react-router-dom';
@@ -269,7 +269,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
       }
 
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await fetchCatalog(url, { signal: controller.signal });
         clearTimeout(id);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return await response.json();

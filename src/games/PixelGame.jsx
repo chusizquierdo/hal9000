@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useEffectEvent, useState, useEffect, useRef } from 'react';
 import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -89,7 +89,7 @@ export default function PixelGame({ onBack }) {
       const { selectedNames, chosenTargetName } = chooseActors();
 
       const searchUrl = tmdbUrl(`search/person?language=es-ES&query=${encodeURIComponent(chosenTargetName)}`);
-      const res = await fetch(searchUrl);
+      const res = await fetchCatalog(searchUrl);
       if (!res.ok) throw new Error("Error de comunicación con los servidores de TMDB.");
       
       const data = await res.json();

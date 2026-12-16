@@ -1,12 +1,12 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
 import MediaSearch from '../components/MediaSearch';
 import { useNavigate } from 'react-router-dom';
 
-export default function CreateReviewPage({ onReviewCreated }) {
+export default function CreateReviewPage({ userId, onReviewCreated }) {
   const [selectedMedia, setSelectedMedia] = useState(null);
   const [comment, setComment] = useState('');
   const [rating, setRating] = useState(5.0); 
@@ -27,6 +27,57 @@ export default function CreateReviewPage({ onReviewCreated }) {
   // Instanciamos el hook de navegación para cambiar las URLs
   const navigate = useNavigate();
 
+  const [draftStatus, setDraftStatus] = useState('');
+  const draftKey = media => userId && media?.id
+    ? `hal9000.draft.${userId}.${media.media_type || 'movie'}.${media.id}` : null;
+
+  function selectMedia(media) {
+    setDetailsLoading(true);
+    setSelectedMedia(media);
+    setComment('');
+    setRating(5);
+    setDraftStatus('');
+    const key = draftKey(media);
+    if (!key) return;
+    try {
+      const draft = JSON.parse(localStorage.getItem(key));
+      if (typeof draft?.comment === 'string' && Number.isFinite(draft.rating)
+          && draft.rating >= 0.5 && draft.rating <= 10) {
+        setComment(draft.comment);
+        setRating(draft.rating);
+        setDraftStatus('Borrador recuperado de este dispositivo');
+      }
+    } catch {
+      setDraftStatus('No se pudo leer el borrador local');
+    }
+  }
+
+  function storeDraft(text, score) {
+    const key = draftKey(selectedMedia);
+    if (!key) return;
+    try {
+      if (!text && score === 5) {
+        localStorage.removeItem(key);
+        setDraftStatus('');
+      } else {
+        localStorage.setItem(key, JSON.stringify({comment:text, rating:score}));
+        setDraftStatus('Borrador guardado en este dispositivo');
+      }
+    } catch {
+      setDraftStatus('No se pudo guardar el cambio en este dispositivo');
+    }
+  }
+
+  function editComment(text) {
+    setComment(text);
+    storeDraft(text, rating);
+  }
+
+  function editRating(score) {
+    setRating(score);
+    storeDraft(comment, score);
+  }
+
   // --- Lógica de Formato Markdown ---
   const applyFormat = (format) => {
     const textarea = document.getElementById('review-textarea');
@@ -39,7 +90,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
     if (format === 'bold') replacement = `**${selected}**`;
     if (format === 'italic') replacement = `*${selected}*`;
     if (format === 'spoiler') replacement = `[spoiler]${selected}[/spoiler]`;
-    setComment(text.substring(0, start) + replacement + text.substring(end));
+    editComment(text.substring(0, start) + replacement + text.substring(end));
     setTimeout(() => textarea.focus(), 0);
   };
 
@@ -74,11 +125,11 @@ export default function CreateReviewPage({ onReviewCreated }) {
     const tmdbId = selectedMedia.id;
 
     try {
-      const res = await fetch(tmdbUrl(`${type}/${tmdbId}?language=es-ES`));
+      const res = await fetchCatalog(tmdbUrl(`${type}/${tmdbId}?language=es-ES`));
       const tmdbData = await res.json();
       setMovieData(tmdbData);
 
-      const creditsRes = await fetch(tmdbUrl(`${type}/${tmdbId}/credits?language=es-ES`));
+      const creditsRes = await fetchCatalog(tmdbUrl(`${type}/${tmdbId}/credits?language=es-ES`));
       const creditsData = await creditsRes.json();
       setCast(creditsData.cast?.slice(0, 12) || []);
 
@@ -95,7 +146,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
     }
 
     try {
-      const providersRes = await fetch(tmdbUrl(`${type}/${tmdbId}/watch/providers`));
+      const providersRes = await fetchCatalog(tmdbUrl(`${type}/${tmdbId}/watch/providers`));
       const providersData = await providersRes.json();
       setWatchProviders(providersData.results?.ES?.flatrate || []);
     } catch (e) { 
@@ -104,12 +155,12 @@ export default function CreateReviewPage({ onReviewCreated }) {
     }
 
     try {
-      let videoRes = await fetch(tmdbUrl(`${type}/${tmdbId}/videos?language=es-ES`));
+      let videoRes = await fetchCatalog(tmdbUrl(`${type}/${tmdbId}/videos?language=es-ES`));
       let videoData = await videoRes.json();
       let trailer = videoData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
 
       if (!trailer) {
-        videoRes = await fetch(tmdbUrl(`${type}/${tmdbId}/videos`));
+        videoRes = await fetchCatalog(tmdbUrl(`${type}/${tmdbId}/videos`));
         videoData = await videoRes.json();
         trailer = videoData.results?.find(v => v.type === 'Trailer' && v.site === 'YouTube');
       }
@@ -121,7 +172,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
     }
 
     try {
-      const recRes = await fetch(tmdbUrl(`${type}/${tmdbId}/recommendations?language=es-ES`));
+      const recRes = await fetchCatalog(tmdbUrl(`${type}/${tmdbId}/recommendations?language=es-ES`));
       const recData = await recRes.json();
       setRecommendations(recData.results?.slice(0, 8) || []);
     } catch (e) { 
@@ -330,6 +381,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
           }
       }
       
+      storeDraft('', 5);
       onReviewCreated();
       
     } catch (catchError) {
@@ -348,7 +400,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
         <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-gray-100">
           <h2 className="text-2xl sm:text-3xl font-black text-gray-900 mb-6">Nueva Reseña</h2>
           <div className="space-y-4">
-            <MediaSearch onSelect={media => { setDetailsLoading(true); setSelectedMedia(media); }} />
+            <MediaSearch onSelect={selectMedia} />
             <button onClick={onReviewCreated} className="w-full py-3 text-gray-500 font-bold hover:underline">Cancelar</button>
           </div>
         </div>
@@ -573,6 +625,15 @@ export default function CreateReviewPage({ onReviewCreated }) {
         ) : (
           <form onSubmit={handleSubmitReview} className="flex flex-col gap-4">
             <h3 className="font-bold text-lg">Escribe tu reseña</h3>
+            {draftStatus && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span role="status">{draftStatus}</span>
+              <button type="button" className="underline p-2" disabled={loading} onClick={() => {
+                if (!window.confirm('¿Descartar el texto y la puntuación de este borrador?')) return;
+                setComment('');
+                setRating(5);
+                storeDraft('', 5);
+              }}>Descartar borrador</button>
+            </div>}
             
             <div className="flex gap-2 p-2 bg-white border border-gray-200 rounded-lg w-fit flex-wrap">
                 <button type="button" onClick={() => applyFormat('bold')} className="px-3 py-1 bg-gray-100 rounded text-xs font-bold hover:bg-gray-200">Negrita</button>
@@ -585,7 +646,7 @@ export default function CreateReviewPage({ onReviewCreated }) {
               className="w-full min-h-[160px] sm:min-h-[180px] p-4 border border-gray-200 rounded-xl resize-none outline-none focus:border-blue-500 bg-white text-base sm:text-sm leading-relaxed" 
               placeholder="¿Qué te ha parecido? Cuéntale a la comunidad tus impresiones..." 
               value={comment} 
-              onChange={e => setComment(e.target.value)} 
+              onChange={e => editComment(e.target.value)}
               rows={5}
               required
             />
@@ -595,8 +656,8 @@ export default function CreateReviewPage({ onReviewCreated }) {
               <div className="flex flex-wrap gap-0.5 sm:gap-1 text-xl sm:text-2xl select-none">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => (
                   <div key={star} className="relative flex">
-                    <button type="button" onClick={() => setRating(star - 0.5)} className="absolute left-0 top-0 z-10 h-full w-1/2 opacity-0 cursor-pointer"/>
-                    <button type="button" onClick={() => setRating(star)} className="absolute right-0 top-0 z-10 h-full w-1/2 opacity-0 cursor-pointer"/>
+                    <button type="button" onClick={() => editRating(star - 0.5)} className="absolute left-0 top-0 z-10 h-full w-1/2 opacity-0 cursor-pointer"/>
+                    <button type="button" onClick={() => editRating(star)} className="absolute right-0 top-0 z-10 h-full w-1/2 opacity-0 cursor-pointer"/>
                     <span className={rating >= star ? 'text-yellow-400' : rating === star - 0.5 ? 'text-yellow-400/50' : 'text-gray-200'}>★</span>
                   </div>
                 ))}

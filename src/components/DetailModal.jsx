@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../services/tmdb';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useState, useEffect } from 'react';
 
 
@@ -10,7 +10,7 @@ export default function DetailModal({ movie, onClose }) {
     const fetchDetails = async () => {
       setLoading(true);
       try {
-        const res = await fetch(tmdbUrl(`movie/${movie.api_id}?language=es-ES&append_to_response=credits`));
+        const res = await fetchCatalog(tmdbUrl(`movie/${movie.api_id}?language=es-ES&append_to_response=credits`));
         const data = await res.json();
         setDetails(data);
       } catch {

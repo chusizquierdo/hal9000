@@ -13,10 +13,12 @@
     "build:mobile": "vite build --mode mobile --outDir dist-mobile",
     "mobile:sync": "npm run build:mobile && cap sync",
     "mobile:ios": "cap open ios",
-    "mobile:android": "cap open android"
+    "mobile:android": "cap open android",
+    "android:debug": "bash scripts/android-debug.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.7.1",
     "@capacitor/ios": "^8.7.1",
     "@capacitor/share": "^8.0.3",

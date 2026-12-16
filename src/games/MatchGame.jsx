@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useState, useEffect } from 'react';
 // IMPORTAMOS EL CLIENTE DE SUPABASE (Ajusta la ruta si tu archivo está en otra carpeta)
 import { supabase } from '../services/supabaseClient.js';
@@ -81,7 +81,7 @@ export default function MatchGame({ onBack }) {
       const completedData = await Promise.all(
         randomActors.map(async (actorName, index) => {
           // PASO 1: Buscar los datos del actor para conseguir su ID y su foto de perfil
-          const personResponse = await fetch(
+          const personResponse = await fetchCatalog(
             tmdbUrl(`search/person?query=${encodeURIComponent(actorName)}&language=es-ES`)
           );
           const personData = await personResponse.json();
@@ -97,7 +97,7 @@ export default function MatchGame({ onBack }) {
             }
 
             // PASO 2: Solicitar todos los créditos de películas de ese actor
-            const creditsResponse = await fetch(
+            const creditsResponse = await fetchCatalog(
               tmdbUrl(`person/${person.id}/movie_credits?language=es-ES`)
             );
             const creditsData = await creditsResponse.json();

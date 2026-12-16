@@ -78,3 +78,27 @@ test.describe('Redacción sin recargar la página', () => {
     await expect(input).toHaveValue('Mi reseña completa')
   })
 })
+
+test.describe('Borradores locales', () => {
+  test.use({member:true})
+  test('recuperar tras recargar, separar película y serie con igual ID y descartar', async ({page}) => {
+    async function select(title) {
+      await page.goto('/create')
+      await page.getByPlaceholder('Busca películas o series...').fill(title)
+      await page.getByRole('button',{name:'Buscar'}).tap()
+      await page.getByRole('button',{name:title}).first().tap()
+    }
+    const input = page.locator('#review-textarea')
+    await select('Fight Club')
+    await input.fill('Mi borrador')
+    await expect(page.getByText(/Borrador guardado/)).toBeVisible()
+    await select('Test Series')
+    await expect(input).toHaveValue('')
+    await select('Fight Club')
+    await expect(input).toHaveValue('Mi borrador')
+    await page.getByRole('button',{name:'Descartar borrador'}).tap()
+    await expect(input).toHaveValue('')
+    await select('Fight Club')
+    await expect(input).toHaveValue('')
+  })
+})

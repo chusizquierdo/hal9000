@@ -41,6 +41,7 @@ test.describe('cuenta de prueba',()=>{
     await button(page,/Publicar y registrar/i).click()
     await expect(page).toHaveURL(/\/$/)
     expect(db.reviews).toMatchObject([{comment:'Primera opinión local',media_id:1,user_id:db.user.id}])
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('hal9000.draft.')))).toEqual([])
     await expect(page.getByRole('heading',{name:'Fight Club'})).toBeVisible()
     await expect(page.getByText(/Primera opinión local/)).toBeVisible()
     await expect(page.getByText('1999',{exact:true})).toBeVisible()

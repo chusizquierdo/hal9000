@@ -1,5 +1,5 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import { POPULAR_MOVIES_POOL } from '../constants/listados.js';
@@ -88,7 +88,7 @@ export default function Wordle({ user }) {
     while (searchAttempts < 5) {
       selectedTitle = poolToUse[Math.floor(Math.random() * poolToUse.length)];
       try {
-        const searchRes = await fetch(tmdbUrl(`search/movie?query=${encodeURIComponent(selectedTitle)}&language=es-ES`));
+        const searchRes = await fetchCatalog(tmdbUrl(`search/movie?query=${encodeURIComponent(selectedTitle)}&language=es-ES`));
         if (!searchRes.ok) throw new Error(`HTTP error fetching search for movie: ${selectedTitle}`);
         
         const searchData = await searchRes.json();
@@ -96,7 +96,7 @@ export default function Wordle({ user }) {
         if (searchData.results && searchData.results.length > 0) {
           fetchedMovie = searchData.results[0];
           
-          const imagesRes = await fetch(tmdbUrl(`movie/${fetchedMovie.id}/images`));
+          const imagesRes = await fetchCatalog(tmdbUrl(`movie/${fetchedMovie.id}/images`));
           if (!imagesRes.ok) throw new Error(`HTTP error fetching images for movie ID: ${fetchedMovie.id}`);
           
           const imagesData = await imagesRes.json();

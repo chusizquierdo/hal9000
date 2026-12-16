@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../services/tmdb';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
@@ -20,7 +20,7 @@ export default function Trailers() {
         let upcomingMovies = [];
 
         // 1. Obtener películas con alta popularidad futura
-        const resDiscover = await fetch(
+        const resDiscover = await fetchCatalog(
           tmdbUrl(`discover/movie?language=es-ES&sort_by=popularity.desc&primary_release_date.gte=${today}&page=1`)
         );
         if (!resDiscover.ok) throw new Error("Error en la respuesta al consultar películas en discover de tráilers.");
@@ -30,7 +30,7 @@ export default function Trailers() {
 
         // 2. Obtener próximos estrenos (Páginas 1 y 2 para tener buen volumen)
         for (let i = 1; i <= 2; i++) {
-          const resUpcoming = await fetch(
+          const resUpcoming = await fetchCatalog(
             tmdbUrl(`movie/upcoming?language=es-ES&page=${i}&region=ES`)
           );
           if (!resUpcoming.ok) throw new Error(`Error en la respuesta de películas próximas (upcoming), página ${i}.`);
@@ -52,7 +52,7 @@ export default function Trailers() {
         const allTrailersEvaluated = await Promise.all(
           uniqueMovies.slice(0, 40).map(async (m) => {
             try {
-              const videoRes = await fetch(
+              const videoRes = await fetchCatalog(
                 tmdbUrl(`movie/${m.id}/videos?language=es-ES`)
               );
               if (!videoRes.ok) throw new Error(`Fallo en videos en español para ID: ${m.id}`);
@@ -65,7 +65,7 @@ export default function Trailers() {
               
               // Fallback internacional si no está en español
               if (!trailer) {
-                const fallbackRes = await fetch(
+                const fallbackRes = await fetchCatalog(
                   tmdbUrl(`movie/${m.id}/videos`)
                 );
                 if (!fallbackRes.ok) throw new Error(`Fallo en videos fallback para ID: ${m.id}`);

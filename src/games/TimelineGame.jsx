@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useEffectEvent, useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
 import { POPULAR_MOVIES_POOL } from '../constants/listados.js';
@@ -43,7 +43,7 @@ export default function TimelineGame({ onBack }) {
       for (const title of usedTitlesPool.slice(0, 15)) {
         if (fetchedMovies.length === 5) break;
 
-        const res = await fetch(tmdbUrl(`search/movie?query=${encodeURIComponent(title)}&language=es-ES`));
+        const res = await fetchCatalog(tmdbUrl(`search/movie?query=${encodeURIComponent(title)}&language=es-ES`));
         if (!res.ok) throw new Error(`Fallo al consultar la película: ${title}`);
         
         const data = await res.json();

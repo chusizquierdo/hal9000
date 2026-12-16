@@ -1,5 +1,5 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useCallback, useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react";
 
@@ -68,7 +68,7 @@ export default function SuggestionsPage({ onViewMovie }) {
 
     try {
       console.log("Petición activa a TMDB:", url);
-      const res = await fetch(url, { signal });
+      const res = await fetchCatalog(url, { signal });
       const data = await res.json();
       
       setTotalPages(data.total_pages || 1);
@@ -93,7 +93,7 @@ export default function SuggestionsPage({ onViewMovie }) {
       return;
     }
     try {
-      const res = await fetch(tmdbUrl(`search/person?query=${encodeURIComponent(filters.personQuery)}`));
+      const res = await fetchCatalog(tmdbUrl(`search/person?query=${encodeURIComponent(filters.personQuery)}`));
       const data = await res.json();
       if (data.results && data.results.length > 0) {
         updateFilter({ ...filters, personId: data.results[0].id });

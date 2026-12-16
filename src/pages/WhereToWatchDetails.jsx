@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 
 const groups = [
   ['flatrate', 'Incluida en suscripción'], ['rent', 'Alquiler'],
@@ -11,7 +11,7 @@ const money = value => new Intl.NumberFormat('es-ES', { style: 'currency', curre
 async function request(path, signal, language = true) {
   const params = new URLSearchParams();
   if (language) params.set('language', 'es-ES');
-  const response = await fetch(tmdbUrl(path + '?' + params), { signal });
+  const response = await fetchCatalog(tmdbUrl(path + '?' + params), { signal });
   if (!response.ok) throw new Error('TMDB HTTP ' + response.status);
   return response.json();
 }

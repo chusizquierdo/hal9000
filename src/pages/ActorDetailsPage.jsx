@@ -1,5 +1,5 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as Sentry from "@sentry/react";
@@ -14,7 +14,7 @@ export default function ActorDetailsPage({ actorId, onBack }) {
     setLoading(true);
     try {
       // 1. Obtener biografía e información general
-      const infoRes = await fetch(
+      const infoRes = await fetchCatalog(
         tmdbUrl(`person/${actorId}?language=es-ES`)
       );
       
@@ -24,7 +24,7 @@ export default function ActorDetailsPage({ actorId, onBack }) {
       setActorInfo(infoData);
 
       // 2. Obtener filmografía completa
-      const creditsRes = await fetch(
+      const creditsRes = await fetchCatalog(
         tmdbUrl(`person/${actorId}/combined_credits?language=es-ES`)
       );
       

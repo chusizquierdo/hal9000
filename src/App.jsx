@@ -583,7 +583,7 @@ export default function App() {
             <Route path="/watchlist" element={
               <Watchlist onViewMovie={handleNavigateToMedia} userId={session?.user.id} onBack={goBack} />
             } />
-            <Route path="/create" element={<CreateReviewPage onReviewCreated={navigateToDashboard} />} />
+            <Route path="/create" element={<CreateReviewPage key={session?.user.id} userId={session?.user.id} onReviewCreated={navigateToDashboard} />} />
             <Route path="/settings" element={<ProfileSettings session={session} onBack={goBack} onProfileUpdated={fetchUserProfile} />} />
           </Route>
 

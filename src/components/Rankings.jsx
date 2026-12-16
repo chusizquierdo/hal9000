@@ -1,5 +1,5 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useCallback, useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
@@ -48,7 +48,7 @@ export default function Rankings({ onViewMovie }) {
         const minVotes = mediaType === 'movie' ? 500 : 150;
         url = tmdbUrl(`discover/${mediaType}?language=es-ES&sort_by=vote_average.desc&vote_count.gte=${minVotes}&with_genres=${selectedGenre}&page=1`);
       }
-      const res = await fetch(url);
+      const res = await fetchCatalog(url);
       if (!res.ok) throw new Error("Error en la respuesta al consultar Rankings Globales.");
       
       const data = await res.json();
@@ -76,14 +76,14 @@ export default function Rankings({ onViewMovie }) {
     setLoading(true);
     try {
       const pages = [1, 2, 3, 4, 5];
-      const pagePromises = pages.map(p => fetch(tmdbUrl(`discover/movie?language=es-ES&sort_by=revenue.desc&page=${p}`)).then(res => {
+      const pagePromises = pages.map(p => fetchCatalog(tmdbUrl(`discover/movie?language=es-ES&sort_by=revenue.desc&page=${p}`)).then(res => {
         if (!res.ok) throw new Error(`Fallo al descargar página de taquilla ${p}`);
         return res.json();
       }));
       const pagesData = await Promise.all(pagePromises);
       let rawMovies = pagesData.flatMap(d => d.results || []);
       
-      const detailsData = await Promise.all(rawMovies.slice(0, 100).map(m => fetch(tmdbUrl(`movie/${m.id}?language=es-ES`)).then(res => {
+      const detailsData = await Promise.all(rawMovies.slice(0, 100).map(m => fetchCatalog(tmdbUrl(`movie/${m.id}?language=es-ES`)).then(res => {
         if (!res.ok) throw new Error(`Fallo al descargar detalles financieros de película ${m.id}`);
         return res.json();
       })));

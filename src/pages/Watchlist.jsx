@@ -1,5 +1,5 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -27,7 +27,7 @@ export default function Watchlist({ onViewMovie, userId, onBack }) {
 
           try {
             const type = m.media_type === 'tv' ? 'tv' : 'movie';
-            const res = await fetch(tmdbUrl(`${type}/${m.api_id}?language=es-ES`));
+            const res = await fetchCatalog(tmdbUrl(`${type}/${m.api_id}?language=es-ES`));
             
             if (!res.ok) throw new Error(`Fallo al consultar TMDb para el recurso ${type} con ID ${m.api_id}`);
             

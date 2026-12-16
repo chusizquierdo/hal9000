@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useState, useEffect } from 'react';
 import { ALL_QUIZ_QUESTIONS } from './quizData.jsx';
 import { supabase } from "../services/supabaseClient.js";
@@ -73,7 +73,7 @@ export default function QuizGame({ onBack }) {
 
 
     const query = encodeURIComponent(currentQuestion.tituloPelicula);
-    fetch(tmdbUrl(`search/movie?query=${query}&language=es-ES`))
+    fetchCatalog(tmdbUrl(`search/movie?query=${query}&language=es-ES`))
       .then(res => {
         if (!res.ok) throw new Error("Respuesta de API incorrecta al buscar película.");
         return res.json();

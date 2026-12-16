@@ -1,4 +1,4 @@
-import { tmdbUrl } from '../services/tmdb';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useState } from 'react';
 
 export default function MediaSearch({ onSelect }) {
@@ -19,7 +19,7 @@ export default function MediaSearch({ onSelect }) {
     setResults([]);
     try {
       // 1. Usamos 'multi' para buscar películas y series
-      const res = await fetch(
+      const res = await fetchCatalog(
         tmdbUrl(`search/multi?query=${encodeURIComponent(query)}&language=es-ES`)
       );
       if (!res.ok) throw new Error('TMDB HTTP ' + res.status);

@@ -41,3 +41,15 @@ Se añadió «Compartir ficha» en películas y series. La aplicación usa Capac
 Un aviso informa de la desconexión sin recargar la pantalla. Las pruebas verifican que se puede seguir escribiendo una reseña y que el texto sigue presente al recuperar la red. Cerrar o recargar la página puede perder el texto. No hay guardado de borradores sin conexión.
 
 Pasaron ESLint, la compilación web y la sincronización de 41 archivos en cada proyecto. Vite mantiene el aviso de tamaño. En la batería ampliada pasaron 267 de 268 casos, incluidos los seis nuevos. La prueba de perfil en WebKit recargó antes de terminar la actualización. Tras esperar el cambio de inicial en el botón de usuario pasaron las seis repeticiones de ese caso. Falta validar el menú nativo de compartir en dispositivos reales.
+
+## Tercera fase · Primer APK de Android
+
+El 16 de diciembre de 2026 se generó la versión 1.0 de prueba de HAL9000 en la rama app-movil. Este avance sustituye el estado inicial de instalación y borradores indicado arriba.
+
+- Se aplicó la lente clásica con aro plateado sobre negro al icono y al arranque de Android e iOS. Las tres propuestas están en `design/iconos/`.
+- La nueva reseña guarda texto y nota en el almacenamiento local de la cuenta, por tipo e identificador. Se recupera al volver a seleccionar el título en Nueva reseña. Publicar con éxito o confirmar el descarte lo elimina. Los borradores permanecen en el dispositivo tras cerrar sesión. No se sincronizan entre equipos.
+- Capacitor App aporta la navegación Atrás de Android. Las consultas nativas del catálogo usan Capacitor HTTP porque el servidor publicado respondió 200 sin la cabecera de acceso entre orígenes. La web sigue usando fetch. La cancelación deja de esperar la respuesta nativa, aunque la transferencia puede seguir hasta su límite de tiempo.
+- Se instalaron OpenJDK 21 y las herramientas de Android mediante Homebrew. Con autorización se aceptó la licencia del SDK y se instalaron la plataforma 36, Build Tools 35 y Platform Tools. Se apartó una copia idéntica de config.xml que impedía compilar.
+- Para reproducir la compilación, ejecutar `npm run android:debug`. El archivo está en `android/app/build/outputs/apk/debug/app-debug.apk`. Firma de depuración v2 verificada, paquete com.chusizquierdo.hal9000, API mínima 24 y objetivo 36. Es una versión de prueba con la configuración local de Supabase y el catálogo web publicado. Las acciones de una cuenta real pueden modificar datos reales.
+- Pasaron 270 pruebas de navegador, ocho del servicio de catálogo y ESLint. Se verificaron los 42 archivos de interfaz en cada proyecto y las dimensiones de los recursos gráficos. Vite mantiene el aviso de tamaño de paquetes.
+- Falta ejecutar el APK en un dispositivo o emulador y comprobar arranque, sesión, catálogo, compartir y navegación. iOS está sincronizado y requiere Xcode completo para compilar. El asistente continúa separado en hablar-con-hal. No se ha publicado ningún cambio.

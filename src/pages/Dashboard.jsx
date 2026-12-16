@@ -1,5 +1,5 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl } from '../services/tmdb.js';
+import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { lazy, useEffect, useState } from 'react';
 import { FEED_PAGE_SIZE as PAGE_SIZE, fetchFeedCards } from '../services/reviewFeed.js';
 import { supabase } from '../services/supabaseClient.js';
@@ -54,7 +54,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
     if (!isFeed || userIdFilter) return;
     return scheduleLoad(async signal => {
       const responses = await Promise.allSettled(['movie', 'tv'].map(async type => {
-        const response = await fetch(tmdbUrl(`genre/${type}/list?language=es-ES`), { signal });
+        const response = await fetchCatalog(tmdbUrl(`genre/${type}/list?language=es-ES`), { signal });
         return response.ok ? (await response.json()).genres || [] : [];
       }));
       if (!signal.aborted) {
@@ -115,7 +115,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
         try {
           let data = getCachedTmdb(type, item.api_id);
           if (!data) {
-            const response = await fetch(tmdbUrl(`${type}/${item.api_id}?language=es-ES`), { signal });
+            const response = await fetchCatalog(tmdbUrl(`${type}/${item.api_id}?language=es-ES`), { signal });
             if (!response.ok) return { ...item, tmdbLoaded: true };
             data = await response.json();
             if (!signal.aborted) setCachedTmdb(type, item.api_id, data);
