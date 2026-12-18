@@ -14,7 +14,7 @@ export async function simulateDatabase(route,url,db){
   const single=request.headers().accept?.includes('vnd.pgrst.object')
   if(method==='GET'||method==='HEAD'){
     if(table==='profiles') return send(params.has('id')||single ? db.profile : [db.profile])
-    if (table === 'hal_review_feed') {
+    if (table === 'hal_review_feed' || table === 'hal_review_feed_indexed') {
       const offset = Number(params.get('offset') || 0)
       const limit = Number(params.get('limit') || 1000)
       const type = params.get('media_type')?.replace(/^eq\./, '')

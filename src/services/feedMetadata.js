@@ -30,7 +30,8 @@ export function compareFeedTitles(a, b) {
 const CACHE_PREFIX = 'hal9000.feed-metadata.v1.';
 const MAX_CACHE_AGE = 7 * 24 * 60 * 60 * 1000;
 
-export async function enrichFeedCard(item, signal, preserveTitle = false) {
+export async function enrichFeedCard(item, signal, preserveTitle = false, forceLocalized = false) {
+  if (item.metadataAvailable && !forceLocalized) return item;
   const type = item.media_type === 'tv' ? 'tv' : 'movie';
   const key = `${CACHE_PREFIX}${type}.${item.api_id}`;
   let metadata;
@@ -61,7 +62,7 @@ export async function enrichFeedCard(item, signal, preserveTitle = false) {
       catalogTitle: item.title,
       localizedTitle: metadata.title || item.title,
       title: preserveTitle ? item.title : metadata.title || item.title,
-      year: metadata.year,
+      year: metadata.year || item.year,
       genres: metadata.genres,
       poster_url: item.poster_url || (metadata.poster ? `https://image.tmdb.org/t/p/w500${metadata.poster}` : ''),
       tmdbLoaded: true,
@@ -72,13 +73,13 @@ export async function enrichFeedCard(item, signal, preserveTitle = false) {
   }
 }
 
-export async function enrichFeedIndex(rows, signal) {
+export async function enrichFeedIndex(rows, signal, forceLocalized = false) {
   const result = Array(rows.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(rows.length, 8) }, async () => {
     while (!signal.aborted && next < rows.length) {
       const index = next++;
-      result[index] = await enrichFeedCard(rows[index], signal);
+      result[index] = await enrichFeedCard(rows[index], signal, false, forceLocalized);
     }
   }));
   return result;

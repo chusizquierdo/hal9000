@@ -1,3 +1,4 @@
+import { saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
 import ShareMedia from '../components/ShareMedia.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
@@ -452,11 +453,10 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
     const title = movieData.title || movieData.name;
     const poster_url = movieData.poster_path ? `https://image.tmdb.org/t/p/w500${movieData.poster_path}` : '';
 
-    const { data, error } = await supabase
-      .from('media_items')
-      .insert({ title, media_type: currentMediaType, api_id: String(currentTmdbId), poster_url })
-      .select('id')
-      .single();
+    const { data, error } = await saveWithCatalogMetadata(
+      payload => supabase.from('media_items').insert(payload).select('id').single(),
+      { title, media_type: currentMediaType, api_id: String(currentTmdbId), poster_url }, movieData
+    );
 
     if (error) {
       console.error("❌ Error al registrar película en media_items:", error);

@@ -22,7 +22,8 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   const [titleDetails, setTitleDetails] = useState(null);
   const [result, setResult] = useState(null);
   const isFeed = activeTab === 'feed';
-  const needsMetadata = filterGenre !== 'all' || sortBy.startsWith('year_') || !!searchTerm.trim();
+  const needsLocalizedTitle = !!searchTerm.trim();
+  const needsMetadata = filterGenre !== 'all' || sortBy.startsWith('year_') || needsLocalizedTitle;
   const alphabetical = sortBy === 'title' || sortBy === 'title_desc';
   const titleDirection = sortBy === 'title_desc' ? -1 : 1;
   const serverPaged = !userIdFilter && !needsMetadata && !alphabetical;
@@ -30,7 +31,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   const fetchPage = serverPaged ? page : 0;
   const fetchType = serverPaged ? filterType : 'all';
   const fetchSort = serverPaged ? sortBy : 'recent';
-  const requestKey = JSON.stringify([userIdFilter, fetchPage, fetchType, fetchSort, serverPaged, titlesOnly, revision]);
+  const requestKey = JSON.stringify([userIdFilter, fetchPage, fetchType, fetchSort, serverPaged, titlesOnly, needsLocalizedTitle, revision]);
   const current = result?.key === requestKey ? result : null;
   const loading = isFeed && !current;
 
@@ -76,7 +77,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
           const pageSize = 250;
           const items = [];
           for (let p = 0; !signal.aborted; p++) {
-            const batch = await fetchFeedCards({ page: p, pageSize, type: fetchType, sort: fetchSort, signal });
+            const batch = await fetchFeedCards({ page: p, pageSize, type: fetchType, sort: fetchSort, signal, indexed: true });
             items.push(...batch.items);
             if (items.length >= batch.count || batch.items.length < pageSize) break;
           }
@@ -99,9 +100,10 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
         let rows = items.filter(item => item.hasUserReview);
         if (!serverPaged && !userIdFilter) {
           if (!titlesOnly) {
-            rows = cache.enriched || await enrichFeedIndex(rows, signal);
+            const kind = needsLocalizedTitle ? 'localized' : 'enriched';
+            rows = cache[kind] || await enrichFeedIndex(rows, signal, needsLocalizedTitle);
             if (signal.aborted) return;
-            if (rows.every(row => row.metadataAvailable)) cache.enriched = rows;
+            if (rows.every(row => needsLocalizedTitle ? !!row.localizedTitle : row.metadataAvailable)) cache[kind] = rows;
           }
           setResult({ key: requestKey, rows, count, paged });
           return;
@@ -122,7 +124,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
         setResult({ key: requestKey, rows: [], count: 0, paged: false, error: true });
       }
     });
-  }, [fetchPage, fetchType, fetchSort, isFeed, requestKey, revision, serverPaged, titlesOnly, userIdFilter]);
+  }, [fetchPage, fetchType, fetchSort, isFeed, needsLocalizedTitle, requestKey, revision, serverPaged, titlesOnly, userIdFilter]);
 
   const handleDeleteMediaItem = async (itemId, title, e) => {
     e.stopPropagation(); 

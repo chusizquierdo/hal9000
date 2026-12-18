@@ -134,3 +134,28 @@ test('one Spanish genre matches TV combinations and reuses the full catalogue on
   await expect(page.getByRole('heading', {name:'Serie 8000'})).toBeVisible();
   expect(db.feedReads.filter(read => read.limit > 16)).toHaveLength(1);
 });
+
+test('indexed year and genre filters use one catalogue read and no extra TMDB details', async ({page,db}) => {
+  seed(db);
+  for (const [i,row] of db.media.entries()) {
+    row.feed_release_year = 1980 + i;
+    row.feed_genre_ids = i % 2 ? [28] : [10759,10765];
+  }
+  let filterActive = false;
+  const fetched = [];
+  await page.route('**/api/tmdb?**', route => {
+    if (filterActive) fetched.push(new URL(route.request().url()).searchParams.get('path'));
+    return route.fallback();
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name:'Película 8019'})).toBeVisible();
+  filterActive = true;
+  await page.locator('select').nth(2).selectOption('year_old');
+  await expect(page.getByRole('heading', {level:2}).first()).toHaveText('Registro 8000');
+  await page.locator('select').nth(1).selectOption('Ciencia ficción');
+  await expect(page.getByText('Mostrando 1 - 16 de 18 títulos')).toBeVisible();
+  await page.locator('select').nth(2).selectOption('year_new');
+  await expect(page.getByRole('heading', {level:2}).first()).toHaveText('Registro 8034');
+  expect(fetched).toEqual([]);
+  expect(db.feedReads.filter(read => read.limit > 16)).toHaveLength(1);
+});
