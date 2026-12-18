@@ -64,3 +64,62 @@ test('genre and year filters still work across pages', async ({page,db}) => {
   await page.locator('select').nth(2).selectOption('year_old');
   await expect(page.locator('h2')).toHaveText(Array(16).fill(/^Serie /), {timeout:15000});
 });
+
+test('alphabetic sorting ignores opening quotes and renders global results without waiting for TMDB', async ({page,db}) => {
+  seed(db);
+  Object.assign(db.media[0], {title:'Alien', media_type:'movie'});
+  Object.assign(db.media[1], {title:'“Cumbres Borrascosas”'});
+  Object.assign(db.media[2], {title:'Ágora'});
+  Object.assign(db.media[3], {title:'Blade Runner'});
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let advanced = false;
+  const details = [];
+  await page.route('**/api/tmdb?**', async route => {
+    const path = new URL(route.request().url()).searchParams.get('path');
+    if (!advanced || !/^(movie|tv)\/\d+$/.test(path)) return route.fallback();
+    details.push(path);
+    await gate;
+    return route.fallback();
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name:'Serie 8034'})).toBeVisible();
+  expect(db.feedReads).toEqual([{offset:0,limit:16,type:undefined,results:16}]);
+  advanced = true;
+  try {
+    await page.locator('select').nth(2).selectOption('title');
+    const cards = page.getByRole('heading', {level:2});
+    await expect(cards.nth(0)).toHaveText('Ágora');
+    await expect(cards.nth(1)).toHaveText('Alien');
+    await expect(cards.nth(2)).toHaveText('Blade Runner');
+    await expect(cards.nth(3)).toHaveText('“Cumbres Borrascosas”');
+    await expect(page.getByText('Mostrando 1 - 16 de 35 títulos')).toBeVisible();
+    await expect.poll(() => details.length).toBeGreaterThan(0);
+    expect(details.length).toBeLessThanOrEqual(16);
+    expect(db.feedReads).toHaveLength(2);
+  } finally { release(); }
+  await expect(page.getByRole('heading', {name:'Alien',exact:true})).toBeVisible();
+});
+
+test('one Spanish genre matches TV combinations and reuses the full catalogue on filter changes', async ({page,db}) => {
+  seed(db);
+  await page.route('**/api/tmdb?**', route => {
+    const path = new URL(route.request().url()).searchParams.get('path');
+    if (path === 'tv/8000') return route.fulfill({ json:{name:'Serie 8000', first_air_date:'1990-04-08', genres:[{id:10759,name:'Action & Adventure'},{id:10765,name:'Sci-Fi & Fantasy'}]} });
+    if (path === 'movie/8001') return route.fulfill({ json:{title:'Película 8001', release_date:'2000-01-01', genres:[{id:28,name:'Acción'}]} });
+    return route.fallback();
+  });
+  await page.goto('/');
+  const genre = page.locator('select').nth(1);
+  await expect(genre.getByRole('option', {name:'Acción',exact:true})).toHaveCount(1);
+  await expect(genre.getByRole('option', {name:/Action & Adventure|Sci-Fi & Fantasy|^Kids$|^Soap$|^Talk$/})).toHaveCount(0);
+  await genre.selectOption('Acción');
+  await expect(page.getByRole('heading', {name:'Serie 8000'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Película 8001'})).toBeVisible();
+  await page.locator('select').nth(2).selectOption('year_old');
+  await expect(page.getByRole('heading', {level:2}).first()).toHaveText('Serie 8000');
+  await genre.selectOption('Ciencia ficción');
+  await expect(page.getByRole('heading', {name:'Película 8001'})).toHaveCount(0);
+  await expect(page.getByRole('heading', {name:'Serie 8000'})).toBeVisible();
+  expect(db.feedReads.filter(read => read.limit > 16)).toHaveLength(1);
+});
