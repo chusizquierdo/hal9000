@@ -14,7 +14,7 @@ export async function simulateDatabase(route,url,db){
   const single=request.headers().accept?.includes('vnd.pgrst.object')
   if(method==='GET'||method==='HEAD'){
     if(table==='profiles') return send(params.has('id')||single ? db.profile : [db.profile])
-    if (table === 'hal_review_feed') {
+    if (table === 'hal_review_feed' || table === 'hal_review_feed_indexed') {
       const offset = Number(params.get('offset') || 0)
       const limit = Number(params.get('limit') || 1000)
       const type = params.get('media_type')?.replace(/^eq\./, '')
@@ -23,8 +23,10 @@ export async function simulateDatabase(route,url,db){
         const reviews = db.reviews.filter(r => r.media_id === m.id)
           .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
         const latest = reviews[0]
+        const { feed_release_year, feed_genre_ids, ...base } = m
         return {
-          ...m,
+          ...base,
+          ...(table === 'hal_review_feed_indexed' ? {feed_release_year,feed_genre_ids} : {}),
           latest_comment: latest?.is_spoiler ? null : latest?.comment,
           latest_review_at: latest?.created_at,
           average_rating: reviews.length ? reviews.reduce((acc,r) => acc + Number(r.rating),0) / reviews.length : 0

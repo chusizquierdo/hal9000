@@ -5,7 +5,7 @@ function json(res, status, body) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(body));
 }
-export function createTmdbHandler(getKey) {
+export function createTmdbHandler(getKey, isPreview = () => false) {
   return async function handler(req, res) {
     const origin = req.headers?.origin;
     res.setHeader('Vary', 'Origin');
@@ -20,13 +20,23 @@ export function createTmdbHandler(getKey) {
     const path = input.get('path') || '';
     if (!allowedPath.test(path) || input.toString().length > 4096) return json(res, 400, { error: 'Invalid TMDB request' });
     const key = getKey();
-    if (!key) return json(res, 503, { error: 'TMDB is not configured' });
-    const upstream = new URL('https://api.themoviedb.org/3/' + path);
-    for (const [name, value] of input) {
-      if (allowedParams.has(name)) upstream.searchParams.set(name, value);
+    let upstream;
+    if (key) {
+      upstream = new URL('https://api.themoviedb.org/3/' + path);
+      for (const [name, value] of input) {
+        if (allowedParams.has(name)) upstream.searchParams.set(name, value);
+      }
+      if (upstream.searchParams.has('append_to_response') && upstream.searchParams.get('append_to_response') !== 'credits') return json(res, 400, { error: 'Invalid append_to_response' });
+      upstream.searchParams.set('api_key', key);
+    } else if (isPreview() && input.get('feed') === '1' && /^(movie|tv)\/\d+$/.test(path)) {
+      // Preview has no TMDB key. For feed cards only, reuse the existing
+      // public GET endpoint. Forward no credentials, headers or extra parameters.
+      upstream = new URL('https://hal9000movies.vercel.app/api/tmdb');
+      upstream.searchParams.set('language', 'es-ES');
+      upstream.searchParams.set('path', path);
+    } else {
+      return json(res, 503, { error: 'TMDB is not configured' });
     }
-    if (upstream.searchParams.has('append_to_response') && upstream.searchParams.get('append_to_response') !== 'credits') return json(res, 400, { error: 'Invalid append_to_response' });
-    upstream.searchParams.set('api_key', key);
     try {
       const response = await fetch(upstream, { signal: AbortSignal.timeout(8000), redirect: 'error' });
       if (!response.ok) return json(res, response.status === 429 ? 429 : response.status === 404 ? 404 : 502, { error: 'TMDB request failed' });
@@ -38,4 +48,4 @@ export function createTmdbHandler(getKey) {
     }
   };
 }
-export default createTmdbHandler(() => process.env.TMDB_API_KEY);
+export default createTmdbHandler(() => process.env.TMDB_API_KEY, () => process.env.VERCEL_ENV === 'preview');

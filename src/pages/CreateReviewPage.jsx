@@ -1,3 +1,4 @@
+import { saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useState, useEffect } from 'react';
@@ -255,7 +256,10 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
           poster_url: selectedMedia.poster_path ? `https://image.tmdb.org/t/p/w500${selectedMedia.poster_path}` : null
         };
         
-        const { data: m, error: upsertErr } = await supabase.from('media_items').upsert(payloadMedia, { onConflict: 'api_id' }).select('id').single();
+        const { data: m, error: upsertErr } = await saveWithCatalogMetadata(
+          payload => supabase.from('media_items').upsert(payload, { onConflict: 'api_id' }).select('id').single(),
+          payloadMedia, movieData, selectedMedia
+        );
         
         if (upsertErr) throw upsertErr;
 
@@ -313,11 +317,10 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
         return;
       }
 
-      const { data: media, error: mediaError } = await supabase
-        .from('media_items')
-        .upsert(mediaPayload, { onConflict: 'api_id' })
-        .select('id')
-        .maybeSingle();
+      const { data: media, error: mediaError } = await saveWithCatalogMetadata(
+        payload => supabase.from('media_items').upsert(payload, { onConflict: 'api_id' }).select('id').maybeSingle(),
+        mediaPayload, movieData, selectedMedia
+      );
 
       if (mediaError) {
         console.error("❌ ERROR RETORNADO POR SUPABASE EN 'media_items':");

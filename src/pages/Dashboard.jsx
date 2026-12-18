@@ -1,6 +1,6 @@
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
-import { lazy, useEffect, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
+import { compareFeedTitles, enrichFeedCard, enrichFeedIndex, feedGenres } from '../services/feedMetadata.js';
 import { FEED_PAGE_SIZE as PAGE_SIZE, fetchFeedCards } from '../services/reviewFeed.js';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
@@ -11,22 +11,6 @@ const UserLeaderboard = lazy(() => import('../components/UserLeaderboard.jsx'));
 const News = lazy(() => import('../components/News.jsx'));
 const SuggestionsPage = lazy(() => import('../components/SuggestionsPage.jsx'));
 
-// 💾 FUNCIONES DE CACHÉ EN SESIÓN (Para evitar consultas repetitivas a TMDB)
-const getCachedTmdb = (type, apiId) => {
-  try {
-    const cached = sessionStorage.getItem(`tmdb_${type}_${apiId}`);
-    return cached ? JSON.parse(cached) : null;
-  } catch {
-    return null;
-  }
-};
-
-const setCachedTmdb = (type, apiId, data) => {
-  try {
-    sessionStorage.setItem(`tmdb_${type}_${apiId}`, JSON.stringify(data));
-  } catch { /* Storage may be full or disabled. */ }
-};
-
 export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, isAdmin, activeTab }) {
   const [sortBy, setSortBy] = useState('recent');
   const [filterType, setFilterType] = useState('all');
@@ -34,15 +18,20 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
-  const [genreCatalog, setGenreCatalog] = useState([]);
+  const indexCache = useRef({ revision: -1 });
+  const [titleDetails, setTitleDetails] = useState(null);
   const [result, setResult] = useState(null);
   const isFeed = activeTab === 'feed';
-  const needsMetadata = filterGenre !== 'all' || sortBy.startsWith('year_') || sortBy === 'title' || !!searchTerm.trim();
-  const serverPaged = !userIdFilter && !needsMetadata;
+  const needsLocalizedTitle = !!searchTerm.trim();
+  const needsMetadata = filterGenre !== 'all' || sortBy.startsWith('year_') || needsLocalizedTitle;
+  const alphabetical = sortBy === 'title' || sortBy === 'title_desc';
+  const titleDirection = sortBy === 'title_desc' ? -1 : 1;
+  const serverPaged = !userIdFilter && !needsMetadata && !alphabetical;
+  const titlesOnly = !userIdFilter && !needsMetadata && alphabetical;
   const fetchPage = serverPaged ? page : 0;
-  const fetchType = userIdFilter ? 'all' : filterType;
+  const fetchType = serverPaged ? filterType : 'all';
   const fetchSort = serverPaged ? sortBy : 'recent';
-  const requestKey = JSON.stringify([userIdFilter, fetchPage, fetchType, fetchSort, serverPaged, revision]);
+  const requestKey = JSON.stringify([userIdFilter, fetchPage, fetchType, fetchSort, serverPaged, titlesOnly, needsLocalizedTitle, revision]);
   const current = result?.key === requestKey ? result : null;
   const loading = isFeed && !current;
 
@@ -51,21 +40,10 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   }, [page]);
 
   useEffect(() => {
-    if (!isFeed || userIdFilter) return;
-    return scheduleLoad(async signal => {
-      const responses = await Promise.allSettled(['movie', 'tv'].map(async type => {
-        const response = await fetchCatalog(tmdbUrl(`genre/${type}/list?language=es-ES`), { signal });
-        return response.ok ? (await response.json()).genres || [] : [];
-      }));
-      if (!signal.aborted) {
-        setGenreCatalog(responses.flatMap(result => result.status === 'fulfilled' ? result.value.map(genre => genre.name) : []));
-      }
-    });
-  }, [isFeed, userIdFilter]);
-
-  useEffect(() => {
     if (!isFeed) return;
     return scheduleLoad(async signal => {
+      if (indexCache.current.revision !== revision) indexCache.current = { revision };
+      const cache = indexCache.current;
       async function loadLegacy() {
         let query = supabase.from('media_items')
           .select('id,api_id,media_type,title,poster_url,reviews(id,comment,rating,created_at,user_id,is_spoiler)')
@@ -94,45 +72,24 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
           if (serverPaged) {
             return { ...await fetchFeedCards({ page: fetchPage, type: fetchType, sort: fetchSort, signal }), paged: true };
           }
-          // Genre, localized-title and year filters need catalogue metadata; fetch
-          // only card summaries, never all comments or individual reviews.
-          const pageSize = 100;
+          // Share the same compact catalogue across the advanced filter combinations.
+          if (cache.cards) return cache.cards;
+          const pageSize = 250;
           const items = [];
           for (let p = 0; !signal.aborted; p++) {
-            const batch = await fetchFeedCards({ page: p, pageSize, type: fetchType, sort: fetchSort, signal });
+            const batch = await fetchFeedCards({ page: p, pageSize, type: fetchType, sort: fetchSort, signal, indexed: true });
             items.push(...batch.items);
             if (items.length >= batch.count || batch.items.length < pageSize) break;
           }
-          return { items, count: items.length, paged: false };
+          const cards = { items, count: items.length, paged: false };
+          if (!signal.aborted) cache.cards = cards;
+          return cards;
         } catch (error) {
           // Keep the site usable if the optional database view has not been applied locally.
           if (!['PGRST205', '42P01'].includes(error.code)) throw error;
           return { items: await loadLegacy(), count: null, paged: false };
         }
       }
-      async function enrich(item) {
-        const type = item.media_type === 'tv' ? 'tv' : 'movie';
-        try {
-          let data = getCachedTmdb(type, item.api_id);
-          if (!data) {
-            const response = await fetchCatalog(tmdbUrl(`${type}/${item.api_id}?language=es-ES`), { signal });
-            if (!response.ok) return { ...item, tmdbLoaded: true };
-            data = await response.json();
-            if (!signal.aborted) setCachedTmdb(type, item.api_id, data);
-          }
-          return {
-            ...item,
-            poster_url: item.poster_url || (data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : ''),
-            title: data.title || data.name || item.title,
-            year: Number((data.release_date || data.first_air_date || '').slice(0, 4)),
-            genres: (data.genres || []).map(g => g.name),
-            tmdbLoaded: true
-          };
-        } catch {
-          return { ...item, tmdbLoaded: true };
-        }
-      }
-
       try {
         const { items, count, paged } = await loadCards();
         if (signal.aborted) return;
@@ -141,25 +98,33 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
           return;
         }
         let rows = items.filter(item => item.hasUserReview);
-        const waitForMetadata = !paged && !serverPaged && !userIdFilter;
-        if (!waitForMetadata) {
+        if (!serverPaged && !userIdFilter) {
+          if (!titlesOnly) {
+            const kind = needsLocalizedTitle ? 'localized' : 'enriched';
+            rows = cache[kind] || await enrichFeedIndex(rows, signal, needsLocalizedTitle);
+            if (signal.aborted) return;
+            if (rows.every(row => needsLocalizedTitle ? !!row.localizedTitle : row.metadataAvailable)) cache[kind] = rows;
+          }
           setResult({ key: requestKey, rows, count, paged });
+          return;
         }
+
+        // Do not delay the ordinary 16-card feed or the personal library.
+        setResult({ key: requestKey, rows, count, paged });
         for (let start = 0; start < rows.length; start += 6) {
           if (signal.aborted) return;
-          const batch = await Promise.all(rows.slice(start, start + 6).map(enrich));
+          const batch = await Promise.all(rows.slice(start, start + 6).map(item => enrichFeedCard(item, signal)));
           if (signal.aborted) return;
           rows = [...rows.slice(0, start), ...batch, ...rows.slice(start + batch.length)];
-          if (!waitForMetadata) setResult({ key: requestKey, rows, count, paged });
+          setResult({ key: requestKey, rows, count, paged });
         }
-        if (!signal.aborted && waitForMetadata) setResult({ key: requestKey, rows, count, paged });
       } catch (error) {
         if (signal.aborted) return;
         Sentry.captureException(error);
         setResult({ key: requestKey, rows: [], count: 0, paged: false, error: true });
       }
     });
-  }, [fetchPage, fetchType, fetchSort, isFeed, requestKey, serverPaged, userIdFilter]);
+  }, [fetchPage, fetchType, fetchSort, isFeed, needsLocalizedTitle, requestKey, revision, serverPaged, titlesOnly, userIdFilter]);
 
   const handleDeleteMediaItem = async (itemId, title, e) => {
     e.stopPropagation(); 
@@ -184,20 +149,24 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   };
 
   const items = current?.rows || [];
-  const allGenres = [...new Set([...genreCatalog, ...items.flatMap(item => item.genres), ...(filterGenre === 'all' ? [] : [filterGenre])])].sort();
+  const normalizedSearch = searchTerm.trim().toLocaleLowerCase('es');
 
   const filteredAndSortedItems = current?.paged ? items : items
     .filter(item => {
       const matchType = filterType === 'all' || item.media_type === filterType;
       const matchGenre = filterGenre === 'all' || item.genres.includes(filterGenre);
-      const matchSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchSearch = [item.title, item.catalogTitle, item.localizedTitle]
+        .some(title => title?.toLocaleLowerCase('es').includes(normalizedSearch));
       return matchType && matchGenre && item.hasUserReview && matchSearch;
     })
     .sort((a, b) => {
       if (sortBy === 'rating') return b.avg - a.avg;
-      if (sortBy === 'title') return a.title.localeCompare(b.title);
-      if (sortBy === 'year_new') return b.year - a.year;
-      if (sortBy === 'year_old') return a.year - b.year;
+      if (alphabetical) return titleDirection * compareFeedTitles(a, b);
+      if (sortBy.startsWith('year_')) {
+        // Unknown years shouldn't be the oldest title in the catalogue.
+        if (!a.year || !b.year) return Number(!a.year) - Number(!b.year) || compareFeedTitles(a, b);
+        return (sortBy === 'year_new' ? b.year - a.year : a.year - b.year) || compareFeedTitles(a, b);
+      }
       if (sortBy === 'recent') {
         const dateA = a.firstReview ? new Date(a.firstReview.created_at) : new Date(0);
         const dateB = b.firstReview ? new Date(b.firstReview.created_at) : new Date(0);
@@ -206,7 +175,27 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
       return 0;
     });
 
-  const paginatedItems = current?.paged ? items : filteredAndSortedItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const pageItems = current?.paged ? items : filteredAndSortedItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  // The alphabetic view sorts all stored titles first. Only the visible cards
+  // request year, genres and posters, without replacing the label that was sorted.
+  const titlePageKey = titlesOnly && current && !current.error
+    ? JSON.stringify([current.key, filterType, page, titleDirection])
+    : null;
+  const titleSource = titlePageKey ? items : null;
+  useEffect(() => {
+    if (!titlePageKey || !titleSource) return;
+    return scheduleLoad(async signal => {
+      const rows = titleSource
+        .filter(item => filterType === 'all' || item.media_type === filterType)
+        .sort((a, b) => titleDirection * compareFeedTitles(a, b))
+        .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+      const enriched = await Promise.all(rows.map(item => enrichFeedCard(item, signal, true)));
+      if (!signal.aborted) setTitleDetails({ key: titlePageKey, rows: enriched });
+    });
+  }, [filterType, page, titleDirection, titlePageKey, titleSource]);
+
+  const paginatedItems = titlePageKey && titleDetails?.key === titlePageKey ? titleDetails.rows : pageItems;
   const totalItems = current?.paged ? current.count : filteredAndSortedItems.length;
 
   // 🧮 CÁLCULO DE PÁGINAS Y NÚMEROS A MOSTRAR (Máximo 5 botones numéricos)
@@ -263,7 +252,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
                 onChange={(e) => {setFilterGenre(e.target.value); setPage(0);}}
               >
                 <option value="all">Todos los géneros</option>
-                {allGenres.map(g => <option key={g} value={g}>{g}</option>)}
+                {feedGenres.map(g => <option key={g} value={g}>{g}</option>)}
               </select>
               
               <select 
@@ -275,7 +264,8 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
                 <option value="year_new">Año (Más reciente)</option>
                 <option value="year_old">Año (Más antiguo)</option>
                 <option value="rating">Mejor puntuación</option>
-                <option value="title">Alfabético</option>
+                <option value="title">Alfabético (A–Z)</option>
+                <option value="title_desc">Alfabético (Z–A)</option>
               </select>
             </div>
             
@@ -292,7 +282,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
 
       {activeTab === 'feed' ? (
         <div>
-          {loading && <p role="status" className="py-6 text-center text-gray-600">Cargando reseñas…</p>}
+          {loading && <p role="status" className="py-6 text-center text-gray-600">{needsMetadata && !userIdFilter ? 'Preparando filtros del catálogo…' : 'Cargando reseñas…'}</p>}
           {current?.error && (
             <p role="alert" className="py-6 text-center text-gray-600">
               No se pudieron cargar las reseñas.{' '}
