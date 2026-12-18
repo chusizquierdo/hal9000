@@ -23,8 +23,10 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   const [result, setResult] = useState(null);
   const isFeed = activeTab === 'feed';
   const needsMetadata = filterGenre !== 'all' || sortBy.startsWith('year_') || !!searchTerm.trim();
-  const serverPaged = !userIdFilter && !needsMetadata && sortBy !== 'title';
-  const titlesOnly = !userIdFilter && !needsMetadata && sortBy === 'title';
+  const alphabetical = sortBy === 'title' || sortBy === 'title_desc';
+  const titleDirection = sortBy === 'title_desc' ? -1 : 1;
+  const serverPaged = !userIdFilter && !needsMetadata && !alphabetical;
+  const titlesOnly = !userIdFilter && !needsMetadata && alphabetical;
   const fetchPage = serverPaged ? page : 0;
   const fetchType = serverPaged ? filterType : 'all';
   const fetchSort = serverPaged ? sortBy : 'recent';
@@ -157,7 +159,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
     })
     .sort((a, b) => {
       if (sortBy === 'rating') return b.avg - a.avg;
-      if (sortBy === 'title') return compareFeedTitles(a, b);
+      if (alphabetical) return titleDirection * compareFeedTitles(a, b);
       if (sortBy.startsWith('year_')) {
         // Unknown years shouldn't be the oldest title in the catalogue.
         if (!a.year || !b.year) return Number(!a.year) - Number(!b.year) || compareFeedTitles(a, b);
@@ -176,7 +178,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
   // The alphabetic view sorts all stored titles first. Only the visible cards
   // request year, genres and posters, without replacing the label that was sorted.
   const titlePageKey = titlesOnly && current && !current.error
-    ? JSON.stringify([current.key, filterType, page])
+    ? JSON.stringify([current.key, filterType, page, titleDirection])
     : null;
   const titleSource = titlePageKey ? items : null;
   useEffect(() => {
@@ -184,12 +186,12 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
     return scheduleLoad(async signal => {
       const rows = titleSource
         .filter(item => filterType === 'all' || item.media_type === filterType)
-        .sort(compareFeedTitles)
+        .sort((a, b) => titleDirection * compareFeedTitles(a, b))
         .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
       const enriched = await Promise.all(rows.map(item => enrichFeedCard(item, signal, true)));
       if (!signal.aborted) setTitleDetails({ key: titlePageKey, rows: enriched });
     });
-  }, [filterType, page, titlePageKey, titleSource]);
+  }, [filterType, page, titleDirection, titlePageKey, titleSource]);
 
   const paginatedItems = titlePageKey && titleDetails?.key === titlePageKey ? titleDetails.rows : pageItems;
   const totalItems = current?.paged ? current.count : filteredAndSortedItems.length;
@@ -261,6 +263,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
                 <option value="year_old">Año (Más antiguo)</option>
                 <option value="rating">Mejor puntuación</option>
                 <option value="title">Alfabético (A–Z)</option>
+                <option value="title_desc">Alfabético (Z–A)</option>
               </select>
             </div>
             

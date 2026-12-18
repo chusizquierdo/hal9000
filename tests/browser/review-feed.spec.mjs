@@ -65,7 +65,7 @@ test('genre and year filters still work across pages', async ({page,db}) => {
   await expect(page.locator('h2')).toHaveText(Array(16).fill(/^Serie /), {timeout:15000});
 });
 
-test('alphabetic sorting ignores opening quotes and renders global results without waiting for TMDB', async ({page,db}) => {
+test('both alphabetic directions ignore opening quotes and reuse the global catalogue', async ({page,db}) => {
   seed(db);
   Object.assign(db.media[0], {title:'Alien', media_type:'movie'});
   Object.assign(db.media[1], {title:'“Cumbres Borrascosas”'});
@@ -83,7 +83,8 @@ test('alphabetic sorting ignores opening quotes and renders global results witho
     return route.fallback();
   });
   await page.goto('/');
-  await expect(page.getByRole('heading', {name:'Serie 8034'})).toBeVisible();
+  // Wait for the last ordinary card so only the alphabetic page is counted.
+  await expect(page.getByRole('heading', {name:'Película 8019'})).toBeVisible();
   expect(db.feedReads).toEqual([{offset:0,limit:16,type:undefined,results:16}]);
   advanced = true;
   try {
@@ -99,6 +100,16 @@ test('alphabetic sorting ignores opening quotes and renders global results witho
     expect(db.feedReads).toHaveLength(2);
   } finally { release(); }
   await expect(page.getByRole('heading', {name:'Alien',exact:true})).toBeVisible();
+  const cards = page.getByRole('heading', {level:2});
+  const sort = page.locator('select').nth(2);
+  await sort.selectOption({label:'Alfabético (Z–A)'});
+  await expect(cards.nth(0)).toHaveText('Registro 8034');
+  await expect(cards.nth(1)).toHaveText('Registro 8033');
+  await expect(page.getByRole('heading', {name:'Alien',exact:true})).toHaveCount(0);
+  await sort.selectOption({label:'Alfabético (A–Z)'});
+  await expect(cards.nth(0)).toHaveText('Ágora');
+  await expect(cards.nth(1)).toHaveText('Alien');
+  expect(db.feedReads).toHaveLength(2);
 });
 
 test('one Spanish genre matches TV combinations and reuses the full catalogue on filter changes', async ({page,db}) => {
