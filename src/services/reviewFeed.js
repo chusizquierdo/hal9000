@@ -21,17 +21,20 @@ export async function fetchFeedCards({ page = 0, pageSize = FEED_PAGE_SIZE, type
   }
   if (error) throw error;
   return {
-    items: data.map(row => ({
-      ...row,
-      poster_url: row.poster_url || '',
-      avg: Number(row.average_rating),
-      firstReview: row.latest_comment ? { comment: row.latest_comment, created_at: row.latest_review_at } : null,
-      year: row.feed_release_year || 0,
-      genres: normalizeFeedGenres(row.feed_genre_ids?.map(id => ({ id }))),
-      hasUserReview: true,
-      tmdbLoaded: Array.isArray(row.feed_genre_ids),
-      metadataAvailable: Array.isArray(row.feed_genre_ids)
-    })),
+    items: data.map(row => {
+      const metadataAvailable = Number.isInteger(row.feed_release_year) && row.feed_release_year > 0 && Array.isArray(row.feed_genre_ids);
+      return {
+        ...row,
+        poster_url: row.poster_url || '',
+        avg: Number(row.average_rating),
+        firstReview: row.latest_comment ? { comment: row.latest_comment, created_at: row.latest_review_at } : null,
+        year: row.feed_release_year || 0,
+        genres: normalizeFeedGenres(row.feed_genre_ids?.map(id => ({ id }))),
+        hasUserReview: true,
+        tmdbLoaded: metadataAvailable,
+        metadataAvailable
+      };
+    }),
     count
   };
 }

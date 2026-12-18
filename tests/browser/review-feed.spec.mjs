@@ -159,3 +159,32 @@ test('indexed year and genre filters use one catalogue read and no extra TMDB de
   expect(fetched).toEqual([]);
   expect(db.feedReads.filter(read => read.limit > 16)).toHaveLength(1);
 });
+
+test('year sorting fills incomplete metadata without fetching complete titles', async ({page,db}) => {
+  seed(db);
+  for (const [i,row] of db.media.entries()) {
+    row.feed_release_year = 1980 + i;
+    row.feed_genre_ids = [28];
+  }
+  Object.assign(db.media[0], {feed_release_year: null});
+  Object.assign(db.media[1], {feed_release_year: null, feed_genre_ids: null});
+  let filterActive = false;
+  const fetched = [];
+  await page.route('**/api/tmdb?**', route => {
+    const path = new URL(route.request().url()).searchParams.get('path');
+    if (filterActive && /^(movie|tv)\/\d+$/.test(path)) fetched.push(path);
+    if (path === 'tv/8000') return route.fulfill({ json:{name:'Serie 8000', first_air_date:'1970-01-01', genres:[{id:18}]} });
+    if (path === 'movie/8001') return route.fulfill({ json:{title:'Película 8001', release_date:'1971-01-01', genres:[{id:28}]} });
+    return route.fallback();
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name:'Película 8019'})).toBeVisible();
+  filterActive = true;
+  await page.locator('select').nth(2).selectOption('year_old');
+  const cards = page.getByRole('heading', {level:2});
+  await expect(cards.nth(0)).toHaveText('Serie 8000');
+  await expect(cards.nth(1)).toHaveText('Película 8001');
+  await page.locator('select').nth(1).selectOption('Acción');
+  await expect(cards.nth(0)).toHaveText('Serie 8000');
+  expect(fetched.sort()).toEqual(['movie/8001','tv/8000']);
+});
