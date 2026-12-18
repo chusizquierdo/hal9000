@@ -493,7 +493,7 @@ export default function MovieLibraryPage() {
 
       {/* HEADER CON CONTADORES INTERACTIVOS Y NUEVO BOTÓN "OTRAS COLECCIONES" */}
       <div className="bg-slate-950 border border-blue-900/40 rounded-2xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-        <div className="h-6 bg-gradient-to-r from-blue-600 via-cyan-500 to-blue-600 flex items-center justify-center text-[9px] font-black tracking-[0.3em] text-white uppercase shadow-inner">
+        <div className="h-6 bg-gradient-to-r from-blue-600 via-cyan-700 to-blue-600 flex items-center justify-center text-[9px] font-black tracking-[0.3em] text-white uppercase shadow-inner">
           ✦ Videoteca Digital ✦
         </div>
         <div className="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -695,14 +695,14 @@ export default function MovieLibraryPage() {
       {paginatedLibrary.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6">
           {paginatedLibrary.map((movie, index) => {
-            let labelClasses = "bg-gradient-to-b from-blue-500 to-blue-700 text-white";
+            let labelClasses = "bg-gradient-to-b from-blue-600 to-blue-700 text-white";
             let labelText = "Blu-ray Disc";
             
             if (movie.format === '4k') {
               labelClasses = "bg-black text-white border-b border-zinc-900";
               labelText = "4K ULTRA HD";
             } else if (movie.format === 'dvd') {
-              labelClasses = "bg-gradient-to-b from-zinc-500 via-zinc-600 to-zinc-700 text-zinc-100 tracking-wider font-semibold";
+              labelClasses = "bg-gradient-to-b from-zinc-600 to-zinc-700 text-zinc-100 tracking-wider font-semibold";
               labelText = "DVD VIDEO";
             }
 
@@ -811,7 +811,7 @@ export default function MovieLibraryPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
           <div className="bg-slate-950 border border-blue-900/50 rounded-2xl w-full max-w-md overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col max-h-[80vh]">
             
-            <div className="h-14 bg-gradient-to-r from-blue-600 to-cyan-500 flex items-center justify-between px-4 text-xs font-black tracking-widest text-white uppercase">
+            <div className="h-14 bg-gradient-to-r from-blue-600 to-cyan-700 flex items-center justify-between px-4 text-xs font-black tracking-widest text-white uppercase">
               <span className="flex items-center gap-2">👥 Colecciones de Usuarios</span>
               <button 
                 onClick={() => setShowProfilesModal(false)}
