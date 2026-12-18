@@ -41,7 +41,7 @@ export async function enrichFeedCard(item, signal, preserveTitle = false) {
 
   try {
     if (!metadata) {
-      const response = await fetchCatalog(tmdbUrl(`${type}/${item.api_id}?language=es-ES`), { signal });
+      const response = await fetchCatalog(tmdbUrl(`${type}/${item.api_id}?language=es-ES&feed=1`), { signal });
       if (!response.ok) return { ...item, tmdbLoaded: true };
       const data = await response.json();
       metadata = {

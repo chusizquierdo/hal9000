@@ -71,3 +71,28 @@ test('una consulta móvil cancelada no entrega resultados tardíos', async () =>
   controller.abort()
   await assert.rejects(pending, {name:'AbortError'})
 })
+
+test('la vista previa sin clave solo consulta fichas públicas para el feed', async t => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({url, options})
+    return Response.json({title:'Alien', release_date:'1979-05-25'})
+  })
+  async function check(url, preview, method = 'GET') {
+    const res = {setHeader() {}, end(body) { this.body = JSON.parse(body) }}
+    await createTmdbHandler(() => '', () => preview)({method,url},res)
+    return res
+  }
+  const eligible = '/api/tmdb?path=movie%2F348&feed=1&api_key=ignored&language=fr'
+  assert.equal((await check(eligible, false)).statusCode, 503)
+  assert.equal((await check(eligible, true, 'POST')).statusCode, 405)
+  assert.equal((await check('/api/tmdb?path=movie%2F348%2Fcredits&feed=1', true)).statusCode, 503)
+  assert.equal((await check('/api/tmdb?path=movie%2F348', true)).statusCode, 503)
+  const result = await check(eligible, true)
+  assert.equal(result.statusCode, 200)
+  assert.equal(result.body.title, 'Alien')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url.href, 'https://hal9000movies.vercel.app/api/tmdb?language=es-ES&path=movie%2F348')
+  assert.equal(calls[0].options.redirect, 'error')
+  assert.equal(calls[0].options.headers, undefined)
+})
