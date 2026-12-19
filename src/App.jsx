@@ -2,6 +2,7 @@ import { scheduleLoad } from './services/scheduleLoad.js';
 import { lazy, Suspense, useCallback, useState, useEffect } from 'react';
 import { supabase } from "./services/supabaseClient.js";
 import * as Sentry from "@sentry/react";
+import { shouldStartSentry } from './services/sentryEnvironment.js';
 import { Routes, Route, Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
 
 import Dashboard from './pages/Dashboard.jsx';
@@ -36,20 +37,27 @@ function LoadingSection() {
   return <p role="status" className="py-8 text-center text-gray-600">Cargando sección…</p>;
 }
 
-// INICIALIZACIÓN DE SENTRY EN EL ÁMBITO GLOBAL
-Sentry.init({
-  dsn: "https://c4511de854ac9238e7c5aa5b8336b7b1@o4511678809047040.ingest.de.sentry.io/4511678820778064",
-  dataCollection: {},
-  integrations: [
-    Sentry.browserTracingIntegration(),
-    Sentry.replayIntegration()
-  ],
-  tracesSampleRate: 1.0,
-  tracePropagationTargets: ["localhost", /^https:\/\/yourserver\.io\/api/],
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
-  enableLogs: true
-});
+// Keep error reporting, tracing and replay on the public web only.
+if (shouldStartSentry({
+  productionBuild: import.meta.env.PROD,
+  deploymentEnv: import.meta.env.VITE_VERCEL_ENV,
+  location: window.location,
+})) {
+  Sentry.init({
+    environment: "production",
+    dsn: "https://c4511de854ac9238e7c5aa5b8336b7b1@o4511678809047040.ingest.de.sentry.io/4511678820778064",
+    dataCollection: {},
+    integrations: [
+      Sentry.browserTracingIntegration(),
+      Sentry.replayIntegration()
+    ],
+    tracesSampleRate: 1.0,
+    tracePropagationTargets: ["localhost", /^https:\/\/yourserver\.io\/api/],
+    replaysSessionSampleRate: 0.1,
+    replaysOnErrorSampleRate: 1.0,
+    enableLogs: true
+  });
+}
 
 // COMPONENTE WRAPPER PARA RECIBIR EL ID DE LA PELÍCULA DESDE LA URL (Ruta Legacy)
 function MovieDetailsWrapper({ isAdmin, onBack, newReviews, markReviewAsSeen }) {

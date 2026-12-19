@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: node --test tests/sentry-environment.test.mjs
       - run: npm run build
       - run: npm install --prefix .test-runner --no-save --package-lock=false @playwright/test@1.58.2
       - run: cp -r tests/browser .test-runner/browser
