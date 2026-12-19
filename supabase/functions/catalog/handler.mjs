@@ -14,7 +14,7 @@ export async function handleCatalog(request, env, send = fetch) {
   const base = env.get('SUPABASE_URL')
   const service = env.get('SUPABASE_SERVICE_ROLE_KEY')
   const key = env.get('TMDB_API_KEY')
-  if (!base || !key || !service || !env.get('SUPABASE_ANON_KEY')) return reply(503)
+  if (!base || !service || !env.get('SUPABASE_ANON_KEY')) return reply(503)
   const call = (url,options={})=>send(url,{...options,signal:AbortSignal.timeout(8000),redirect:'error'})
   try {
     const {id,type} = await request.json().catch(()=>null) || {}
@@ -31,7 +31,9 @@ export async function handleCatalog(request, env, send = fetch) {
     }
     const existing = await lookup()
     if (existing) return existing
-    const response = await call('https://api.themoviedb.org/3/'+type+'/'+id+'?language=es-ES&api_key='+encodeURIComponent(key))
+    const response = await call(key
+      ? 'https://api.themoviedb.org/3/'+type+'/'+id+'?language=es-ES&api_key='+encodeURIComponent(key)
+      : 'https://hal9000movies.vercel.app/api/tmdb?language=es-ES&path='+type+'/'+id)
     if (!response.ok) return reply(response.status===404 ? 404 : 502)
     const row = await response.json()
     const title = type==='movie' ? row.title : row.name

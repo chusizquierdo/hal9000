@@ -65,7 +65,7 @@ test('migration protects profile activity, catalog and avatar ownership',async t
 })
 
 test('verified catalog uses TMDB fields only, never forwards user token to TMDB',async()=>{
-  const env={get:name=>name==='SUPABASE_URL'?'https://db.invalid':'server'}
+  const env={get:name=>name==='SUPABASE_URL'?'https://db.invalid':name==='TMDB_API_KEY'?undefined:'server'}
   const body={id:'42',type:'movie',title:'ignored'}
   const request=(token,params=body)=>new Request('https://local.invalid',{method:'POST',headers:{authorization:token},body:JSON.stringify(params)})
   assert.equal((await handleCatalog(request(''),env)).status,401)
@@ -76,6 +76,7 @@ test('verified catalog uses TMDB fields only, never forwards user token to TMDB'
     return Response.json([{id:'user'},[],{id:42,title:'Verified'},[{id:1}]][calls.length-1])
   })
   assert.equal(result.status,201)
+  assert.equal(calls[2].url,'https://hal9000movies.vercel.app/api/tmdb?language=es-ES&path=movie/42')
   assert.equal(calls[2].options.headers,undefined)
   assert.equal(JSON.parse(calls[3].options.body).title,'Verified')
   assert.deepEqual(await result.json(),{id:1})
