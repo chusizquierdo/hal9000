@@ -1,17 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      // Apply the stored theme before React paints the first screen.
-      try {
-        if (localStorage.getItem('hal9000.theme') === 'dark') {
-          document.documentElement.dataset.theme = 'dark'
-        }
-      } catch { /* Storage is optional. */ }
-    </script>
+    <script src="/theme-init.js"></script>
     <title>hal9000</title>
   </head>
   <body>

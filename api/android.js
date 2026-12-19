@@ -1,3 +1,4 @@
+import { limited } from '../server/limit.js'
 import { readFileSync } from 'node:fs'
 import { createDecipheriv } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
@@ -31,7 +32,10 @@ export function androidHandler(env, authorize = checkAdmin) {
       if (!/^[0-9]{1,3}$/.test(part)) return stop(400)
       const bytes = readFileSync('packages/android.bin')
       const iv = bytes.subarray(0, 12)
+      // Previously the deployment key name was derived from the first package IV.
+      // Subsequent builds use a fresh IV with the existing production key.
       const key = env['ANDROID_APK_KEY_' + iv.toString('hex').toUpperCase()]
+        || env.ANDROID_APK_KEY_841FA23803C7BDBC520290F1
       if (!key) return stop(503)
       const decipher = createDecipheriv('aes-256-gcm', Buffer.from(key,'base64'), iv)
       decipher.setAuthTag(bytes.subarray(-16))
@@ -49,4 +53,4 @@ export function androidHandler(env, authorize = checkAdmin) {
   }
 }
 
-export default androidHandler(process.env)
+export default limited(androidHandler(process.env), 60, process.env.VERCEL === '1')

@@ -20,7 +20,6 @@ export default function ContactAdminPage({ session, onBack }) {
           Anomalía de Autenticación
         </h2>
         
-        // Cambia la línea 21 por esta versión ultraliteral:
         <p className="text-red-400 text-xs sm:text-sm mt-4 font-mono leading-relaxed max-w-md mx-auto">
           "Lo siento, Dave. Me temo que no puedo hacer eso. Esta misión es demasiado importante como para permitir que un agente no autenticado altere los registros del administrador."
         </p>
@@ -45,33 +44,7 @@ export default function ContactAdminPage({ session, onBack }) {
 
     setSending(true);
     try {
-      // 1. BÚSQUEDA INTELIGENTE DEL ID REAL EN LA TABLA PROFILES
-      let finalUserId = session.user.id;
-
-      const { data: profileById } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('id', session.user.id)
-        .maybeSingle();
-
-      // Si no se encuentra por ID debido a desincronizaciones de testeo
-      if (!profileById) {
-        const currentUsername = session.user.user_metadata?.username || session.user.email?.split('@')[0];
-        
-        const { data: profileByUsername } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('username', currentUsername)
-          .maybeSingle();
-
-        if (profileByUsername) {
-          finalUserId = profileByUsername.id;
-        } else {
-          throw new Error('No se ha podido vincular tu perfil de usuario.');
-        }
-      }
-
-      // 2. INSERCIÓN SEGURA CON EL ID LOCALIZADO
+      const finalUserId = session.user.id;
       const { error } = await supabase
         .from('admin_suggestions')
         .insert([

@@ -1,3 +1,4 @@
+import { ensureCatalogItem } from '../services/catalogMediaFields.js'
 import { useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -16,11 +17,7 @@ export default function ReviewForm({ media, onReviewCreated }) {
       if (userError || !user) throw userError || new Error("No se pudo obtener la sesión del usuario actual.");
 
       // 1. Guardar o obtener el media_id
-      const { data: mediaItem, error: mediaError } = await supabase
-        .from('media_items')
-        .upsert({ api_id: media.id.toString(), title: media.title, category: 'pelicula' })
-        .select('id')
-        .single();
+      const { data: mediaItem, error: mediaError } = await ensureCatalogItem(supabase, {api_id:String(media.id),title:media.title || media.name,media_type:media.media_type || 'movie'});
 
       if (mediaError) throw mediaError;
 

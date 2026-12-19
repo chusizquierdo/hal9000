@@ -1,3 +1,4 @@
+import { purgeDrafts } from './services/privacy.js';
 import { scheduleLoad } from './services/scheduleLoad.js';
 import { lazy, Suspense, useCallback, useState, useEffect } from 'react';
 import { supabase } from "./services/supabaseClient.js";
@@ -39,16 +40,15 @@ function LoadingSection() {
 // INICIALIZACIÓN DE SENTRY EN EL ÁMBITO GLOBAL
 Sentry.init({
   dsn: "https://c4511de854ac9238e7c5aa5b8336b7b1@o4511678809047040.ingest.de.sentry.io/4511678820778064",
-  dataCollection: {},
-  integrations: [
-    Sentry.browserTracingIntegration(),
-    Sentry.replayIntegration()
-  ],
-  tracesSampleRate: 1.0,
-  tracePropagationTargets: ["localhost", /^https:\/\/yourserver\.io\/api/],
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
-  enableLogs: true
+  sendDefaultPii: false,
+  enableLogs: false,
+  beforeSend(event) {
+    delete event.user;
+    delete event.request;
+    delete event.breadcrumbs;
+    delete event.extra;
+    return event;
+  }
 });
 
 // COMPONENTE WRAPPER PARA RECIBIR EL ID DE LA PELÍCULA DESDE LA URL (Ruta Legacy)
@@ -212,6 +212,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    try { purgeDrafts(localStorage); } catch { /* Almacenamiento deshabilitado. */ }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session) {
         setSession(session);
@@ -386,6 +387,9 @@ export default function App() {
     if (session?.isGuest) {
       setSession(null);
     } else {
+      if (session?.user?.id) {
+        try { purgeDrafts(localStorage, session.user.id); } catch { /* Almacenamiento deshabilitado. */ }
+      }
       await supabase.auth.signOut();
       setSession(null);
     }
@@ -557,7 +561,7 @@ export default function App() {
           <Route path="/upcoming" element={<Dashboard key="upcoming" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
           <Route path="/trailers" element={<Dashboard key="trailers" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
           <Route path="/suggestions" element={<Dashboard key="suggestions" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
-          <Route path="/news" element={<Dashboard key="news" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/news" element={<Dashboard key={session?.user?.id || 'news'} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
 
           {/* Rutas para Usuarios Logueados */}
           <Route element={

@@ -1,4 +1,5 @@
-import { saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
+import { directory } from '../services/directory.js'
+import { ensureCatalogItem, saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
 import ShareMedia from '../components/ShareMedia.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
@@ -160,6 +161,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
           .from('media_items')
           .select('id')
           .eq('api_id', String(tmdbId))
+          .eq('media_type', type)
           .maybeSingle();
         return data || null;
       } catch {
@@ -198,6 +200,15 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
             .from('reviews')
             .select('*, profiles(username), review_likes(user_id)')
             .eq('media_id', dbItemId);
+          const missing = [...new Set(data?.filter(r => !r.profiles && r.user_id).map(r => r.user_id))];
+          if (missing.length) {
+            const names = new Map();
+            for (let i=0; i<missing.length; i+=80) {
+              const result = await directory(supabase,'id,username',q=>q.in('id',missing.slice(i,i+80)));
+              for (const profile of result.data || []) names.set(profile.id,profile);
+            }
+            return data.map(r=>({...r, profiles:r.profiles || names.get(r.user_id)}));
+          }
           return data || [];
         } catch {
           return [];
@@ -454,7 +465,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
     const poster_url = movieData.poster_path ? `https://image.tmdb.org/t/p/w500${movieData.poster_path}` : '';
 
     const { data, error } = await saveWithCatalogMetadata(
-      payload => supabase.from('media_items').insert(payload).select('id').single(),
+      payload => ensureCatalogItem(supabase, payload),
       { title, media_type: currentMediaType, api_id: String(currentTmdbId), poster_url }, movieData
     );
 

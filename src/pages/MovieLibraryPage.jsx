@@ -1,3 +1,4 @@
+import { directory } from '../services/directory.js'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
@@ -100,10 +101,7 @@ export default function MovieLibraryPage() {
 
   const fetchProfiles = useCallback(async () => {
     setLoadingProfiles(true);
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, username, avatar_url')
-      .order('username', { ascending: true });
+    const { data, error } = await directory(supabase, 'id, username, avatar_url', q => q.order('username'));
 
     if (error) {
       notify('error', 'Error al cargar los usuarios.');

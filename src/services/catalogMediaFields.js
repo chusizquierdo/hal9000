@@ -25,3 +25,19 @@ export async function saveWithCatalogMetadata(save, payload, ...sources) {
   }
   return result;
 }
+
+export async function ensureCatalogItem(client, payload) {
+  const find = async () => {
+    const result = await client.from('media_items').select('id,media_type').eq('api_id',payload.api_id).maybeSingle()
+    if (result.data && result.data.media_type !== payload.media_type)
+      return {error:new Error('El identificador ya corresponde a otro tipo de título.')}
+    return result
+  }
+  const existing = await find()
+  if (existing.data || existing.error) return existing
+  // Older databases still support direct inserts. Migrated databases require TMDB verification.
+  const result = await client.from('media_items').insert(payload).select('id').single()
+  if (result.error?.code === '23505') return find()
+  if (result.error?.code !== '42501') return result
+  return client.functions.invoke('catalog', {body:{id:payload.api_id,type:payload.media_type}})
+}

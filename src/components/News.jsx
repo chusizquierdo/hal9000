@@ -1,117 +1,123 @@
-import { useEffect, useState } from 'react';
-import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
+import { lazy, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { fetchArticles, fold } from '../services/news.js'
+import { scheduleLoad } from '../services/scheduleLoad.js'
+import { fetchCatalog, tmdbUrl } from '../services/tmdb.js'
+import { supabase } from '../services/supabaseClient.js'
 
-// Fuentes añadidas y rutas de RSS corregidas
-const RSS_FEEDS = [
-  { url: 'https://www.espinof.com/rss2.xml', sourceName: 'Espinof' },
-  { url: 'https://www.ecartelera.com/rss/noticias/', sourceName: 'eCartelera' },
-  { url: 'https://www.fotogramas.es/rss/all.xml/', sourceName: 'Fotogramas' },
-  { url: 'https://www.sensacine.com/rss/noticias.xml', sourceName: 'Sensacine' },
-  { url: 'https://www.cinemania.es/feed/', sourceName: 'Cinemanía' }
-];
+const Trailers = lazy(() => import('./Trailers'))
+const channels = {
+  Actualidad: '', Tendencias: 'trending/all/week', Estrenos: 'movie/upcoming',
+  Series: 'tv/on_the_air', Tráileres: '', 'Mis intereses': '',
+}
+const button = 'rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold bg-white text-gray-800'
+const date = value => value ? new Date(value).toLocaleDateString('es-ES') : ''
+const fallback = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800'
+function Cover({src}) {
+  return <img alt="" loading="lazy" referrerPolicy="no-referrer" src={src || fallback}
+    className="w-full aspect-video object-cover bg-gray-100"
+    onError={e => { if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback }} />
+}
+
+function Titles({path, channel}) {
+  const [results,setResults] = useState(null)
+  const [attempt,retry] = useState(0)
+  useEffect(() => scheduleLoad(async signal => {
+    try {
+      const response = await fetchCatalog(tmdbUrl(path+(path.includes('?')?'&':'?')+'language=es-ES&region=ES&timezone=Atlantic%2FCanary'),{signal})
+      if (!response.ok) throw new Error()
+      const {results} = await response.json()
+      const titles = results.map(row => ({...row, type: row.media_type || (path.startsWith('tv/') ? 'tv' : 'movie')}))
+        .filter(row => ['movie','tv'].includes(row.type) && Number.isInteger(row.id))
+      if (!signal.aborted) setResults(titles)
+    } catch { if (!signal.aborted) setResults([]) }
+  }),[path,attempt])
+  if (!results) return <p role="status">Consultando TMDB…</p>
+  if (!results.length) return <button className={button} onClick={()=>{setResults(null);retry(n=>n+1)}}>Sin títulos disponibles · Reintentar</button>
+  return <>
+    <p className="text-sm text-gray-600">{channel==='Series' ? 'Series con episodios esta semana' : channel==='Estrenos' ? 'Próximos estrenos en España' : channel==='Tendencias' ? 'Tendencias de la semana' : 'Posibles coincidencias'} · TMDB</p>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {results.map(row => <Link key={row.type+row.id} to={`/media/${row.type}/${row.id}`} className="rounded-2xl overflow-hidden bg-white border border-gray-200">
+        <Cover src={row.backdrop_path && 'https://image.tmdb.org/t/p/w780'+row.backdrop_path}/>
+        <div className="p-4"><span className="text-xs text-blue-700 font-bold">{row.type==='tv'?'Serie':'Película'} · {(row.release_date || row.first_air_date || '').slice(0,4)}</span>
+          <h3 className="text-gray-900 font-bold">{row.title || row.name}</h3>
+          <p className="line-clamp-3 text-sm text-gray-600">{row.overview}</p></div>
+      </Link>)}
+    </div>
+  </>
+}
+
+function Article({item,back}) {
+  const [query,setQuery] = useState(item.title.match(/[“«‘"']([^”»’"']{2,90})[”»’"']/)?.[1] || '')
+  const [search,setSearch] = useState('')
+  return <article className="max-w-3xl mx-auto space-y-5 bg-white text-gray-900 p-5 rounded-2xl">
+    <button className={button} onClick={back}>← Volver al listado</button>
+    <h2 className="text-2xl font-black">{item.title}</h2>
+    <p className="text-sm text-blue-700">{item.source} · {date(item.date)}</p>
+    <Cover src={item.image}/><p>{item.content}</p>
+    <a className="block font-bold text-blue-700 underline" href={item.url} target="_blank" rel="noopener noreferrer">Leer en la web original ↗</a>
+    <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setSearch(query.trim())}}>
+      <input className={button+' min-w-0 flex-1'} placeholder="Película o serie de la noticia" aria-label="Título relacionado" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/>
+      <button disabled={!query.trim()} className={button}>Buscar ficha</button>
+    </form>
+    {search && <Titles key={search} path={'search/multi?query='+encodeURIComponent(search)}/>}
+  </article>
+}
+
+function Interests({articles}) {
+  const [terms,setTerms] = useState(null)
+  useEffect(()=>scheduleLoad(async signal=>{
+    const {data:{session}} = await supabase.auth.getSession()
+    if (!session) return setTerms([])
+    const {data,error} = await supabase.from('watchlist').select('media_items(title)').eq('user_id',session.user.id).abortSignal(signal)
+    if (!signal.aborted) setTerms(error ? false : (data || []).map(x=>x.media_items?.title).filter(Boolean))
+  }),[])
+  if (terms===null) return <p>Consultando tus pendientes…</p>
+  if (!terms) return <p>No se pudo cargar tu lista.</p>
+  if (!terms.length) return <p>Inicia sesión y añade títulos a Pendientes para ver noticias relacionadas.</p>
+  const matches = articles.filter(a=>terms.some(t=>fold(a.title+' '+a.summary).includes(fold(t))))
+  return <><p className="text-sm">Noticias sobre tus títulos pendientes</p>
+    {matches.length ? matches.map(a=><a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className={button+' block'}>{a.title} ↗</a>) : <p>No hay coincidencias entre las noticias recientes.</p>}</>
+}
 
 export default function News() {
-  const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedArticle, setSelectedArticle] = useState(null);
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 10;
-
-  const fallbackImage = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=1000&auto=format&fit=crop';
-
-  useEffect(() => {
-    const fetchAllNews = async () => {
-      setLoading(true);
-      try {
-        const feedPromises = RSS_FEEDS.map(async (feed) => {
-          const API_URL = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
-          try {
-            const res = await fetch(API_URL);
-            const data = await res.json();
-            
-            if (data.status === 'ok' && data.items) {
-              return data.items.map(item => {
-                // EXTRACCIÓN DE IMAGEN MEJORADA
-                const imageUrl = item.enclosure?.link || 
-                                 item.media?.content?.url || 
-                                 item.thumbnail || 
-                                 (item.content?.match(/src=["'](https?:\/\/[^"'\s]+\.(jpg|jpeg|png|webp))["']/i) || [])[1];
-
-                return {
-                  title: item.title,
-                  description: item.description?.replace(/<[^>]+>/g, '').substring(0, 150) + '...',
-                  content: item.content?.replace(/<[^>]+>/g, '') || item.description?.replace(/<[^>]+>/g, ''),
-                  url: item.link,
-                  image: imageUrl || fallbackImage,
-                  publishedAt: item.pubDate,
-                  author: item.author || 'Redacción',
-                  source: { name: feed.sourceName }
-                };
-              });
-            }
-          } catch (err) { 
-            console.error(`Error en ${feed.sourceName}:`, err); 
-            Sentry.captureException(err); // Captura si un RSS específico da error o cambia de estructura
-          }
-          return [];
-        });
-
-        const results = await Promise.all(feedPromises);
-        const allArticles = results.flat().sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-        setArticles(allArticles);
-      } catch (e) { 
-        console.error("Error global:", e); 
-        Sentry.captureException(e); // Captura si falla el Promise.all o el ordenamiento de artículos
-      } finally { 
-        setLoading(false); 
-      }
-    };
-
-    if (!selectedArticle) fetchAllNews();
-  }, [selectedArticle]);
-
-  const totalPages = Math.ceil(articles.length / PAGE_SIZE) || 1;
-  const displayedArticles = articles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  if (selectedArticle) {
-    return (
-      <div className="max-w-4xl mx-auto p-6 md:p-10 bg-white rounded-3xl shadow-sm border border-gray-100">
-        <button onClick={() => setSelectedArticle(null)} className="mb-6 px-4 py-2 bg-gray-100 rounded-xl font-bold text-xs hover:bg-gray-200">← Volver al listado</button>
-        <h1 className="text-3xl md:text-4xl font-black mb-4 leading-tight">{selectedArticle.title}</h1>
-        <div className="text-xs font-bold text-blue-600 mb-6">{selectedArticle.source.name} • {new Date(selectedArticle.publishedAt).toLocaleDateString()}</div>
-        <img src={selectedArticle.image} alt={selectedArticle.title} className="w-full h-96 object-cover rounded-2xl mb-6 shadow-md" onError={(e) => e.target.src = fallbackImage} />
-        <p className="text-lg text-gray-700 leading-relaxed">{selectedArticle.content}</p>
-        <a href={selectedArticle.url} target="_blank" rel="noopener noreferrer" className="block mt-8 bg-blue-600 text-white text-center py-3 rounded-xl font-bold hover:bg-blue-700">Leer en la web original →</a>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-8">
-      {loading ? <div className="text-center py-20 animate-pulse font-bold text-gray-500">Recopilando noticias de cine...</div> : (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {displayedArticles.map((art, i) => (
-              <div key={i} onClick={() => setSelectedArticle(art)} className="group bg-white border border-gray-100 rounded-2xl overflow-hidden cursor-pointer hover:shadow-lg transition-all">
-                <div className="h-48 overflow-hidden">
-                  <img src={art.image} alt={art.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" onError={(e) => e.target.src = fallbackImage} />
-                </div>
-                <div className="p-5">
-                  <div className="text-[10px] font-bold text-blue-600 uppercase mb-2">{art.source.name}</div>
-                  <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">{art.title}</h3>
-                  <p className="text-sm text-gray-500 line-clamp-3">{art.description}</p>
-                </div>
-              </div>
-            ))}
+  const [channel,select] = useState('Actualidad')
+  const [feed,setFeed] = useState(null)
+  const [attempt,retry] = useState(0)
+  const [item,open] = useState(null)
+  const [filter,setFilter] = useState('')
+  const [page,setPage] = useState(1)
+  useEffect(()=>scheduleLoad(async signal=>{
+    const result = await fetchArticles(signal)
+    if (!signal.aborted) setFeed(result)
+  }),[attempt])
+  const articles = (feed?.articles || []).filter(a=>fold(a.title+' '+a.source+' '+a.summary).includes(fold(filter.trim())))
+  const pages = Math.ceil(articles.length/10)
+  const refresh = () => {setFeed(null);setPage(1);retry(n=>n+1)}
+  const go = n => {setPage(n);window.scrollTo(0,0)}
+  if (item) return <Article item={item} back={()=>open(null)}/>
+  return <div className="space-y-5 text-gray-900">
+    <div className="flex flex-wrap gap-2">{Object.keys(channels).map(name=>
+      <button key={name} aria-pressed={name===channel} className={name===channel?'px-4 py-3 rounded-xl text-sm font-bold bg-blue-700 text-white':button}
+        onClick={()=>select(name)}>{name}</button>)}</div>
+    {channel==='Tráileres' ? <Trailers/> : channels[channel] ? <Titles key={channel} channel={channel} path={channels[channel]}/> :
+      !feed ? <p role="status">Recopilando noticias de cine…</p> : <>
+        {!!feed.unavailable.length && <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+          Fuentes no disponibles · {feed.unavailable.join(', ')}
+          <button className="underline font-bold" onClick={refresh}>Reintentar</button></div>}
+        {channel==='Mis intereses' ? <Interests articles={feed.articles}/> : <>
+          <input type="search" className={button+' w-full'} aria-label="Buscar noticias" placeholder="Buscar por tema o medio" value={filter} onChange={e=>{setFilter(e.target.value);setPage(1)}}/>
+          {!articles.length && <p>{filter?'No hay coincidencias.':'No se han recibido noticias.'}</p>}
+          <div className="grid sm:grid-cols-2 gap-5">
+            {articles.slice((page-1)*10,page*10).map(a=><button key={a.url} className="rounded-2xl bg-white overflow-hidden shadow-sm text-left border border-gray-200" onClick={()=>{open(a);window.scrollTo(0,0)}}>
+              <Cover src={a.image}/><div className="p-5">
+              <span className="font-bold text-xs text-blue-700">{a.source} · {date(a.date)}</span>
+              <h3 className="font-bold mt-2">{a.title}</h3><p className="line-clamp-3 text-sm text-gray-600 mt-2">{a.summary}</p></div>
+            </button>)}
           </div>
-
-          <div className="flex justify-between items-center pt-6 border-t border-gray-100">
-            <button disabled={page === 1} onClick={() => { setPage(p => p - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="px-6 py-2 bg-gray-100 rounded-xl font-bold disabled:opacity-30">Anterior</button>
-            <span className="font-bold text-sm text-gray-500">Página {page} de {totalPages}</span>
-            <button disabled={page === totalPages} onClick={() => { setPage(p => p + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="px-6 py-2 bg-blue-600 text-white rounded-xl font-bold disabled:opacity-30">Siguiente</button>
-          </div>
-        </>
-      )}
-    </div>
-  );
+          {pages>1 && <div className="flex items-center justify-between"><button className={button} disabled={page===1} onClick={()=>go(page-1)}>Anterior</button>
+            <span>{page} / {pages}</span><button className={button} disabled={page===pages} onClick={()=>go(page+1)}>Siguiente</button></div>}
+        </>}
+      </>}
+  </div>
 }

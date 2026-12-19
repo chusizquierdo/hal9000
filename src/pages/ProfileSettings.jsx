@@ -1,3 +1,4 @@
+import { avatarExtension } from '../services/privacy.js';
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { useCallback, useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient.js';
@@ -75,10 +76,8 @@ export default function ProfileSettings({ session, onBack, onProfileUpdated }) {
       }
 
       const file = e.target.files[0];
-      const fileExt = file.name.split('.').pop();
-      // Creamos un nombre único basado en la ID del usuario para no llenar el almacenamiento de basura
-      const fileName = `${session.user.id}-${Math.random()}.${fileExt}`;
-      const filePath = `${fileName}`;
+      const ext = await avatarExtension(file);
+      const filePath = `${session.user.id}/avatar.${ext}`;
 
       // 1. Subir la imagen al bucket 'avatars' de Supabase Storage
       const { error: uploadError } = await supabase.storage
@@ -92,7 +91,7 @@ export default function ProfileSettings({ session, onBack, onProfileUpdated }) {
         .from('avatars')
         .getPublicUrl(filePath);
 
-      setAvatarUrl(publicUrl);
+      setAvatarUrl(publicUrl + '?v=' + Date.now());
     } catch (error) {
       console.error('Error subiendo la imagen:', error);
       Sentry.captureException(error); // Capturamos fallos críticos de almacenamiento, cuotas expiradas o pérdidas de red
@@ -131,10 +130,10 @@ export default function ProfileSettings({ session, onBack, onProfileUpdated }) {
             <label className={`cursor-pointer px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
               uploading ? 'bg-gray-100 text-gray-400 border-gray-200' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
             }`}>
-              {uploading ? 'Subiendo...' : '📸 Cambiar foto de perfil'}
+              {uploading ? 'Subiendo...' : '📸 Cambiar foto de perfil (JPG, PNG o WebP, 2 MB)'}
               <input 
                 type="file" 
-                accept="image/*" 
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleUploadAvatar} 
                 disabled={uploading} 
                 className="hidden" 

@@ -170,6 +170,7 @@ export default function Auth({ onClose }) {
           </div>
         ) : (
           <form onSubmit={handleAuth} className="flex flex-col gap-4 md:gap-4">
+            {view === 'signup' && <p className="text-sm text-gray-300">Usa al menos 12 caracteres en tu contraseña.</p>}
             {view === 'signup' && (
               <input type="text" placeholder="Usuario" className="w-full p-3 md:p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" value={username} onChange={(e) => setUsername(e.target.value)} required />
             )}
@@ -179,7 +180,7 @@ export default function Auth({ onClose }) {
             )}
             
             {(view === 'login' || view === 'signup') && (
-              <input type="password" placeholder="Contraseña" className="w-full p-3 md:p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <input type="password" minLength={view === 'signup' ? 12 : undefined} autoComplete={view === 'signup' ? 'new-password' : 'current-password'} placeholder="Contraseña" className="w-full p-3 md:p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" value={password} onChange={(e) => setPassword(e.target.value)} required />
             )}
             
             <button disabled={loading} className="w-full bg-red-900 text-red-100 p-3 md:p-4 rounded-lg font-bold hover:bg-red-800 transition-all uppercase tracking-widest">

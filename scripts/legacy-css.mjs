@@ -42,7 +42,7 @@ export function legacyCss() {
         const tag = html.source.match(/<link[^>]*rel="stylesheet"[^>]*>/)?.[0]
         if (!tag?.includes(entry.fileName)) this.error('No se encontró el enlace del CSS principal')
         html.source = html.source.replace(tag, tag +
-          `<script>if(!('CSSLayerBlockRule' in window)||!CSS.supports('color','oklch(50% 0 0)'))document.currentScript.previousElementSibling.href='/${fileName}'</script>`)
+          `<script src="/select-css.js" data-compatible="/${fileName}"></script>`)
       },
     },
   }

@@ -13,6 +13,7 @@ export async function simulateDatabase(route,url,db){
   }
   const single=request.headers().accept?.includes('vnd.pgrst.object')
   if(method==='GET'||method==='HEAD'){
+    if(table==='hal_public_profiles') return send([{...db.profile,review_count:db.profile.reviews?.[0]?.count}])
     if(table==='profiles') return send(params.has('id')||single ? db.profile : [db.profile])
     if (table === 'hal_review_feed' || table === 'hal_review_feed_indexed') {
       const offset = Number(params.get('offset') || 0)

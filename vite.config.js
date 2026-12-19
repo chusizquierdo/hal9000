@@ -1,3 +1,4 @@
+import deployment from './vercel.json' with {type:'json'}
 import { legacyCss } from './scripts/legacy-css.mjs'
 import { statSync } from 'node:fs'
 import { androidHandler, partSize } from './api/android.js'
@@ -25,7 +26,18 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       legacyCss(),
-      { name: 'local-tmdb-api', configureServer: middleware, configurePreviewServer: middleware },
+      { name: 'local-tmdb-api', configureServer: middleware, configurePreviewServer(server) {
+        server.middlewares.use((req,res,next) => {
+          for (const {key,value} of deployment.headers[0].headers) {
+            // Local preview uses HTTP. WebKit otherwise upgrades even loopback assets.
+            const local = value.replace('; upgrade-insecure-requests','')
+            res.setHeader(key, env.VITE_SUPABASE_URL === 'https://test.invalid'
+              ? local.replace('https://*.supabase.co','https://test.invalid') : local)
+          }
+          next()
+        })
+        middleware(server)
+      } },
     ],
   }
 })
