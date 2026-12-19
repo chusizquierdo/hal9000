@@ -1,3 +1,4 @@
+import { limited } from '../server/limit.js'
 import { readFileSync } from 'node:fs'
 import { createDecipheriv } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
@@ -49,4 +50,4 @@ export function androidHandler(env, authorize = checkAdmin) {
   }
 }
 
-export default androidHandler(process.env)
+export default limited(androidHandler(process.env), 60, process.env.VERCEL === '1')

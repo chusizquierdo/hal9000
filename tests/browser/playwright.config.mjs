@@ -25,7 +25,7 @@ export default defineConfig({
   ],
   webServer: {
     cwd: fileURLToPath(new URL('../..', import.meta.url)),
-    command: 'VITE_SUPABASE_URL=https://test.invalid VITE_SUPABASE_ANON_KEY=fake npm run build -- --outDir dist-e2e && TMDB_API_KEY=fake npm run preview -- --outDir dist-e2e --host 127.0.0.1 --port 4173 --strictPort',
+    command: 'VITE_SUPABASE_URL=https://test.invalid VITE_SUPABASE_ANON_KEY=fake npm run build -- --outDir dist-e2e && VITE_SUPABASE_URL=https://test.invalid TMDB_API_KEY=fake npm run preview -- --outDir dist-e2e --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,
     reuseExistingServer: false
   }

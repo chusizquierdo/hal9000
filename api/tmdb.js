@@ -1,5 +1,6 @@
-const allowedPath = /^(?:search\/(?:movie|tv|multi|person)|discover\/(?:movie|tv)|genre\/(?:movie|tv)\/list|(?:movie|tv)\/(?:top_rated|upcoming)|(?:movie|tv)\/\d+(?:\/(?:credits|videos|recommendations|images|watch\/providers))?|person\/\d+(?:\/(?:combined_credits|movie_credits))?|watch\/providers\/regions)$/;
-const allowedParams = new Set(['language','query','page','region','sort_by','vote_count.gte','with_genres','primary_release_date.lte','primary_release_date.gte','watch_region','with_watch_monetization_types','release_date.gte','release_date.lte','with_release_type','append_to_response','with_watch_providers','with_cast','with_crew','with_people','vote_average.gte','vote_average.lte','primary_release_year','year','with_original_language','first_air_date_year','include_adult','with_runtime.gte','with_runtime.lte','with_companies','with_keywords','without_genres','with_origin_country']);
+import { limited } from '../server/limit.js'
+const allowedPath = /^(?:trending\/all\/week|tv\/on_the_air|search\/(?:movie|tv|multi|person)|discover\/(?:movie|tv)|genre\/(?:movie|tv)\/list|(?:movie|tv)\/(?:top_rated|upcoming)|(?:movie|tv)\/\d+(?:\/(?:credits|videos|recommendations|images|watch\/providers))?|person\/\d+(?:\/(?:combined_credits|movie_credits))?|watch\/providers\/regions)$/;
+const allowedParams = new Set(['language','timezone','query','page','region','sort_by','vote_count.gte','with_genres','primary_release_date.lte','primary_release_date.gte','watch_region','with_watch_monetization_types','release_date.gte','release_date.lte','with_release_type','append_to_response','with_watch_providers','with_cast','with_crew','with_people','vote_average.gte','vote_average.lte','primary_release_year','year','with_original_language','first_air_date_year','include_adult','with_runtime.gte','with_runtime.lte','with_companies','with_keywords','without_genres','with_origin_country']);
 function json(res, status, body) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -48,4 +49,4 @@ export function createTmdbHandler(getKey, isPreview = () => false) {
     }
   };
 }
-export default createTmdbHandler(() => process.env.TMDB_API_KEY, () => process.env.VERCEL_ENV === 'preview');
+export default limited(createTmdbHandler(() => process.env.TMDB_API_KEY, () => process.env.VERCEL_ENV === 'preview'), 900, process.env.VERCEL === '1')

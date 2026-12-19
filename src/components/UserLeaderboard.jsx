@@ -1,3 +1,4 @@
+import { directory } from '../services/directory.js'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient";
@@ -50,9 +51,7 @@ export default function UserLeaderboard({ onViewMovie }) {
       setLoading(true);
       setError(null);
       
-      const { data, error: dbError } = await supabase
-        .from('profiles')
-        .select(`
+      const { data, error: dbError } = await directory(supabase, `
           id,
           username,
           quiz_score,
@@ -65,7 +64,7 @@ export default function UserLeaderboard({ onViewMovie }) {
           match_easy_score,
           match_normal_score,
           match_hard_score,
-          reviews (count)
+          review_count
         `);
 
       if (dbError) throw dbError;
@@ -73,7 +72,7 @@ export default function UserLeaderboard({ onViewMovie }) {
       const formattedUsers = data.map(user => ({
         id: user.id,
         name: user.username || 'Usuario Anónimo',
-        reviewsCount: user.reviews?.[0]?.count || 0,
+        reviewsCount: user.review_count || user.reviews?.[0]?.count || 0,
         quizScore: user.quiz_score || 0, 
         pixelScore: user.pixel_score || 0,
         timelineScore: user.timeline_score || 0,

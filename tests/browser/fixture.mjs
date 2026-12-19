@@ -37,6 +37,8 @@ function tmdb(params, actors) {
   if (path==='movie/550') return movie
   if (path==='tv/top_rated') return list(series)
   if (path==='movie/top_rated') return list(movie)
+  if (path==='trending/all/week') return list(movie,series)
+  if (path==='tv/on_the_air') return list(series)
   if (path==='movie/upcoming') return list({...movie,id:777,title:'Estreno local',release_date:'2099-12-01'})
   if (path==='discover/movie' && params.has('with_watch_providers')) return list(movie)
   if (path.startsWith('search/')) return query==='Sin coincidencias' ? list() : list(query==='Test Series'?series:movie)
@@ -94,7 +96,7 @@ export const test = base.extend({
       }
       if(u.hostname==='api.rss2json.com'){
         const items=u.searchParams.get('rss_url').includes('espinof') ?
-          [{title:'Rodaje local',description:'Estreno',content:'Crónica completa',pubDate:'2026-01-01',link:'https://example.invalid/article'}] : []
+          [{title:'Rodaje local',description:'Estreno',content:'Crónica completa',pubDate:'2026-01-01',link:'https://www.espinof.com/article'}] : []
         return route.fulfill({json:{status:'ok',items}})
       }
       if(request.resourceType()==='image'){

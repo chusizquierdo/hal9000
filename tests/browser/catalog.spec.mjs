@@ -90,3 +90,18 @@ test('ficha de streaming recupera una respuesta ilegible',async ({page})=>{
   await page.getByRole('button',{name:'Reintentar'}).click()
   await expect(page.getByRole('heading',{name:'Fight Club'})).toBeVisible()
 })
+
+test('noticias, filtros y secciones de TMDB',async ({page})=>{
+  await page.goto('/news')
+  const search = page.getByRole('searchbox',{name:'Buscar noticias'})
+  await search.fill('inexistente')
+  await expect(page.getByText('No hay coincidencias.')).toBeVisible()
+  await search.fill('espinof')
+  await expect(page.getByText('Rodaje local')).toBeVisible()
+  for (const [name,title] of [['Tendencias','Fight Club'],['Series','Test Series'],['Estrenos','Estreno local']]) {
+    await page.getByRole('button',{name,exact:true}).click()
+    await expect(page.getByRole('link',{name:new RegExp(title)})).toBeVisible()
+  }
+  await page.getByRole('button',{name:'Mis intereses',exact:true}).click()
+  await expect(page.getByText(/Inicia sesión y añade títulos/)).toBeVisible()
+})

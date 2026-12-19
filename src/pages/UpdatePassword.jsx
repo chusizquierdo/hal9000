@@ -68,7 +68,7 @@ export default function UpdatePassword() {
         ) : (
           <form onSubmit={handleUpdate} className="flex flex-col gap-4">
             <input 
-              type="password" 
+              type="password" minLength={12} autoComplete="new-password" title="Mínimo 12 caracteres"
               placeholder="Nueva contraseña" 
               className="w-full p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" 
               value={password} 

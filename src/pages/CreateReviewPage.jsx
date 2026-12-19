@@ -1,4 +1,4 @@
-import { saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
+import { ensureCatalogItem, saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useState, useEffect } from 'react';
@@ -61,8 +61,8 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
         localStorage.removeItem(key);
         setDraftStatus('');
       } else {
-        localStorage.setItem(key, JSON.stringify({comment:text, rating:score}));
-        setDraftStatus('Borrador guardado en este dispositivo');
+        localStorage.setItem(key, JSON.stringify({comment:text, rating:score, savedAt:Date.now()}));
+        setDraftStatus('Borrador guardado en este dispositivo hasta cerrar sesión o durante 7 días');
       }
     } catch {
       setDraftStatus('No se pudo guardar el cambio en este dispositivo');
@@ -257,7 +257,7 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
         };
         
         const { data: m, error: upsertErr } = await saveWithCatalogMetadata(
-          payload => supabase.from('media_items').upsert(payload, { onConflict: 'api_id' }).select('id').single(),
+          payload => ensureCatalogItem(supabase, payload),
           payloadMedia, movieData, selectedMedia
         );
         
@@ -318,7 +318,7 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
       }
 
       const { data: media, error: mediaError } = await saveWithCatalogMetadata(
-        payload => supabase.from('media_items').upsert(payload, { onConflict: 'api_id' }).select('id').maybeSingle(),
+        payload => ensureCatalogItem(supabase, payload),
         mediaPayload, movieData, selectedMedia
       );
 
