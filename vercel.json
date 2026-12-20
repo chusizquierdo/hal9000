@@ -7,7 +7,7 @@
   },
   "rewrites": [
     {
-      "source": "/:section(feed|rankings|upcoming|trailers|suggestions|news|leaderboard|polls|blu_ray_library|quiz|pixel|timeline|wordle|soup|match|contact|admin-panel|donde-esta|settings|my-reviews|watchlist|notifications|create|update-password)",
+      "source": "/:section(feed|rankings|upcoming|trailers|suggestions|news|leaderboard|polls|porras|oscars|blu_ray_library|quiz|pixel|timeline|wordle|soup|match|contact|admin-panel|donde-esta|settings|my-reviews|watchlist|notifications|create|update-password)",
       "destination": "/index.html"
     },
     {
