@@ -10,6 +10,7 @@ import NavbarTabs from './components/NavbarTabs';
 import ChristmasBanner from './components/ChristmasBanner.jsx';
 import AndroidDownload from './components/AndroidDownload.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
+import AwardsLayout from './components/AwardsLayout.jsx';
 
 // Keep the feed and navigation available on the initial load.
 const WhereToWatch = lazy(() => import('./pages/WhereToWatch.jsx'));
@@ -30,6 +31,8 @@ const Wordle = lazy(() => import('./games/Wordle.jsx'));
 const SopaLetras = lazy(() => import('./games/SopaLetras.jsx'));
 const MatchGame = lazy(() => import('./games/MatchGame.jsx'));
 const PollsView = lazy(() => import('./pages/PollsView.jsx'));
+const AwardPredictions = lazy(() => import('./pages/AwardPredictions.jsx'));
+const OscarArchive = lazy(() => import('./pages/OscarArchive.jsx'));
 const MovieLibraryPage = lazy(() => import('./pages/MovieLibraryPage.jsx'));
 const ActorDetailsPage = lazy(() => import('./pages/ActorDetailsPage.jsx'));
 
@@ -631,6 +634,10 @@ export default function App() {
           <Route path="/soup" element={<SopaLetras user={session && !session.isGuest ? session.user : null} />} />
           <Route path="/match" element={<MatchGame />} />
           <Route path="/polls" element={<PollsView isAdmin={isAdmin} />} />
+          <Route element={<AwardsLayout />}>
+            <Route path="/porras" element={<AwardPredictions session={session} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />
+            <Route path="/oscars" element={<OscarArchive />} />
+          </Route>
           <Route path="/blu_ray_library" element={<MovieLibraryPage />} />
         </Routes>
         </Suspense>

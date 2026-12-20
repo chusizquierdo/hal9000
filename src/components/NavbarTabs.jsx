@@ -21,6 +21,7 @@ export default function NavbarTabs({ activeTab, onTabChange }) {
     'soup': 'soup',
     'match': 'match',
     'polls': 'polls',
+    'oscars': 'porras',
     'blu_ray_library': 'blu_ray_library'
   };
 
@@ -48,6 +49,7 @@ export default function NavbarTabs({ activeTab, onTabChange }) {
     ...baseTabs,
     { id: 'news', label: 'Noticias' },
     { id: 'polls', label: 'Encuestas' },
+    { id: 'porras', label: 'Premios' },
   ];
 
   const gameTabs = [
