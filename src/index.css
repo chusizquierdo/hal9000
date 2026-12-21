@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./dark.css";
 
+@custom-variant dark (&:where(html[data-theme="dark"] *));
 /* Debajo de esto, mantén todo tu CSS personalizado */
 
 /* Mantenemos tu base */

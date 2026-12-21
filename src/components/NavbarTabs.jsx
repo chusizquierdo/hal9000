@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
-export default function NavbarTabs({ activeTab, onTabChange }) {
+export default function NavbarTabs({ activeTab, onTabChange, isAdmin = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobileGamesOpen, setIsMobileGamesOpen] = useState(false);
   const [isDesktopGamesOpen, setIsDesktopGamesOpen] = useState(false);
@@ -21,6 +21,7 @@ export default function NavbarTabs({ activeTab, onTabChange }) {
     'soup': 'soup',
     'match': 'match',
     'polls': 'polls',
+    'oscars': 'porras',
     'blu_ray_library': 'blu_ray_library'
   };
 
@@ -48,6 +49,7 @@ export default function NavbarTabs({ activeTab, onTabChange }) {
     ...baseTabs,
     { id: 'news', label: 'Noticias' },
     { id: 'polls', label: 'Encuestas' },
+    ...(isAdmin ? [{ id: 'porras', label: 'Premios' }] : []),
   ];
 
   const gameTabs = [

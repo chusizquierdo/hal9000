@@ -1,0 +1,220 @@
+{
+  "slug": "goya-2027",
+  "title": "Goya 2027",
+  "closes_at": "2027-02-06T18:00:00Z",
+  "source_url": "https://www.premiosgoya.com/41-edicion/nominaciones/por-categoria/",
+  "categories": [
+    {
+      "key": "pelicula",
+      "label": "Mejor película",
+      "nominees": [
+        {
+          "key": "1",
+          "name": "5 minutos más"
+        },
+        {
+          "key": "2",
+          "name": "El director"
+        },
+        {
+          "key": "3",
+          "name": "El ser querido"
+        },
+        {
+          "key": "4",
+          "name": "La bola negra"
+        },
+        {
+          "key": "5",
+          "name": "Tres adioses"
+        }
+      ]
+    },
+    {
+      "key": "direccion",
+      "label": "Mejor dirección",
+      "nominees": [
+        {
+          "key": "1",
+          "name": "Javier Ruiz Caldera",
+          "work": "5 minutos más"
+        },
+        {
+          "key": "2",
+          "name": "Pedro Almodóvar",
+          "work": "Amarga Navidad"
+        },
+        {
+          "key": "3",
+          "name": "Rodrigo Sorogoyen",
+          "work": "El ser querido"
+        },
+        {
+          "key": "4",
+          "name": "Javier Ambrossi y Javier Calvo",
+          "work": "La bola negra"
+        },
+        {
+          "key": "5",
+          "name": "Isabel Coixet",
+          "work": "Tres adioses"
+        }
+      ]
+    },
+    {
+      "key": "actriz",
+      "label": "Mejor actriz protagonista",
+      "nominees": [
+        {
+          "key": "1",
+          "name": "Bárbara Lennie",
+          "work": "Amarga Navidad"
+        },
+        {
+          "key": "2",
+          "name": "Carmen Maura",
+          "work": "Calle Málaga"
+        },
+        {
+          "key": "3",
+          "name": "Victoria Luengo",
+          "work": "El ser querido"
+        },
+        {
+          "key": "4",
+          "name": "Marina Salas",
+          "work": "Esta soledad"
+        },
+        {
+          "key": "5",
+          "name": "Aina Clotet",
+          "work": "Viva"
+        }
+      ]
+    },
+    {
+      "key": "actor",
+      "label": "Mejor actor protagonista",
+      "nominees": [
+        {
+          "key": "1",
+          "name": "Álvaro Cervantes",
+          "work": "Balandrau, viento salvaje"
+        },
+        {
+          "key": "2",
+          "name": "David Verdaguer",
+          "work": "El director"
+        },
+        {
+          "key": "3",
+          "name": "Eduard Fernández",
+          "work": "El mal padre"
+        },
+        {
+          "key": "4",
+          "name": "Javier Bardem",
+          "work": "El ser querido"
+        },
+        {
+          "key": "5",
+          "name": "Alberto San Juan",
+          "work": "La luz"
+        }
+      ]
+    },
+    {
+      "key": "actriz-reparto",
+      "label": "Mejor actriz de reparto",
+      "nominees": [
+        {
+          "key": "1",
+          "name": "Aitana Sánchez-Gijón",
+          "work": "Amarga Navidad"
+        },
+        {
+          "key": "2",
+          "name": "Lola Dueñas",
+          "work": "La bola negra"
+        },
+        {
+          "key": "3",
+          "name": "Penélope Cruz",
+          "work": "La bola negra"
+        },
+        {
+          "key": "4",
+          "name": "Adelfa Calvo",
+          "work": "Ruega por nosotras"
+        },
+        {
+          "key": "5",
+          "name": "Sonia Almarcha",
+          "work": "Yo no moriré de amor"
+        }
+      ]
+    },
+    {
+      "key": "actor-reparto",
+      "label": "Mejor actor de reparto",
+      "nominees": [
+        {
+          "key": "1",
+          "name": "Javier Cámara",
+          "work": "5 minutos más"
+        },
+        {
+          "key": "2",
+          "name": "Juan Diego Botto",
+          "work": "Altas capacidades"
+        },
+        {
+          "key": "3",
+          "name": "Raúl Arévalo",
+          "work": "El ser querido"
+        },
+        {
+          "key": "4",
+          "name": "Carlos González",
+          "work": "La bola negra"
+        },
+        {
+          "key": "5",
+          "name": "Miguel Bernardeau",
+          "work": "La bola negra"
+        }
+      ]
+    },
+    {
+      "key": "direccion-novel",
+      "label": "Mejor dirección novel",
+      "nominees": [
+        {
+          "key": "1",
+          "name": "Laura García Alonso",
+          "work": "Corredora"
+        },
+        {
+          "key": "2",
+          "name": "Javier Giner",
+          "work": "Esta soledad"
+        },
+        {
+          "key": "3",
+          "name": "Ian de la Rosa",
+          "work": "Iván & Hadoum"
+        },
+        {
+          "key": "4",
+          "name": "Aina Clotet",
+          "work": "Viva"
+        },
+        {
+          "key": "5",
+          "name": "Marta Matute",
+          "work": "Yo no moriré de amor"
+        }
+      ]
+    }
+  ]
+}
