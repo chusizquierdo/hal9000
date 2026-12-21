@@ -1,6 +1,8 @@
 import { test, expect } from './fixture.mjs'
 
-test('Premios enlaza las dos secciones desde el menú público', async ({ page }) => {
+test.use({ member: 'admin' })
+
+test('Premios enlaza las dos secciones desde el menú de administración', async ({ page }) => {
   await page.goto('/')
   const mobile = page.viewportSize().width < 768
   if (mobile) await page.getByRole('button', { name: /Sección:/ }).click()
@@ -44,3 +46,28 @@ test('la vista previa de la porra muestra siete categorías sin activar Supabase
   await expect(page.getByRole('button', { name: 'Guardar mi pronóstico', exact: true })).toHaveCount(0)
   expect(calls).toEqual([])
 })
+
+for (const member of [false, true]) {
+  test.describe(member ? 'Cuenta sin permisos' : 'Sin sesión', () => {
+    test.use({ member })
+
+    test('Premios queda oculto y los enlaces directos vuelven al inicio sin cargar datos', async ({ page }) => {
+      const requests = []
+      page.on('request', request => {
+        if (/\/(AwardPredictions-|OscarArchive-|historic_oscars|award_prediction_)/.test(request.url())) {
+          requests.push(request.url())
+        }
+      })
+      for (const route of ['/porras', '/oscars']) {
+        await page.goto(route)
+        await expect(page).toHaveURL('/')
+        await expect(page.getByRole('heading', { name: 'Feed de Reseñas' })).toBeVisible()
+        if (page.viewportSize().width < 768) await page.getByRole('button', { name: /Sección:/ }).click()
+        await expect(page.getByRole('button', { name: 'Encuestas' })).toBeVisible()
+        await expect(page.getByRole('button', { name: /Premios/ })).toHaveCount(0)
+        await expect(page.getByRole('navigation', { name: 'Secciones de premios' })).toHaveCount(0)
+      }
+      expect(requests).toEqual([])
+    })
+  })
+}

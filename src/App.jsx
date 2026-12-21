@@ -3,7 +3,7 @@ import { scheduleLoad } from './services/scheduleLoad.js';
 import { lazy, Suspense, useCallback, useState, useEffect } from 'react';
 import { supabase } from "./services/supabaseClient.js";
 import * as Sentry from "@sentry/react";
-import { Routes, Route, Outlet, useNavigate, useLocation, useParams } from 'react-router-dom';
+import { Routes, Route, Outlet, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 
 import Dashboard from './pages/Dashboard.jsx';
 import NavbarTabs from './components/NavbarTabs';
@@ -202,8 +202,10 @@ export default function App() {
   
   const [profile, setProfile] = useState({ username: 'Usuario', avatar_url: '', dismissed_reviews: [] });
 
-  const [adminUserId, setAdminUserId] = useState(null);
-  const isAdmin = Boolean(adminUserId && session?.user?.id === adminUserId && !session.isGuest);
+  const [profileRole, setProfileRole] = useState(null);
+  const userId = session?.isGuest ? null : session?.user?.id;
+  const checkingRole = session === undefined || (userId && profileRole?.userId !== userId);
+  const isAdmin = Boolean(userId && profileRole?.userId === userId && profileRole.role === 'admin');
   const [suggestionCount, setSuggestionCount] = useState(0);
   const [newReviews, setNewReviews] = useState([]);
 
@@ -222,7 +224,7 @@ export default function App() {
         setShowAuthModal(false);
       } else {
         setSession(null);
-        setAdminUserId(null);
+        setProfileRole(null);
         setSuggestionCount(0);
         setNewReviews([]);
       }
@@ -258,7 +260,7 @@ export default function App() {
     }
   }, [session]);
 
-  const fetchUserProfile = useCallback(async () => {
+  const fetchUserProfile = useCallback(async (signal) => {
     if (!session?.user) return;
 
     const { data } = await supabase
@@ -267,6 +269,8 @@ export default function App() {
       .eq('id', session.user.id)
       .maybeSingle();
 
+    if (signal?.aborted) return;
+    setProfileRole({ userId: session.user.id, role: data?.role });
     if (data) {
       const dismissedArray = data.dismissed_reviews || [];
       
@@ -275,7 +279,6 @@ export default function App() {
         avatar_url: data.avatar_url || '',
         dismissed_reviews: dismissedArray
       });
-      setAdminUserId(data.role === 'admin' ? session.user.id : null);
       
       if (data.last_viewed_reviews_at) {
         fetchNewReviews(data.last_viewed_reviews_at, dismissedArray);
@@ -286,7 +289,6 @@ export default function App() {
         avatar_url: '',
         dismissed_reviews: []
       });
-      setAdminUserId(null);
     }
   }, [session, fetchNewReviews]);
 
@@ -377,14 +379,14 @@ export default function App() {
       user: { id: 'guest-user', email: 'invitado@hal9000.com' }
     });
     setProfile({ username: 'Invitado', avatar_url: '', dismissed_reviews: [] });
-    setAdminUserId(null);
+    setProfileRole(null);
     navigate('/');
     setShowAuthModal(false);
   };
 
   const handleLogout = async () => {
     setIsDropdownOpen(false);
-    setAdminUserId(null);
+    setProfileRole(null);
     setSuggestionCount(0);
     setNewReviews([]);
     if (session?.isGuest) {
@@ -473,7 +475,7 @@ export default function App() {
 
             <div className="ml-auto flex gap-1 min-[400px]:gap-2 lg:gap-4 items-center shrink-0">
               <ThemeToggle />
-              {isAdmin && import.meta.env.MODE !== 'mobile' && <AndroidDownload key={adminUserId} />}
+              {isAdmin && import.meta.env.MODE !== 'mobile' && <AndroidDownload key={userId} />}
               {session && !session.isGuest && (
                 <button
                   onClick={() => { navigate('/create'); setIsDropdownOpen(false); }}
@@ -549,7 +551,7 @@ export default function App() {
             </div>
           </div>
         </nav>
-        <NavbarTabs activeTab={activeTab} onTabChange={handleTabChange} />
+        <NavbarTabs isAdmin={isAdmin} activeTab={activeTab} onTabChange={handleTabChange} />
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -634,7 +636,7 @@ export default function App() {
           <Route path="/soup" element={<SopaLetras user={session && !session.isGuest ? session.user : null} />} />
           <Route path="/match" element={<MatchGame />} />
           <Route path="/polls" element={<PollsView isAdmin={isAdmin} />} />
-          <Route element={<AwardsLayout />}>
+          <Route element={isAdmin ? <AwardsLayout /> : checkingRole ? <LoadingSection /> : <Navigate to="/" replace />}>
             <Route path="/porras" element={<AwardPredictions session={session} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />
             <Route path="/oscars" element={<OscarArchive />} />
           </Route>

@@ -230,7 +230,7 @@ export default function Dashboard({ onViewMovie, userIdFilter = null, onBack, is
 
       <div className="flex flex-col gap-4 mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight mt-2">
-          {userIdFilter ? 'Tu Biblioteca' : activeTab === 'feed' ? 'Feed de Reseñas' : activeTab === 'rankings' ? 'Mejores Valoradas' : activeTab === 'leaderboard' ? 'Ranking de Críticos' : activeTab === 'upcoming' ? 'Próximos Estrenos' : activeTab === 'news' ? 'Noticias de Cine' : activeTab === 'suggestions' ? 'Sugerencias para ti' : 'Próximos Tráilers'}
+          {userIdFilter ? 'Tu Biblioteca' : activeTab === 'feed' ? 'Feed de Reseñas' : activeTab === 'rankings' ? 'Rankings Globales' : activeTab === 'leaderboard' ? 'Ranking de Críticos' : activeTab === 'upcoming' ? 'Próximos Estrenos' : activeTab === 'news' ? 'Noticias de Cine' : activeTab === 'suggestions' ? 'Sugerencias para ti' : 'Próximos Tráilers'}
         </h1>
 
         {activeTab === 'feed' && (

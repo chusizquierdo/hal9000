@@ -1,5 +1,7 @@
 import { expect, test } from './fixture.mjs'
 
+test.use({ member: 'admin' })
+
 const rows = [
   { Ceremony: 98, Year: '2025', CanonicalCategory: 'BEST PICTURE', Category: 'BEST PICTURE', Film: 'Una batalla tras otra', Name: 'Productores', Winner: 'True' },
   { Ceremony: 98, Year: '2025', CanonicalCategory: 'ACTOR IN A LEADING ROLE', Category: 'ACTOR IN A LEADING ROLE', Film: 'Los pecadores', Name: 'Michael B. Jordan', Winner: 'True' },
@@ -24,7 +26,7 @@ async function mockArchive(page) {
   return calls
 }
 
-test('Óscar: la edición reciente muestra solo premiados sin iniciar sesión', async ({ page }) => {
+test('Óscar: la edición reciente muestra solo premiados al administrador', async ({ page }) => {
   const calls = await mockArchive(page)
   await page.goto('/oscars')
   await expect(page.getByRole('heading', { name: 'Histórico de los Óscar' })).toBeVisible()

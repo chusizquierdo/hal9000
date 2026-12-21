@@ -1,7 +1,7 @@
+import { useEffect, useState } from 'react';
+import * as Sentry from '@sentry/react';
 import { scheduleLoad } from '../services/scheduleLoad.js';
-import { tmdbUrl, fetchCatalog } from '../services/tmdb';
-import { useCallback, useEffect, useState } from 'react';
-import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
+import { BASE_SCORE, RATING_RULES, fetchRatings, fetchBoxOfficePage, mergeBoxOffice } from '../services/rankings.js';
 
 // Mapa unificado de IDs para mostrar los nombres de los géneros en los chips de la lista
 const GENRE_MAP = {
@@ -31,150 +31,201 @@ const TV_GENRES = [
   { id: 37, name: "Western" }
 ];
 
+const dollars = new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'USD', currencyDisplay: 'code', maximumFractionDigits: 0,
+});
+const average = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const score = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const medals = ['🥇', '🥈', '🥉'];
+
+function RankingRow({ item, index, isBoxOffice, onClick }) {
+  const title = item.title || item.name;
+  const year = (item.release_date || item.first_air_date)?.slice(0, 4);
+  const genres = item.genres?.map(g => g.name) || item.genre_ids?.map(id => GENRE_MAP[id]).filter(Boolean) || [];
+  return (
+    <li>
+      <button onClick={onClick} className={`w-full items-center gap-x-2 gap-y-1 sm:gap-4 p-3 sm:p-4 text-left hover:bg-gray-50 transition-colors cursor-pointer group ${isBoxOffice ? 'grid grid-cols-[auto_auto_1fr] sm:flex' : 'flex'}`}>
+        <span className="row-span-2 w-7 sm:w-12 text-center font-black shrink-0 text-xl sm:text-2xl">
+          {medals[index] || <span className="text-xs sm:text-sm text-gray-500">#{index + 1}</span>}
+        </span>
+        <span className="row-span-2 w-10 h-14 sm:w-12 sm:h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
+          {item.poster_path && <img src={`https://image.tmdb.org/t/p/w500${item.poster_path}`} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />}
+        </span>
+        <span className="grow min-w-0">
+          <span className="font-bold text-gray-900 text-sm sm:text-base leading-tight group-hover:text-blue-600 line-clamp-3 sm:line-clamp-2">{title}</span>
+          <span className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+            {year}
+            <span className="truncate hidden sm:block">{genres.join(' • ')}</span>
+          </span>
+          {!isBoxOffice && (
+            <span className="block mt-1 text-xs text-gray-600">
+              TMDB {average.format(item.vote_average)} · {item.vote_count.toLocaleString('es-ES')} votos
+            </span>
+          )}
+        </span>
+        {isBoxOffice ? (
+          <span className="shrink-0 sm:text-right font-black tabular-nums text-emerald-700 text-sm sm:text-base">
+            {dollars.format(item.revenue)}
+          </span>
+        ) : (
+          <span className="shrink-0 text-right">
+            <span className="block text-xs text-gray-500">Ajustada</span>
+            <span className="font-black tabular-nums text-gray-900 text-base sm:text-lg">
+              <span className="text-amber-700">★</span> {score.format(item.score)}
+            </span>
+          </span>
+        )}
+      </button>
+    </li>
+  );
+}
+
+const PAGE_SIZE = 25;
+
+function RankingRows({ items, mediaType, isBoxOffice, onViewMovie }) {
+  const [page, setPage] = useState(0);
+  const pages = isBoxOffice ? 1 : Math.ceil(items.length / PAGE_SIZE);
+  const start = page * PAGE_SIZE;
+  const rows = isBoxOffice ? items : items.slice(start, start + PAGE_SIZE);
+
+  function goTo(next) {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const button = 'h-9 min-w-0 flex-1 sm:flex-none sm:px-3 rounded-lg text-sm font-bold disabled:opacity-40';
+  const controls = pages > 1 && (
+    <nav aria-label="Páginas del ranking" className="flex items-center justify-center gap-1 sm:gap-2">
+      <button className={`${button} bg-gray-100 text-gray-700`} aria-label="Página anterior" disabled={!page} onClick={() => goTo(page - 1)}>
+        ‹ <span className="hidden sm:inline">Anterior</span>
+      </button>
+      {Array.from({ length: pages }, (_, i) => (
+        <button key={i} aria-label={`Página ${i + 1}`} aria-current={page === i ? 'page' : undefined}
+          className={`${button} ${page === i ? 'bg-blue-600 text-white' : 'bg-white border border-gray-200 text-gray-700'}`}
+          onClick={() => goTo(i)}>{i + 1}</button>
+      ))}
+      <button className={`${button} bg-blue-600 text-white`} aria-label="Siguiente página" disabled={page === pages - 1} onClick={() => goTo(page + 1)}>
+        <span className="hidden sm:inline">Siguiente</span> ›
+      </button>
+    </nav>
+  );
+  return (
+    <>
+      {pages > 1 && (
+        <div className="space-y-2">
+          <p aria-live="polite" className="text-center text-sm font-bold text-gray-600">Puestos {start + 1}–{start + rows.length} de {items.length}</p>
+          {controls}
+        </div>
+      )}
+      <ol start={start + 1} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden divide-y divide-gray-100">
+        {rows.map((item, index) => (
+          <RankingRow key={item.id} item={item} index={start + index} isBoxOffice={isBoxOffice}
+            onClick={() => onViewMovie?.(item.id, isBoxOffice ? 'movie' : mediaType)} />
+        ))}
+      </ol>
+      {controls}
+    </>
+  );
+}
+
+function RankingList({ mediaType, selectedGenre, isBoxOffice, onViewMovie }) {
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState({ items: [], page: 0 });
+  const [failed, setFailed] = useState(false);
+  const loading = !failed && result.page !== page;
+
+  useEffect(() => {
+    if (failed) return;
+    return scheduleLoad(async signal => {
+      try {
+        if (isBoxOffice) {
+          const next = await fetchBoxOfficePage(page, signal);
+          if (!signal.aborted) setResult(previous => ({
+            page,
+            items: mergeBoxOffice(previous.items, next.items),
+            incomplete: previous.incomplete || next.incomplete,
+            hasMore: next.hasMore,
+          }));
+        } else {
+          const items = await fetchRatings(mediaType, selectedGenre, signal);
+          if (!signal.aborted) setResult({ items, page });
+        }
+      } catch (error) {
+        if (signal.aborted) return;
+        Sentry.captureException(error);
+        setFailed(true);
+      }
+    });
+  }, [mediaType, selectedGenre, isBoxOffice, page, failed]);
+
+  return (
+    <>
+      {result.items.length > 0 && (
+        <RankingRows items={result.items} mediaType={mediaType} isBoxOffice={isBoxOffice} onViewMovie={onViewMovie} />
+      )}
+      <div className="text-center text-sm text-gray-600 space-y-3">
+        {result.incomplete && <p>La lista está incompleta. Solo se muestran películas con recaudación disponible.</p>}
+        {failed ? (
+          <p role="alert">No se pudo cargar el ranking. <button className="text-blue-700 font-bold" onClick={() => setFailed(false)}>Reintentar</button></p>
+        ) : loading ? (
+          <p role="status">Cargando datos…</p>
+        ) : result.hasMore ? (
+          <button className="px-5 py-2 bg-white border border-gray-200 font-bold rounded-xl" onClick={() => setPage(page + 1)}>Ver más películas</button>
+        ) : !result.items.length && !result.incomplete && <p>No hay resultados para esta selección.</p>}
+      </div>
+    </>
+  );
+}
+
 export default function Rankings({ onViewMovie }) {
   const [mediaType, setMediaType] = useState('movie');
   const [selectedGenre, setSelectedGenre] = useState('all');
   const [isBoxOffice, setIsBoxOffice] = useState(false);
-  const [rankedItems, setRankedItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchGlobalRankings = useCallback(async () => {
-    setLoading(true);
-    try {
-      let url = '';
-      if (selectedGenre === 'all') {
-        url = tmdbUrl(`${mediaType}/top_rated?language=es-ES&page=1`);
-      } else {
-        const minVotes = mediaType === 'movie' ? 500 : 150;
-        url = tmdbUrl(`discover/${mediaType}?language=es-ES&sort_by=vote_average.desc&vote_count.gte=${minVotes}&with_genres=${selectedGenre}&page=1`);
-      }
-      const res = await fetchCatalog(url);
-      if (!res.ok) throw new Error("Error en la respuesta al consultar Rankings Globales.");
-      
-      const data = await res.json();
-      if (data.results) {
-        const formatted = data.results.map(item => ({
-          id: item.id,
-          title: item.title || item.name,
-          year: (item.release_date || item.first_air_date)?.substring(0, 4) || 'N/A',
-          genres: item.genre_ids ? item.genre_ids.map(id => GENRE_MAP[id] || '').filter(Boolean) : [],
-          poster_url: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Poster',
-          vote_average: item.vote_average || 0,
-          vote_count: item.vote_count || 0
-        }));
-        setRankedItems(formatted);
-      }
-    } catch (error) { 
-      console.error(error); 
-      Sentry.captureException(error); // Capturamos fallos de red al consultar rankings de valoración
-    } finally { 
-      setLoading(false); 
-    }
-  }, [mediaType, selectedGenre]);
-
-  const fetchBoxOfficeRankings = async () => {
-    setLoading(true);
-    try {
-      const pages = [1, 2, 3, 4, 5];
-      const pagePromises = pages.map(p => fetchCatalog(tmdbUrl(`discover/movie?language=es-ES&sort_by=revenue.desc&page=${p}`)).then(res => {
-        if (!res.ok) throw new Error(`Fallo al descargar página de taquilla ${p}`);
-        return res.json();
-      }));
-      const pagesData = await Promise.all(pagePromises);
-      let rawMovies = pagesData.flatMap(d => d.results || []);
-      
-      const detailsData = await Promise.all(rawMovies.slice(0, 100).map(m => fetchCatalog(tmdbUrl(`movie/${m.id}?language=es-ES`)).then(res => {
-        if (!res.ok) throw new Error(`Fallo al descargar detalles financieros de película ${m.id}`);
-        return res.json();
-      })));
-
-      const formatted = detailsData.map(item => ({
-        id: item.id,
-        title: item.title,
-        year: item.release_date?.substring(0, 4) || 'N/A',
-        genres: item.genres?.map(g => g.name) || [],
-        poster_url: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Poster',
-        vote_average: item.vote_average || 0,
-        vote_count: item.vote_count || 0,
-        revenue: item.revenue || 0
-      }));
-      setRankedItems(formatted.sort((a, b) => b.revenue - a.revenue));
-    } catch (error) { 
-      console.error(error); 
-      Sentry.captureException(error); // Capturamos excepciones concurrentes en las llamadas paralelas de recaudación
-    } finally { 
-      setLoading(false); 
-    }
-  };
-
-  const getPodiumBadge = (index) => index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
   const currentGenresList = mediaType === 'movie' ? MOVIE_GENRES : TV_GENRES;
-
-  useEffect(() => {
-    if (isBoxOffice) {
-      return scheduleLoad(fetchBoxOfficeRankings);
-    } else {
-      return scheduleLoad(fetchGlobalRankings);
-    }
-  }, [fetchGlobalRankings, isBoxOffice]);
+  const { thresholds, weight, limit } = RATING_RULES[mediaType];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">{isBoxOffice ? "💰 Taquilla Histórica" : "Rankings Globales según (TMDB)"}</h2>
-          <p className="text-xs text-gray-500 mt-0.5">{isBoxOffice ? "Top 100 recaudaciones" : "Mejor valoradas por usuarios"}</p>
+      <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">{isBoxOffice ? 'Taquilla histórica' : 'Mejores Valoradas'}</h2>
+            <p className="text-sm text-gray-600 mt-1">
+              {isBoxOffice ? 'Top 100 mundial · Recaudación en dólares sin ajustar por inflación · TMDB'
+                : `Top ${limit} por nota ajustada · Mínimo de ${thresholds[0]} votos en TMDB`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <button onClick={() => setIsBoxOffice(!isBoxOffice)} className="grow lg:grow-0 min-h-10 px-4 py-2 rounded-xl text-xs font-bold border text-emerald-700 border-emerald-200 hover:bg-emerald-50">
+              {isBoxOffice ? '🏆 Ver Rankings' : '💵 Ver Taquilla'}
+            </button>
+            {!isBoxOffice && (
+              <>
+                <select aria-label="Tipo de contenido" className="grow lg:grow-0 min-h-10 bg-gray-50 border border-gray-200 py-2 px-3 rounded-xl text-xs font-bold" value={mediaType} onChange={(e) => { setMediaType(e.target.value); setSelectedGenre('all'); }}>
+                  <option value="movie">🎬 Películas</option>
+                  <option value="tv">📺 Series</option>
+                </select>
+                <select aria-label="Género" className="grow lg:grow-0 min-h-10 bg-gray-50 border border-gray-200 py-2 px-3 rounded-xl text-xs font-bold" value={selectedGenre} onChange={(e) => setSelectedGenre(e.target.value)}>
+                  <option value="all">Todos los géneros</option>
+                  {currentGenresList.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <button onClick={() => setIsBoxOffice(!isBoxOffice)} className={`flex-grow md:flex-none px-4 py-2 rounded-xl text-xs font-bold border transition-all ${isBoxOffice ? 'bg-emerald-600 text-white' : 'bg-white text-emerald-600 border-emerald-200'}`}>
-            {isBoxOffice ? "🏆 Ver Rankings" : "💵 Ver Taquilla"}
-          </button>
-          {!isBoxOffice && (
-            <>
-              <select className="flex-grow md:flex-none bg-gray-50 border border-gray-200 py-2 px-4 rounded-xl text-xs font-bold" value={mediaType} onChange={(e) => { setMediaType(e.target.value); setSelectedGenre('all'); }}>
-                <option value="movie">🎬 Películas</option>
-                <option value="tv">📺 Series</option>
-              </select>
-              <select className="flex-grow md:flex-none bg-gray-50 border border-gray-200 py-2 px-4 rounded-xl text-xs font-bold" value={selectedGenre} onChange={(e) => setSelectedGenre(e.target.value)}>
-                <option value="all">🏆 Todos</option>
-                {currentGenresList.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
-            </>
-          )}
-        </div>
+        {!isBoxOffice && (
+          <details className="mt-2 text-sm text-gray-600">
+            <summary className="cursor-pointer font-semibold text-blue-700">¿Cómo se calcula la nota?</summary>
+            <p className="mt-2 max-w-prose">
+              Partimos de una nota de {BASE_SCORE} sobre 10 con el peso de {weight.toLocaleString('es-ES')} votos.
+              Cuantos más votos reales tiene un título, más se acerca su nota ajustada a la media de TMDB.
+              El año de estreno no influye.
+            </p>
+          </details>
+        )}
       </div>
-
-      {loading ? (
-        <div className="flex justify-center py-24 font-bold text-gray-500">Cargando datos...</div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden divide-y divide-gray-100">
-          {rankedItems.map((m, index) => (
-            <div key={m.id} onClick={() => onViewMovie && onViewMovie(m.id, isBoxOffice ? 'movie' : mediaType)} className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4 hover:bg-gray-50 transition-colors cursor-pointer group">
-              <div className="w-8 sm:w-12 text-center font-black flex justify-center items-center flex-shrink-0">
-                <span className={index < 3 ? 'text-xl sm:text-2xl' : 'text-xs sm:text-sm text-gray-400'}>{getPodiumBadge(index)}</span>
-              </div>
-              <div className="w-10 h-14 sm:w-12 sm:h-16 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 border border-gray-200">
-                <img src={m.poster_url} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-              </div>
-              <div className="flex-grow min-w-0 pr-2">
-                <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-tight group-hover:text-blue-600 line-clamp-2">
-                  {m.title}
-                </h3>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-[10px] sm:text-xs text-gray-400 font-bold">{m.year}</span>
-                  <span className="text-[9px] sm:text-[10px] text-gray-400 truncate hidden sm:block">{m.genres.join(' • ')}</span>
-                </div>
-              </div>
-              <div className="flex flex-col items-end justify-center flex-shrink-0">
-                <div className="flex items-center gap-1 font-black text-yellow-500 text-sm sm:text-base">
-                  ★ <span className="text-gray-900">{m.vote_average.toFixed(1)}</span>
-                </div>
-                <span className="text-[9px] text-gray-400 font-bold hidden sm:block">{m.vote_count.toLocaleString('es-ES')} votos</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <RankingList key={`${isBoxOffice}-${mediaType}-${selectedGenre}`}
+        mediaType={mediaType} selectedGenre={selectedGenre} isBoxOffice={isBoxOffice} onViewMovie={onViewMovie} />
     </div>
   );
 }

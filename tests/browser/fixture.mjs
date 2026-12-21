@@ -35,8 +35,10 @@ function tmdb(params, actors) {
   if (path.endsWith('/recommendations')) return list()
   if (path==='tv/550') return series
   if (path==='movie/550') return movie
-  if (path==='tv/top_rated') return list(series)
-  if (path==='movie/top_rated') return list(movie)
+  if (path.startsWith('discover/') && params.get('sort_by')==='vote_average.desc') {
+    const item = path === 'discover/tv' ? series : movie
+    return item.vote_count >= Number(params.get('vote_count.gte')) ? list({...item,vote_average:8.4}) : list()
+  }
   if (path==='trending/all/week') return list(movie,series)
   if (path==='tv/on_the_air') return list(series)
   if (path==='movie/upcoming') return list({...movie,id:777,title:'Estreno local',release_date:'2099-12-01'})
