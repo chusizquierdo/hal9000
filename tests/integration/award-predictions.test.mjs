@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
-const migration = new URL('../../supabase/migrations/20261220233800_award_predictions.sql', import.meta.url);
+const migration = new URL('../../supabase/migrations/20261222193021_award_predictions.sql', import.meta.url);
 const seed = new URL('../../src/data/goya2027.json', import.meta.url);
 const viewer = '00000000-0000-0000-0000-000000000001';
 const other = '00000000-0000-0000-0000-000000000002';
