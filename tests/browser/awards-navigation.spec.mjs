@@ -33,7 +33,7 @@ test('el histórico respeta el selector de tema de HAL9000', async ({ page }) =>
   await expect.poll(() => heading.evaluate(element => getComputedStyle(element).color)).not.toBe(lightColor)
 })
 
-test('la vista previa de la porra muestra siete categorías sin activar Supabase', async ({ page }) => {
+test('la vista previa de la porra muestra 28 categorías sin activar Supabase', async ({ page }) => {
   const calls = []
   page.on('request', request => {
     if (/\/rest\/v1\/award_prediction_/.test(request.url())) calls.push(request.method())
@@ -41,7 +41,7 @@ test('la vista previa de la porra muestra siete categorías sin activar Supabase
   await page.goto('/porras')
   await expect(page.getByRole('heading', { name: 'Goya 2027', exact: true })).toBeVisible()
   await expect(page.getByText('Vista previa de los nominados.', { exact: false })).toBeVisible()
-  await expect(page.getByRole('group')).toHaveCount(7)
+  await expect(page.getByRole('group')).toHaveCount(28)
   await expect(page.getByRole('group', { name: 'Mejor película', exact: true }).getByText('La bola negra', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Guardar mi pronóstico', exact: true })).toHaveCount(0)
   expect(calls).toEqual([])

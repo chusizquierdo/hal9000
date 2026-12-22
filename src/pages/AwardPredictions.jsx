@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient.js';
+import AwardStandings from '../components/AwardStandings.jsx';
 import demoEdition from '../data/goya2027.json';
 
 const liveEnabled = import.meta.env.VITE_AWARD_PREDICTIONS_LIVE === 'true';
@@ -60,21 +61,21 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
     const controller = new AbortController();
     async function fetchSelection() {
       const [ballot, ranking] = await Promise.all([
-        userId ? supabase.from('award_prediction_ballots').select('picks')
+        userId && !publishedAt ? supabase.from('award_prediction_ballots').select('picks')
           .eq('edition_slug', selected).eq('user_id', userId).maybeSingle().abortSignal(controller.signal)
           : { data: null, error: null },
-        publishedAt ? supabase.rpc('award_prediction_ranking', { edition_id: selected }).abortSignal(controller.signal)
+        publishedAt ? supabase.rpc('award_prediction_results', { edition_id: selected }).abortSignal(controller.signal)
           : { data: [], error: null }
       ]);
       if (!live) return;
       setSelection({
-        editionId: selected, picks: ballot.data?.picks || {}, ranking: ranking.data || [],
+        edition, picks: ballot.data?.picks || {}, ranking: ranking.data || [],
         loadPicksError: !!ballot.error, loadRankingError: !!ranking.error
       });
     }
     void fetchSelection();
     return () => { live = false; controller.abort(); };
-  }, [selected, edition, userId, preview, publishedAt, revision]);
+  }, [selected, edition, userId, preview, publishedAt]);
 
   useEffect(() => {
     if (!edition) return undefined;
@@ -84,11 +85,15 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
     return () => { clearInterval(timer); window.removeEventListener('focus', check); };
   }, [edition]);
 
-  const current = selection?.editionId === selected ? selection : null;
+  const current = selection?.edition === edition ? selection : null;
   const picks = current?.picks || {};
   const closed = edition ? clock >= new Date(edition.closes_at).valueOf() : false;
   const canPick = Boolean(userId && !preview && current && !current.loadPicksError && !closed && !publishedAt);
-  const correctPicks = publishedAt ? edition.categories.filter(category => picks[category.key] && picks[category.key] === edition.winners?.[category.key]).length : null;
+  useEffect(() => {
+    if (preview || !closed || publishedAt) return;
+    const timer = setInterval(() => setRevision(x => x + 1), 60000);
+    return () => clearInterval(timer);
+  }, [preview, closed, publishedAt]);
 
   function choose(category, nominee) {
     setNotice('');
@@ -123,7 +128,7 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
       <header className={card}>
         <p className="mb-1 text-sm font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Premios</p>
         <h2 id="award-predictions-title" className="text-3xl font-black">Porras de cine y televisión</h2>
-        <p className={`mt-2 ${muted}`}>Elige quién crees que ganará. Un punto por acierto, sin apuestas ni premios en dinero.</p>
+        <p className={`mt-2 ${muted}`}>{publishedAt ? 'Clasificación final y pronósticos por participante.' : 'Un punto por cada categoría acertada. Puedes guardar un pronóstico parcial.'}</p>
         <Link to="/oscars" className="mt-3 inline-block font-semibold text-blue-700 underline dark:text-blue-300">Consultar el histórico de los Óscar</Link>
       </header>
 
@@ -144,6 +149,7 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
               </select>
             </label>}
             <h3 className="text-2xl font-bold">{edition.title}</h3>
+            <p className="my-1 font-semibold">{edition.categories.length} categorías · {edition.categories.reduce((sum, c) => sum + c.nominees.length, 0)} nominaciones</p>
             <p className={muted}>{publishedAt ? 'Resultados publicados' : closed ? 'Porra cerrada. Los resultados aún no se han publicado.' : `Cierre: ${cutoff(edition.closes_at)}`}</p>
             <a className="inline-block py-2 font-semibold text-blue-700 underline dark:text-blue-300" href={edition.source_url} target="_blank" rel="noreferrer">Nominaciones oficiales</a>
             {import.meta.env.DEV && !preview && <p role="note" className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-slate-950 dark:text-amber-300">Modo de prueba local conectado a Supabase. Si usas la base de producción, guardarás tu pronóstico real.</p>}
@@ -151,28 +157,41 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
               !userId && !closed && !publishedAt ? (
                 <p className={muted}>{onSignIn ?
                   <button type="button" className="font-semibold text-blue-700 underline dark:text-blue-300" onClick={onSignIn}>Inicia sesión</button>
-                  : 'Inicia sesión desde el menú'} para participar. Los demás no pueden ver tus elecciones.</p>
+                  : 'Inicia sesión desde el menú'} para participar. Tus elecciones se mantienen privadas hasta la publicación de los resultados.</p>
               ) : null}
+            {canPick && <p className={muted}>Al publicarse los resultados, los administradores podrán ver tu nombre de usuario y tus elecciones.</p>}
             {current?.loadPicksError && <p role="alert">No se pudo cargar tu pronóstico. <button className="underline" onClick={() => setRevision(x => x + 1)}>Reintentar</button></p>}
           </div>
 
-          <form onSubmit={save} className="space-y-4">
+          {publishedAt && (!current ? <p role="status">Cargando clasificación…</p>
+            : current.loadRankingError ? <p role="alert" className={card}>No se pudo cargar la clasificación. <button className="underline" onClick={() => setRevision(x => x + 1)}>Reintentar</button></p>
+            : <AwardStandings key={selected} edition={edition} ranking={current.ranking} />)}
+
+          {!preview && closed && isAdmin && (
+            <details className={card} key={selected + Boolean(publishedAt)} open={!publishedAt}>
+              <summary className="cursor-pointer font-bold">{publishedAt ? 'Corregir resultados oficiales' : 'Introducir resultados oficiales'}</summary>
+              <AwardResults edition={edition} onPublished={() => {
+                setRevision(x => x + 1);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }} />
+            </details>
+          )}
+
+          {!publishedAt && <form onSubmit={save} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               {edition.categories.map(category => (
                 <fieldset key={category.key} disabled={!canPick || saving} className={`${card} min-w-0`}>
                   <legend className="rounded-lg border border-gray-200 bg-white px-2 font-bold dark:border-slate-700 dark:bg-slate-900">{category.label}</legend>
                   {category.nominees.map(nominee => {
                     const chosen = picks[category.key] === nominee.key;
-                    const winner = Boolean(publishedAt && edition.winners?.[category.key] === nominee.key);
                     return (
-                      <label key={nominee.key} className={`mb-1 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm ${winner ? 'border-green-600' : chosen ? 'border-blue-600' : 'border-transparent'} ${canPick ? 'cursor-pointer hover:border-blue-400' : ''}`}>
+                      <label key={nominee.key} className={`mb-1 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm ${chosen ? 'border-blue-600' : 'border-transparent'} ${canPick ? 'cursor-pointer hover:border-blue-400' : ''}`}>
                         {userId && !preview && <input type="radio" name={category.key} value={nominee.key}
                           className="size-4 shrink-0 accent-blue-700" checked={chosen} onChange={() => choose(category.key, nominee.key)} />}
                         <span className="break-words">
                           <span className="font-semibold">{nominee.name}</span>
                           {nominee.work && <span className={`block ${muted}`}>{nominee.work}</span>}
-                          {winner && <span className="block font-bold text-green-700 dark:text-green-300">Ganó</span>}
-                          {chosen && <span className="block font-semibold text-blue-700 dark:text-blue-300">{winner ? 'Acertaste' : 'Tu elección'}</span>}
+                          {chosen && <span className="block font-semibold text-blue-700 dark:text-blue-300">Tu elección</span>}
                         </span>
                       </label>
                     );
@@ -180,27 +199,13 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
                 </fieldset>
               ))}
             </div>
-            {canPick && <div className={`${card} flex flex-wrap items-center gap-3`}>
+            {canPick && <div className={`${card} sticky bottom-2 flex flex-wrap items-center justify-between gap-2 shadow-lg`}>
               <p>{Object.keys(picks).length} de {edition.categories.length} categorías elegidas</p>
               <button type="submit" className={button} disabled={saving || !Object.keys(picks).length}>{saving ? 'Guardando…' : 'Guardar mi pronóstico'}</button>
               {notice && <p role="status">{notice}</p>}
             </div>}
             {ballotError && <p role="alert" className={card}>{ballotError}</p>}
-          </form>
-
-          {publishedAt && <section className={card} aria-labelledby="award-ranking-title">
-            <h3 id="award-ranking-title" className="text-xl font-bold">Clasificación</h3>
-            {current && !current.loadPicksError && Object.keys(picks).length > 0 && <p className="mb-3 font-semibold">Tu resultado: {correctPicks} de {edition.categories.length} aciertos.</p>}
-            {current?.loadRankingError ? <p role="alert">No se pudo cargar la clasificación.</p> : !current ? <p role="status">Cargando clasificación…</p>
-              : current.ranking.length ? <>
-                <p className={`mb-2 ${muted}`}>Resultados de los 100 mejores pronósticos como máximo. Los empates comparten puesto.</p>
-                <ol className="space-y-2">{current.ranking.map(({ place, username, points }, index) => <li key={index} className="flex items-center justify-between gap-3">
-                  <span>{place}. {username}</span><strong>{points} {points === 1 ? 'punto' : 'puntos'}</strong>
-                </li>)}</ol>
-              </> : <p>Aún no hay participantes en esta edición.</p>}
-          </section>}
-
-          {!preview && closed && isAdmin && <AwardResults key={selected} edition={edition} onPublished={() => setRevision(x => x + 1)} />}
+          </form>}
         </>
       )}
     </section>
@@ -236,11 +241,11 @@ function AwardResults({ edition, onPublished }) {
   }
 
   return (
-    <form className={`${card} space-y-3`} onSubmit={publishResults}>
+    <form className="mt-4 space-y-3" onSubmit={publishResults}>
       <h3 className="text-xl font-bold">Administrar resultados</h3>
       <p className={muted}>Comprueba los ganadores oficiales antes de publicarlos.</p>
       {edition.categories.map(category => (
-        <label key={category.key} className="block font-semibold">{category.label}
+        <label key={category.key} className="block min-w-0 font-semibold">{category.label}
           <select className="mt-1 w-full rounded-lg border border-gray-300 p-2 dark:bg-slate-900"
             value={winners[category.key] || ''} disabled={isSaving}
             onChange={(event) => setWinners(previous => ({ ...previous, [category.key]: event.target.value }))}>
