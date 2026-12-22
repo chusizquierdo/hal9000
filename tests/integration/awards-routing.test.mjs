@@ -11,4 +11,9 @@ test('Vercel sirve la SPA al abrir directamente Porras o Histórico', async () =
   assert.match('/porras', section)
   assert.match('/oscars', section)
   assert.doesNotMatch('/api/tmdb', section)
+  const ballot = config.rewrites.find(rule =>
+    rule.destination === '/index.html' && rule.source.startsWith('/porras/:award('))
+  assert.ok(ballot, 'Falta la regla de acceso directo a cada porra')
+  const path = new RegExp('^/porras/' + ballot.source.slice('/porras/:award'.length) + '$')
+  for (const name of ['goya', 'oscars', 'emmys']) assert.match('/porras/' + name, path)
 })

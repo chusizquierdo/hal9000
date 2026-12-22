@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient.js';
 import AwardStandings from '../components/AwardStandings.jsx';
 import demoEdition from '../data/goya2027.json';
+import AwardChooser, { AwardPending } from '../components/AwardChooser.jsx';
+
+const awards = [
+  { path: 'goya', slug: demoEdition.slug, name: 'Premios Goya', edition: 41, source: 'https://www.premiosgoya.com/' },
+  { path: 'oscars', slug: 'oscars-2027', name: 'Premios Óscar', edition: 99, source: 'https://www.oscars.org/oscars' },
+  { path: 'emmys', slug: 'emmys-2027', name: 'Premios Emmy', edition: 79, source: 'https://www.televisionacademy.com/awards' },
+];
 
 const liveEnabled = import.meta.env.VITE_AWARD_PREDICTIONS_LIVE === 'true';
 const missingTableCodes = new Set(['42P01', 'PGRST205']);
@@ -16,9 +23,9 @@ function cutoff(instant) {
   }).format(new Date(instant))} (hora canaria)`;
 }
 
-function EditionBallot({ userId, isAdmin, onSignIn }) {
+function EditionBallot({ award, userId, isAdmin, onSignIn }) {
   const [editions, setEditions] = useState(liveEnabled ? null : [demoEdition]);
-  const [selected, setSelected] = useState(demoEdition.slug);
+  const selected = award?.slug;
   const [preview, setPreview] = useState(!liveEnabled);
   const [selection, setSelection] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -35,7 +42,8 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
     async function fetchEditions() {
       const { data, error } = await supabase.from('award_prediction_editions')
         .select('slug,title,closes_at,source_url,categories,winners,published_at')
-        .order('closes_at', { ascending: false }).abortSignal(controller.signal);
+        .in('slug', selected ? [selected] : awards.map(item => item.slug))
+        .abortSignal(controller.signal);
       if (!live) return;
       if (missingTableCodes.has(error?.code)) {
         setPreview(true);
@@ -46,15 +54,16 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
         setPreview(false);
         setLoadError('');
         setEditions(data || []);
-        setSelected(current => data?.some(edition => edition.slug === current) ? current : data?.[0]?.slug);
       }
     }
     void fetchEditions();
     return () => { live = false; controller.abort(); };
-  }, [revision]);
+  }, [revision, selected]);
 
-  const edition = editions?.find(item => item.slug === selected);
+  const edition = editions?.find(item => item.slug === selected && item.categories?.length);
   const publishedAt = edition?.published_at;
+  const closesAt = Date.parse(edition?.closes_at);
+  const closed = Boolean(publishedAt) || clock >= closesAt;
   useEffect(() => {
     if (!selected || !edition || preview) return undefined;
     let live = true;
@@ -69,31 +78,35 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
       ]);
       if (!live) return;
       setSelection({
-        edition, picks: ballot.data?.picks || {}, ranking: ranking.data || [],
+        edition, closed, picks: ballot.data?.picks || {}, ranking: ranking.data || [],
         loadPicksError: !!ballot.error, loadRankingError: !!ranking.error
       });
     }
     void fetchSelection();
     return () => { live = false; controller.abort(); };
-  }, [selected, edition, userId, preview, publishedAt]);
+  }, [selected, edition, userId, preview, publishedAt, closed]);
 
+  // El selector y la papeleta deben cambiar de estado aunque se queden abiertos.
+  const nextClose = Math.min(...(editions || []).map(item => Date.parse(item.closes_at)).filter(time => time > clock));
   useEffect(() => {
-    if (!edition) return undefined;
+    if (!Number.isFinite(nextClose)) return;
     const check = () => setClock(Date.now());
-    const timer = setInterval(check, 15000);
+    // Los temporizadores del navegador tienen un límite de unos 24 días.
+    const timer = setTimeout(check, Math.min(2147483647, Math.max(0, nextClose - Date.now())));
     window.addEventListener('focus', check);
-    return () => { clearInterval(timer); window.removeEventListener('focus', check); };
-  }, [edition]);
+    return () => { clearTimeout(timer); window.removeEventListener('focus', check); };
+  }, [nextClose, clock]);
 
-  const current = selection?.edition === edition ? selection : null;
+  // Al cerrar, volver a leer el voto guardado y descartar cambios sin enviar.
+  const current = selection && selection.edition === edition && selection.closed === closed ? selection : null;
   const picks = current?.picks || {};
-  const closed = edition ? clock >= new Date(edition.closes_at).valueOf() : false;
-  const canPick = Boolean(userId && !preview && current && !current.loadPicksError && !closed && !publishedAt);
+  const canPick = Boolean(userId && !preview && current && !current.loadPicksError && !closed);
+  const waiting = editions?.some(item => !item.published_at && clock >= Date.parse(item.closes_at));
   useEffect(() => {
-    if (preview || !closed || publishedAt) return;
+    if (preview || !waiting) return;
     const timer = setInterval(() => setRevision(x => x + 1), 60000);
     return () => clearInterval(timer);
-  }, [preview, closed, publishedAt]);
+  }, [preview, waiting]);
 
   function choose(category, nominee) {
     setNotice('');
@@ -123,91 +136,121 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
     }
   }
 
+  if (loadError) return (
+    <div className={card}>
+      <p role="alert">{loadError}</p>
+      <button className={`${button} mt-3`} onClick={() => setRevision(x => x + 1)}>Reintentar</button>
+    </div>
+  );
+  if (!editions) return <p className={card} role="status">Cargando las porras…</p>;
+  if (!award) return <AwardChooser awards={awards} editions={editions} preview={preview} now={clock} />;
+  if (!edition) return <AwardPending award={award} />;
+
   return (
-    <section aria-labelledby="award-predictions-title" className="mx-auto max-w-4xl space-y-4 pb-8">
-      <header className={card}>
-        <p className="mb-1 text-sm font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Premios</p>
-        <h2 id="award-predictions-title" className="text-3xl font-black">Porras de cine y televisión</h2>
-        <p className={`mt-2 ${muted}`}>{publishedAt ? 'Clasificación final y pronósticos por participante.' : 'Un punto por cada categoría acertada. Puedes guardar un pronóstico parcial.'}</p>
-        <Link to="/oscars" className="mt-3 inline-block font-semibold text-blue-700 underline dark:text-blue-300">Consultar el histórico de los Óscar</Link>
-      </header>
+    <section aria-label={edition.title} className="mx-auto max-w-4xl space-y-4 pb-8">
+      {!closed && <div className={card}>
+        <h1 className="text-3xl font-black">{edition.title}</h1>
+        <p className={muted}>Un punto por cada categoría acertada. Puedes guardar un pronóstico parcial.</p>
+        <p className="my-1 font-semibold">{edition.categories.length} categorías · {edition.categories.reduce((sum, c) => sum + c.nominees.length, 0)} nominaciones</p>
+        <p className={muted}>Cierre: {cutoff(edition.closes_at)}</p>
+        <a className="inline-block py-2 font-semibold text-blue-700 underline dark:text-blue-300" href={edition.source_url} target="_blank" rel="noreferrer">Nominaciones oficiales</a>
+        {import.meta.env.DEV && !preview && <p role="note" className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-slate-950 dark:text-amber-300">Modo de prueba local conectado a Supabase. Si usas la base de producción, guardarás tu pronóstico real.</p>}
+        {preview ? <p className={muted}>Vista previa de los nominados. Todavía no se pueden guardar pronósticos en este entorno.</p> :
+          !userId ? (
+            <p className={muted}>{onSignIn ?
+              <button type="button" className="font-semibold text-blue-700 underline dark:text-blue-300" onClick={onSignIn}>Inicia sesión</button>
+              : 'Inicia sesión desde el menú'} para participar. Tus elecciones se mantienen privadas hasta la publicación de los resultados.</p>
+          ) : null}
+        {canPick && <p className={muted}>Al publicarse los resultados, los administradores podrán ver tu nombre de usuario y tus elecciones.</p>}
+        {current?.loadPicksError && <p role="alert">No se pudo cargar tu pronóstico. <button className="underline" onClick={() => setRevision(x => x + 1)}>Reintentar</button></p>}
+      </div>}
 
-      {loadError ? (
-        <div className={card}><p role="alert">{loadError}</p><button className={`mt-3 ${button}`} onClick={() => setRevision(x => x + 1)}>Reintentar</button></div>
-      ) : !editions ? (
-        <p className={card} role="status">Cargando las porras…</p>
-      ) : !edition ? (
-        <p className={card}>No hay porras disponibles por ahora.</p>
-      ) : (
-        <>
-          <div className={card}>
-            {editions.length > 1 && <label className="mb-4 block font-semibold">Edición
-              <select className="ml-2 rounded-lg border p-2 dark:bg-slate-900" value={selected} disabled={saving} onChange={(event) => {
-                setSelected(event.target.value); setNotice(''); setBallotError('');
-              }}>
-                {editions.map(item => <option key={item.slug} value={item.slug}>{item.title}</option>)}
-              </select>
-            </label>}
-            <h3 className="text-2xl font-bold">{edition.title}</h3>
-            <p className="my-1 font-semibold">{edition.categories.length} categorías · {edition.categories.reduce((sum, c) => sum + c.nominees.length, 0)} nominaciones</p>
-            <p className={muted}>{publishedAt ? 'Resultados publicados' : closed ? 'Porra cerrada. Los resultados aún no se han publicado.' : `Cierre: ${cutoff(edition.closes_at)}`}</p>
-            <a className="inline-block py-2 font-semibold text-blue-700 underline dark:text-blue-300" href={edition.source_url} target="_blank" rel="noreferrer">Nominaciones oficiales</a>
-            {import.meta.env.DEV && !preview && <p role="note" className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-slate-950 dark:text-amber-300">Modo de prueba local conectado a Supabase. Si usas la base de producción, guardarás tu pronóstico real.</p>}
-            {preview ? <p className={muted}>Vista previa de los nominados. Todavía no se pueden guardar pronósticos en este entorno.</p> :
-              !userId && !closed && !publishedAt ? (
-                <p className={muted}>{onSignIn ?
-                  <button type="button" className="font-semibold text-blue-700 underline dark:text-blue-300" onClick={onSignIn}>Inicia sesión</button>
-                  : 'Inicia sesión desde el menú'} para participar. Tus elecciones se mantienen privadas hasta la publicación de los resultados.</p>
-              ) : null}
-            {canPick && <p className={muted}>Al publicarse los resultados, los administradores podrán ver tu nombre de usuario y tus elecciones.</p>}
-            {current?.loadPicksError && <p role="alert">No se pudo cargar tu pronóstico. <button className="underline" onClick={() => setRevision(x => x + 1)}>Reintentar</button></p>}
-          </div>
+      {closed && <AfterVoting key={selected} edition={edition} selection={current}
+        preview={preview} retry={() => setRevision(x => x + 1)} />}
 
-          {publishedAt && (!current ? <p role="status">Cargando clasificación…</p>
-            : current.loadRankingError ? <p role="alert" className={card}>No se pudo cargar la clasificación. <button className="underline" onClick={() => setRevision(x => x + 1)}>Reintentar</button></p>
-            : <AwardStandings key={selected} edition={edition} ranking={current.ranking} />)}
-
-          {!preview && closed && isAdmin && (
-            <details className={card} key={selected + Boolean(publishedAt)} open={!publishedAt}>
-              <summary className="cursor-pointer font-bold">{publishedAt ? 'Corregir resultados oficiales' : 'Introducir resultados oficiales'}</summary>
-              <AwardResults edition={edition} onPublished={() => {
-                setRevision(x => x + 1);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }} />
-            </details>
-          )}
-
-          {!publishedAt && <form onSubmit={save} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {edition.categories.map(category => (
-                <fieldset key={category.key} disabled={!canPick || saving} className={`${card} min-w-0`}>
-                  <legend className="rounded-lg border border-gray-200 bg-white px-2 font-bold dark:border-slate-700 dark:bg-slate-900">{category.label}</legend>
-                  {category.nominees.map(nominee => {
-                    const chosen = picks[category.key] === nominee.key;
-                    return (
-                      <label key={nominee.key} className={`mb-1 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm ${chosen ? 'border-blue-600' : 'border-transparent'} ${canPick ? 'cursor-pointer hover:border-blue-400' : ''}`}>
-                        {userId && !preview && <input type="radio" name={category.key} value={nominee.key}
-                          className="size-4 shrink-0 accent-blue-700" checked={chosen} onChange={() => choose(category.key, nominee.key)} />}
-                        <span className="break-words">
-                          <span className="font-semibold">{nominee.name}</span>
-                          {nominee.work && <span className={`block ${muted}`}>{nominee.work}</span>}
-                          {chosen && <span className="block font-semibold text-blue-700 dark:text-blue-300">Tu elección</span>}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </fieldset>
-              ))}
-            </div>
-            {canPick && <div className={`${card} sticky bottom-2 flex flex-wrap items-center justify-between gap-2 shadow-lg`}>
-              <p>{Object.keys(picks).length} de {edition.categories.length} categorías elegidas</p>
-              <button type="submit" className={button} disabled={saving || !Object.keys(picks).length}>{saving ? 'Guardando…' : 'Guardar mi pronóstico'}</button>
-              {notice && <p role="status">{notice}</p>}
-            </div>}
-            {ballotError && <p role="alert" className={card}>{ballotError}</p>}
-          </form>}
-        </>
+      {!preview && closed && isAdmin && (
+        <details className={card} key={selected + Boolean(publishedAt)}>
+          <summary className="cursor-pointer font-bold">{publishedAt ? 'Corregir resultados oficiales' : 'Introducir resultados oficiales'}</summary>
+          <AwardResults edition={edition} onPublished={() => {
+            setRevision(x => x + 1);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }} />
+        </details>
       )}
+
+      {!closed && <form onSubmit={save} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {edition.categories.map(category => (
+            <fieldset key={category.key} disabled={!canPick || saving} className={`${card} min-w-0`}>
+              <legend className="rounded-lg border border-gray-200 bg-white px-2 font-bold dark:border-slate-700 dark:bg-slate-900">{category.label}</legend>
+              {category.nominees.map(nominee => {
+                const chosen = picks[category.key] === nominee.key;
+                return (
+                  <label key={nominee.key} className={`mb-1 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm ${chosen ? 'border-blue-600' : 'border-transparent'} ${canPick ? 'cursor-pointer hover:border-blue-400' : ''}`}>
+                    {userId && !preview && <input type="radio" name={category.key} value={nominee.key}
+                      className="size-4 shrink-0 accent-blue-700" checked={chosen} onChange={() => choose(category.key, nominee.key)} />}
+                    <span className="break-words">
+                      <span className="font-semibold">{nominee.name}</span>
+                      {nominee.work && <span className={`block ${muted}`}>{nominee.work}</span>}
+                      {chosen && <span className="block font-semibold text-blue-700 dark:text-blue-300">Tu elección</span>}
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          ))}
+        </div>
+        {canPick && <div className={`${card} sticky bottom-2 flex flex-wrap items-center justify-between gap-2 shadow-lg`}>
+          <p>{Object.keys(picks).length} de {edition.categories.length} categorías elegidas</p>
+          <button type="submit" className={button} disabled={saving || !Object.keys(picks).length}>{saving ? 'Guardando…' : 'Guardar mi pronóstico'}</button>
+          {notice && <p role="status">{notice}</p>}
+        </div>}
+        {ballotError && <p role="alert" className={card}>{ballotError}</p>}
+      </form>}
+    </section>
+  );
+}
+
+function AfterVoting({ edition, selection, preview, retry }) {
+  if (edition.published_at) {
+    return (
+      <div className="space-y-4">
+        <h2 className="text-2xl font-black">{edition.title} · Clasificación final</h2>
+        {!selection ? <p role="status">Cargando clasificación…</p>
+          : selection.loadRankingError ? <p role="alert" className={card}>No se pudo cargar la clasificación. <button className="underline" onClick={retry}>Reintentar</button></p>
+          : <AwardStandings edition={edition} ranking={selection.ranking} />}
+      </div>
+    );
+  }
+
+  const picks = selection?.picks || {};
+  const saved = edition.categories.filter(category => picks[category.key]);
+  return (
+    <section aria-label="Votación cerrada" className="space-y-4">
+      <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-5 py-9 text-center text-white">
+        <svg aria-hidden="true" viewBox="0 0 48 48" className="mx-auto mb-4 size-12 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <circle cx="24" cy="24" r="20" /><path d="M24 12v13l8 5" />
+        </svg>
+        <p className="text-sm font-bold uppercase tracking-widest text-amber-300">{edition.title}</p>
+        <h2 className="my-3 text-3xl font-black tracking-tight sm:text-5xl">Votación cerrada</h2>
+        <p className="font-bold text-amber-200">Esperando resultados</p>
+        <p className="mx-auto mt-3 max-w-md text-sm text-slate-200">Cuando se publiquen los premios, aquí verás quién ha ganado la porra y la clasificación completa.</p>
+      </div>
+      {!preview && (!selection ? <p role="status">Consultando tu pronóstico…</p>
+        : selection.loadPicksError ? <p role="alert" className={card}>No se pudo cargar tu pronóstico. <button className="underline" onClick={retry}>Reintentar</button></p>
+        : !saved.length ? <p className={card}>No guardaste ningún pronóstico para esta edición.</p>
+        : <details className={card}>
+          <summary className="cursor-pointer font-bold">Ver mi pronóstico · {saved.length} de {edition.categories.length}</summary>
+          <dl className="mt-3 divide-y divide-gray-200 text-sm">
+            {saved.map(category => {
+              const pick = category.nominees.find(n => n.key === picks[category.key]);
+              return <div key={category.key} className="py-2">
+                <dt className={muted}>{category.label}</dt>
+                <dd className="font-semibold">{[pick?.name, pick?.work].filter(Boolean).join(' · ')}</dd>
+              </div>;
+            })}
+          </dl>
+        </details>)}
     </section>
   );
 }
@@ -263,6 +306,14 @@ function AwardResults({ edition, onPublished }) {
 }
 
 export default function AwardPredictions({ session, isAdmin = false, onSignIn }) {
+  const { award: path } = useParams();
+  const award = awards.find(item => item.path === path);
+  if (path && !award) return <Navigate to="/porras" replace />;
   const userId = !session?.isGuest && !session?.user?.is_anonymous ? session?.user?.id : null;
-  return <EditionBallot key={userId || 'guest'} userId={userId} isAdmin={isAdmin} onSignIn={onSignIn} />;
+  return (
+    <>
+      {award && <Link className="mb-4 inline-block font-semibold text-blue-700 hover:underline dark:text-blue-300" to="/porras">← Todas las porras</Link>}
+      <EditionBallot key={`${userId}-${path}`} award={award} userId={userId} isAdmin={isAdmin} onSignIn={onSignIn} />
+    </>
+  );
 }

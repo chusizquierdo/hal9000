@@ -33,7 +33,7 @@ function Picks({ edition, participant }) {
             <div className="min-w-0 break-words">
               <h5 className="font-bold">{category.label}</h5>
               <p>{nomineeText(category, pick)}</p>
-              {pick !== winner && <p className="mt-1 text-gray-600">Goya para {nomineeText(category, winner)}</p>}
+              {pick !== winner && <p className="mt-1 text-gray-600">Premio para {nomineeText(category, winner)}</p>}
             </div>
             <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold ${status === 'Acierto'
               ? 'bg-emerald-50 text-emerald-800' : status === 'Fallo' ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-700'}`}>

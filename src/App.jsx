@@ -637,7 +637,7 @@ export default function App() {
           <Route path="/match" element={<MatchGame />} />
           <Route path="/polls" element={<PollsView isAdmin={isAdmin} />} />
           <Route element={isAdmin ? <AwardsLayout /> : checkingRole ? <LoadingSection /> : <Navigate to="/" replace />}>
-            <Route path="/porras" element={<AwardPredictions session={session} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />
+            <Route path="/porras/:award?" element={<AwardPredictions session={session} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />
             <Route path="/oscars" element={<OscarArchive />} />
           </Route>
           <Route path="/blu_ray_library" element={<MovieLibraryPage />} />

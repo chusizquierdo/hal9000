@@ -13,7 +13,7 @@ export default function AwardsLayout() {
           <NavLink
             key={to}
             to={to}
-            end
+            end={to !== '/porras'}
             className={({ isActive }) =>
               'rounded-lg border px-3 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 ' +
               (isActive

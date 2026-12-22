@@ -34,17 +34,43 @@ test('el histórico respeta el selector de tema de HAL9000', async ({ page }) =>
 })
 
 test('la vista previa de la porra muestra 28 categorías sin activar Supabase', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-06T17:00:00Z'))
   const calls = []
   page.on('request', request => {
     if (/\/rest\/v1\/award_prediction_/.test(request.url())) calls.push(request.method())
   })
   await page.goto('/porras')
+  await page.getByRole('link', {name:/Premios Goya/}).click()
+  await expect(page).toHaveURL('/porras/goya')
   await expect(page.getByRole('heading', { name: 'Goya 2027', exact: true })).toBeVisible()
   await expect(page.getByText('Vista previa de los nominados.', { exact: false })).toBeVisible()
   await expect(page.getByRole('group')).toHaveCount(28)
   await expect(page.getByRole('group', { name: 'Mejor película', exact: true }).getByText('La bola negra', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Guardar mi pronóstico', exact: true })).toHaveCount(0)
   expect(calls).toEqual([])
+})
+
+test('Porras muestra los tres logotipos y cada premio tiene su propia página', async ({page}, testInfo) => {
+  await page.goto('/porras')
+  const chooser = page.getByRole('region', {name:'Porras de cine y televisión'})
+  await expect(chooser.getByRole('link')).toHaveCount(3)
+  await expect(chooser.locator('img')).toHaveCount(3)
+  await chooser.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())))
+  await expect(page.locator('fieldset')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width)
+  await page.screenshot({path:testInfo.outputPath('porras.png'), fullPage:true})
+  for (const [path, name] of [['oscars', 'Premios Óscar'], ['emmys', 'Premios Emmy']]) {
+    await chooser.getByRole('link', {name:new RegExp(name)}).click()
+    await expect(page).toHaveURL('/porras/' + path)
+    await expect(page.getByRole('heading', {name:name + ' 2027'})).toBeVisible()
+    await expect(page.getByText('Pendiente de nominaciones')).toBeVisible()
+    await expect(page.getByRole('link', {name:'Porras', exact:true})).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('fieldset')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('heading', {name:name + ' 2027'})).toBeVisible()
+    await page.getByRole('link', {name:/Todas las porras/}).click()
+    await expect(chooser).toBeVisible()
+  }
 })
 
 for (const member of [false, true]) {
@@ -58,7 +84,7 @@ for (const member of [false, true]) {
           requests.push(request.url())
         }
       })
-      for (const route of ['/porras', '/oscars']) {
+      for (const route of ['/porras', '/porras/goya', '/porras/oscars', '/porras/emmys', '/oscars']) {
         await page.goto(route)
         await expect(page).toHaveURL('/')
         await expect(page.getByRole('heading', { name: 'Feed de Reseñas' })).toBeVisible()
