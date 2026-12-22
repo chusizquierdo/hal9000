@@ -3,7 +3,7 @@ export const sections = {
   '/rankings': 'Rankings Globales', '/upcoming': 'No se han encontrado estrenos',
   '/trailers': 'Próximos Tráilers', '/suggestions': 'Mis plataformas',
   '/news': 'Noticias de Cine', '/leaderboard': 'Panel Global de Rankings',
-  '/polls': 'No hay encuestas activas', '/blu_ray_library': 'Videoteca Digital',
+  '/porras': 'Porras de cine y televisión', '/blu_ray_library': 'Videoteca Digital',
   '/quiz': 'Trivia System', '/pixel': 'Rostro:', '/timeline': 'Reordenación de vectores cronológicos',
   '/wordle': 'Wordle de Cine', '/soup': 'Selecciona el nivel de dificultad',
   '/match': 'Modo Fácil', '/contact': 'Contactar con el Administrador',

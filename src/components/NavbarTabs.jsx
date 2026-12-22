@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
-export default function NavbarTabs({ activeTab, onTabChange, isAdmin = false }) {
+export default function NavbarTabs({ activeTab, onTabChange }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMobileGamesOpen, setIsMobileGamesOpen] = useState(false);
   const [isDesktopGamesOpen, setIsDesktopGamesOpen] = useState(false);
@@ -20,7 +20,6 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin = false }) 
     'wordle': 'wordle',
     'soup': 'soup',
     'match': 'match',
-    'polls': 'polls',
     'oscars': 'porras',
     'blu_ray_library': 'blu_ray_library'
   };
@@ -38,6 +37,7 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin = false }) 
     { id: 'feed', label: 'Biblioteca' },
     { id: 'rankings', label: 'Tops' },
     { id: 'leaderboard', label: 'Ranking de Críticos' },
+    { id: 'porras', label: 'Premios' },
     { id: 'upcoming', label: 'Próximos Estrenos' },
     { id: 'trailers', label: 'Próximos Trailers' },
     { id: 'suggestions', label: '¿Qué ver?' },
@@ -48,8 +48,6 @@ export default function NavbarTabs({ activeTab, onTabChange, isAdmin = false }) 
   const mainTabs = [
     ...baseTabs,
     { id: 'news', label: 'Noticias' },
-    { id: 'polls', label: 'Encuestas' },
-    ...(isAdmin ? [{ id: 'porras', label: 'Premios' }] : []),
   ];
 
   const gameTabs = [

@@ -30,7 +30,6 @@ const TimelineGame = lazy(() => import('./games/TimelineGame.jsx'));
 const Wordle = lazy(() => import('./games/Wordle.jsx'));
 const SopaLetras = lazy(() => import('./games/SopaLetras.jsx'));
 const MatchGame = lazy(() => import('./games/MatchGame.jsx'));
-const PollsView = lazy(() => import('./pages/PollsView.jsx'));
 const AwardPredictions = lazy(() => import('./pages/AwardPredictions.jsx'));
 const OscarArchive = lazy(() => import('./pages/OscarArchive.jsx'));
 const MovieLibraryPage = lazy(() => import('./pages/MovieLibraryPage.jsx'));
@@ -204,7 +203,6 @@ export default function App() {
 
   const [profileRole, setProfileRole] = useState(null);
   const userId = session?.isGuest ? null : session?.user?.id;
-  const checkingRole = session === undefined || (userId && profileRole?.userId !== userId);
   const isAdmin = Boolean(userId && profileRole?.userId === userId && profileRole.role === 'admin');
   const [suggestionCount, setSuggestionCount] = useState(0);
   const [newReviews, setNewReviews] = useState([]);
@@ -551,7 +549,7 @@ export default function App() {
             </div>
           </div>
         </nav>
-        <NavbarTabs isAdmin={isAdmin} activeTab={activeTab} onTabChange={handleTabChange} />
+        <NavbarTabs activeTab={activeTab} onTabChange={handleTabChange} />
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -635,8 +633,8 @@ export default function App() {
           <Route path="/wordle" element={<Wordle user={session && !session.isGuest ? session.user : null} />} />
           <Route path="/soup" element={<SopaLetras user={session && !session.isGuest ? session.user : null} />} />
           <Route path="/match" element={<MatchGame />} />
-          <Route path="/polls" element={<PollsView isAdmin={isAdmin} />} />
-          <Route element={isAdmin ? <AwardsLayout /> : checkingRole ? <LoadingSection /> : <Navigate to="/" replace />}>
+          <Route path="/polls" element={<Navigate to="/" replace />} />
+          <Route element={<AwardsLayout />}>
             <Route path="/porras/:award?" element={<AwardPredictions session={session} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />
             <Route path="/oscars" element={<OscarArchive />} />
           </Route>

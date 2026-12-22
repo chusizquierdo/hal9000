@@ -11,13 +11,6 @@ for (const [path, content] of Object.entries(sections)) {
   })
 }
 
-test('crear encuesta sin publicarla', async ({page})=>{
-  await page.goto('/polls')
-  await page.getByRole('button',{name:/Crear Encuesta/i}).click()
-  await page.getByPlaceholder('¿Qué quieres preguntar?').fill('¿Qué vemos?')
-  await expect(page.getByPlaceholder('Opción 2')).toBeEditable()
-})
-
 test('iniciar sopa de letras', async ({page})=>{
   await page.goto('/soup')
   await page.getByRole('button',{name:/Fácil/i}).click()

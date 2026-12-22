@@ -49,6 +49,7 @@ function Picks({ edition, participant }) {
 
 export default function AwardStandings({ edition, ranking }) {
   const leaders = ranking.filter(person => person.place === 1);
+  const others = ranking.filter(person => person.place !== 1);
   const total = edition.categories.length;
   return (
     <section aria-label="Resultados de la porra" className="space-y-4 text-gray-900">
@@ -65,9 +66,17 @@ export default function AwardStandings({ edition, ranking }) {
             {leaders.map(person => person.username).join(' · ')}
           </h3>
           <p className="text-xl font-bold text-amber-200 sm:text-2xl">{leaders[0].points} de {total} aciertos</p>
+          {leaders.map((person, i) => (
+            <details key={i} className="mx-auto mt-4 max-w-xl rounded-2xl bg-white text-left text-gray-900">
+              <summary className="cursor-pointer break-words p-3 text-center font-bold text-blue-700">
+                {leaders.length === 1 ? 'Ver pronóstico ganador' : 'Ver pronóstico de ' + person.username}
+              </summary>
+              <Picks edition={edition} participant={person} />
+            </details>
+          ))}
         </div>
       )}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+      {(others.length > 0 || !ranking.length) && <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="p-5">
           <h3 className="text-xl font-black">Clasificación</h3>
           <p className="mt-1 text-sm text-gray-600">{ranking.length
@@ -75,7 +84,7 @@ export default function AwardStandings({ edition, ranking }) {
             : 'No hubo participantes en esta edición.'}</p>
         </div>
         <ol className="divide-y divide-gray-200">
-          {ranking.map((participant, index) => (
+          {others.map((participant, index) => (
             <li key={index} className="border-t border-gray-100">
               <details>
                 <summary className="flex cursor-pointer items-center gap-3 p-4 hover:bg-gray-50 sm:gap-5">
@@ -94,7 +103,7 @@ export default function AwardStandings({ edition, ranking }) {
             </li>
           ))}
         </ol>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js'
 
-const FIELDS = 'Ceremony,Year,CanonicalCategory,Category,Film,Name,Detail'
+const FIELDS = 'Ceremony,Year,CanonicalCategory,Category,Film,FilmId,Name,Detail'
 export const OSCAR_PAGE_SIZE = 24
 
 const CATEGORY_LABELS = {
@@ -93,50 +93,36 @@ export async function fetchLatestOscarEdition(signal) {
   return data?.[0] ?? null
 }
 
-// Escape SQL LIKE wildcards, then quote the full value for PostgREST's OR grammar.
-// Asterisks are an alternate wildcard in PostgREST; treat them as word separators.
-export const normalizeOscarSearch = (value) => value.replace(/\*/g, ' ').trim().slice(0, 100)
-
-export function oscarSearchFilter(value) {
-  const term = normalizeOscarSearch(value)
-  if (!term) return ''
-  const literal = term.replace(/[\\%_]/g, '\\$&')
-  const pattern = `"${`%${literal}%`.replace(/[\\"]/g, '\\$&')}"`
-  return `Film.ilike.${pattern},Name.ilike.${pattern}`
-}
-
-export function oscarMatchLabels(row, value) {
-  const term = normalizeOscarSearch(value).toLocaleLowerCase('es')
-  if (!term) return []
-  const labels = []
-  const matches = text => typeof text === 'string' && text.toLocaleLowerCase('es').includes(term)
-  if (matches(row.Film)) labels.push('Película')
-  if (matches(row.Name)) {
-    const category = row.CanonicalCategory || row.Category || ''
-    if (/^ACTRESS\b/i.test(category)) labels.push('Actriz')
-    else if (/^ACTOR\b/i.test(category)) labels.push('Actor')
-    else if (/^DIRECTING\b/i.test(category)) labels.push('Director/a')
-    else labels.push('Persona o entidad premiada')
-  }
-  return labels
-}
-
-export async function fetchOscarWinners({ ceremony, category, search = '', page, signal }) {
-  let query = supabase.from('historic_oscars').select(FIELDS, { count: 'exact' }).eq('Winner', 'True')
-  if (ceremony) query = query.eq('Ceremony', ceremony)
-  if (category) query = query.eq('CanonicalCategory', category)
-  const searchFilter = oscarSearchFilter(search)
-  if (searchFilter) query = query.or(searchFilter)
-  const offset = page * OSCAR_PAGE_SIZE
-  const { data, count, error } = await query
+function winnerQuery() {
+  return supabase.from('historic_oscars').select(FIELDS, { count: 'exact' }).eq('Winner', 'True')
     .order('Ceremony', { ascending: false })
     .order('CanonicalCategory')
     .order('Category')
     .order('Film')
+    .order('FilmId')
     .order('Name')
     .order('Detail')
-    .range(offset, offset + OSCAR_PAGE_SIZE - 1)
-    .abortSignal(signal)
+}
+
+export async function fetchOscarWinners({ ceremony, category, page, signal }) {
+  let query = winnerQuery()
+  if (ceremony) query = query.eq('Ceremony', ceremony)
+  if (category) query = query.eq('CanonicalCategory', category)
+  const offset = page * OSCAR_PAGE_SIZE
+  const { data, count, error } = await query.range(offset, offset + OSCAR_PAGE_SIZE - 1).abortSignal(signal)
   if (error) throw error
   return { winners: data || [], total: count ?? data?.length ?? 0 }
+}
+
+// Solo al buscar. Se lee una vez por visita y se agrupa antes de paginar la interfaz.
+export async function fetchOscarSearchIndex(signal) {
+  const rows = []
+  do {
+    const { data, count, error } = await winnerQuery().range(rows.length, rows.length + 999).abortSignal(signal)
+    if (error) throw error
+    if (!data.length) break
+    rows.push(...data)
+    if (rows.length >= count) break
+  } while (!signal.aborted)
+  return rows
 }

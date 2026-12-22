@@ -30,6 +30,10 @@ async function mockPorra(page, db, closed = false, closesAt = '2099-12-31T23:59:
   })
   await page.route('https://test.invalid/rest/v1/rpc/award_prediction_results', async route => {
     expect(route.request().postDataJSON()).toEqual({ edition_id: edition.slug })
+    if (!edition.published_at) return route.fulfill({json:[
+      {username:'Luna', picks:{pelicula:'2'}, mine:false},
+      {username:'Tester', picks, mine:true}
+    ], headers})
     return route.fulfill({ json: [
       { place: 1, username: 'Tester', points: 1, picks },
       { place: 2, username: 'Luna', points: 0, picks: {pelicula:'2'} },
@@ -118,7 +122,7 @@ test('Goya: muestra el podio, los empates y el detalle de los aciertos', async (
   const results = page.getByRole('region', {name:'Resultados de la porra'})
   await expect(results.getByRole('heading', {name:'Clara'})).toBeVisible()
   await expect(results.getByText('24 de 28 aciertos')).toBeVisible()
-  await expect(results.locator('summary')).toHaveText([/1ºClara.*24\/28/, /2ºMarcos.*21\/28/, /3ºLuna.*18\/28/, /3ºPablo.*18\/28/])
+  await expect(results.locator('summary')).toHaveText([/Ver pronóstico ganador/, /2ºMarcos.*21\/28/, /3ºLuna.*18\/28/, /3ºPablo.*18\/28/])
   await results.screenshot({path:testInfo.outputPath('clasificacion-simulada.png')})
   await results.locator('summary').first().click()
   await results.getByLabel('Pronósticos de Clara').selectOption('Acierto')
@@ -129,7 +133,7 @@ test('Goya: muestra el podio, los empates y el detalle de los aciertos', async (
   await expect(results.getByRole('heading', {name:'Clara · Marcos'})).toBeVisible()
 })
 
-test('Goya: al llegar la hora sin recargar solo se puede consultar el voto guardado', async ({page,db}) => {
+test('Goya: al llegar la hora sin recargar se pueden consultar los votos guardados', async ({page,db}) => {
   await page.clock.install({time:new Date('2027-02-06T17:55:00Z')})
   const writes = await mockPorra(page, db, false, '2027-02-06T18:00:00Z')
   await page.goto('/porras/goya')
@@ -153,6 +157,10 @@ test('Goya: al llegar la hora sin recargar solo se puede consultar el voto guard
   await page.route('**/rest/v1/award_prediction_editions?*', route => route.fulfill({
     json: [{...demo, winners, published_at:'2027-02-06T18:00:10Z'}],
     headers: {'access-control-allow-origin':'*'}
+  }))
+  await page.route('**/rest/v1/rpc/award_prediction_results', route => route.fulfill({
+    json:[{place:1, username:'Tester', points:1, picks:{pelicula:'1'}}],
+    headers:{'access-control-allow-origin':'*'}
   }))
   await page.clock.fastForward(61000)
   await expect(page.getByRole('heading', {name:'Tester'})).toBeVisible()
@@ -209,4 +217,63 @@ test('Goya cambia de estado en el selector al llegar las 18 h de Canarias', asyn
   await expect(goya).toContainText('Participar en la porra')
   await page.clock.fastForward(301000)
   await expect(goya).toContainText('Votación cerrada')
+})
+
+test.describe('Participante sin permisos de administración', () => {
+  test.use({member:true})
+  test('Goya: edita hasta el cierre y después consulta los otros pronósticos sin poder publicar', async ({page,db}) => {
+    await page.clock.install({time:new Date('2027-02-06T17:55:00Z')})
+    const writes = await mockPorra(page, db, false, demo.closes_at)
+    const calls = []
+    page.on('request', req => { if(req.url().endsWith('rpc/award_prediction_results')) calls.push(req.url()) })
+    await page.goto('/porras/goya')
+    const save = page.getByRole('button',{name:'Guardar mi pronóstico'})
+    for (const title of ['La bola negra','5 minutos más']) {
+      await page.getByRole('radio',{name:title, exact:true}).check()
+      await save.click()
+      await expect(page.getByText('Pronóstico guardado.', {exact:false})).toBeVisible()
+    }
+    expect(calls).toHaveLength(0)
+    await page.clock.fastForward(301000)
+    await expect(page.getByText('Esperando resultados')).toBeVisible()
+    await expect(page.getByRole('radio')).toHaveCount(0)
+    await expect(page.getByText('Introducir resultados oficiales')).toHaveCount(0)
+    await page.getByText('Luna · 1 de 28').click()
+    await expect(page.getByText('El director', {exact:true})).toBeVisible()
+    await expect(page.getByText('Ganador de la porra')).toHaveCount(0)
+    await expect(page.getByText('Acierto',{exact:true})).toHaveCount(0)
+    expect(writes).toHaveLength(2)
+  })
+})
+
+test.describe('Visitante', () => {
+  test.use({member:false})
+  test('Goya: consulta sin votar y solo ve los votos ajenos cuando ya hay resultados', async ({page,db}) => {
+    const writes = await mockPorra(page, db)
+    const calls = []
+    page.on('request', req => { if (/award_prediction_(ballots|results)/.test(req.url())) calls.push(req.url()) })
+    await page.goto('/porras/goya')
+    await expect(page.getByRole('group')).toHaveCount(28)
+    await expect(page.getByRole('radio')).toHaveCount(0)
+    await expect(page.getByRole('button',{name:'Inicia sesión',exact:true})).toBeVisible()
+    const headers = {'access-control-allow-origin':'*'}
+    const edition = {...demo, closes_at:'2000-01-01T10:00:00Z'}
+    await page.route('**/rest/v1/award_prediction_editions?*', route=>route.fulfill({json:[edition],headers}))
+    await page.reload()
+    await expect(page.getByText('Esperando resultados')).toBeVisible()
+    await expect(page.locator('main summary')).toHaveCount(0)
+    expect(calls).toHaveLength(0)
+    edition.published_at = '2000-01-02T10:00:00Z'
+    edition.winners = Object.fromEntries(demo.categories.map(c => [c.key,'1']))
+    await page.route('**/rest/v1/rpc/award_prediction_results', route => route.fulfill({json:[
+      {place:1, username:'Tester', points:1, picks:{pelicula:'1'}},
+      {place:2, username:'Luna', points:0, picks:{pelicula:'2'}}
+    ],headers}))
+    await page.reload()
+    await expect(page.getByRole('heading', {name:'Tester'})).toBeVisible()
+    await page.getByText('Ver pronóstico ganador').click()
+    await expect(page.getByText('5 minutos más',{exact:true})).toBeVisible()
+    await expect(page.getByText('Corregir resultados oficiales')).toHaveCount(0)
+    expect(writes).toEqual([])
+  })
 })

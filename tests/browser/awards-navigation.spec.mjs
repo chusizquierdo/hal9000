@@ -2,7 +2,7 @@ import { test, expect } from './fixture.mjs'
 
 test.use({ member: 'admin' })
 
-test('Premios enlaza las dos secciones desde el menú de administración', async ({ page }) => {
+test('Premios enlaza las dos secciones desde la navegación principal', async ({ page }) => {
   await page.goto('/')
   const mobile = page.viewportSize().width < 768
   if (mobile) await page.getByRole('button', { name: /Sección:/ }).click()
@@ -73,26 +73,29 @@ test('Porras muestra los tres logotipos y cada premio tiene su propia página', 
   }
 })
 
-for (const member of [false, true]) {
-  test.describe(member ? 'Cuenta sin permisos' : 'Sin sesión', () => {
+for (const member of [false, true, 'admin']) {
+  test.describe(member === 'admin' ? 'Administrador' : member ? 'Cuenta registrada' : 'Sin sesión', () => {
     test.use({ member })
 
-    test('Premios queda oculto y los enlaces directos vuelven al inicio sin cargar datos', async ({ page }) => {
+    test('Premios es la cuarta opción y Encuestas queda oculto incluso por URL', async ({ page }) => {
       const requests = []
       page.on('request', request => {
-        if (/\/(AwardPredictions-|OscarArchive-|historic_oscars|award_prediction_)/.test(request.url())) {
-          requests.push(request.url())
-        }
+        if (/\/(PollsView-|polls\?|poll_options\?|user_votes\?)/.test(request.url())) requests.push(request.url())
       })
-      for (const route of ['/porras', '/porras/goya', '/porras/oscars', '/porras/emmys', '/oscars']) {
-        await page.goto(route)
-        await expect(page).toHaveURL('/')
-        await expect(page.getByRole('heading', { name: 'Feed de Reseñas' })).toBeVisible()
-        if (page.viewportSize().width < 768) await page.getByRole('button', { name: /Sección:/ }).click()
-        await expect(page.getByRole('button', { name: 'Encuestas' })).toBeVisible()
-        await expect(page.getByRole('button', { name: /Premios/ })).toHaveCount(0)
-        await expect(page.getByRole('navigation', { name: 'Secciones de premios' })).toHaveCount(0)
-      }
+      await page.clock.setFixedTime(new Date('2027-01-02T18:00:00Z'))
+      await page.goto('/polls')
+      await expect(page).toHaveURL('/')
+      if (page.viewportSize().width < 768) await page.getByRole('button', { name: /Sección:/ }).click()
+      await expect(page.getByRole('button', { name: 'Encuestas' })).toHaveCount(0)
+      const awards = page.getByRole('button', {name:'Premios', exact:true})
+      await expect(awards).toBeVisible()
+      expect(await awards.evaluate(el => Array.from(el.parentElement.children).indexOf(el))).toBe(3)
+      await awards.click()
+      await expect(page.getByRole('heading', {name:'Porras de cine y televisión'})).toBeVisible()
+      await page.getByRole('link', {name:/Premios Goya/}).click()
+      await expect(page.getByRole('heading', {name:'Goya 2027'})).toBeVisible()
+      await page.goto('/oscars')
+      await expect(page.getByRole('heading', {name:'Histórico de los Óscar'})).toBeVisible()
       expect(requests).toEqual([])
     })
   })

@@ -122,18 +122,6 @@ test.describe('administración simulada',()=>{
     await expect(page.getByPlaceholder(/Filtrar sugerencias/)).toHaveValue('')
     await expect(page.getByText(/No hay sugerencias/)).toBeVisible()
   })
-  test('crear encuesta y votar',async ({page,db})=>{
-    await page.goto('/polls')
-    await button(page,/Crear Encuesta/i).click()
-    await page.getByPlaceholder('¿Qué quieres preguntar?').fill('¿Qué vemos?')
-    await page.getByPlaceholder('Opción 1').fill('Cine local')
-    await page.getByPlaceholder('Opción 2').fill('Serie local')
-    await button(page,/Guardar Encuesta/i).click()
-    await button(page,/Serie local/).click()
-    await expect.poll(()=>db.user_votes.length).toBe(1)
-    expect(db.user_votes[0]).toMatchObject({poll_id:1,option_id:2,user_id:db.user.id})
-    await expect(page.getByText(/100%/).first()).toBeVisible()
-  })
 })
 
 test('iniciar sesión desde la ruta privada conserva el destino',async ({page})=>{

@@ -69,17 +69,19 @@ function EditionBallot({ award, userId, isAdmin, onSignIn }) {
     let live = true;
     const controller = new AbortController();
     async function fetchSelection() {
-      const [ballot, ranking] = await Promise.all([
-        userId && !publishedAt ? supabase.from('award_prediction_ballots').select('picks')
-          .eq('edition_slug', selected).eq('user_id', userId).maybeSingle().abortSignal(controller.signal)
-          : { data: null, error: null },
-        publishedAt ? supabase.rpc('award_prediction_results', { edition_id: selected }).abortSignal(controller.signal)
-          : { data: [], error: null }
-      ]);
+      const response = closed
+        ? (publishedAt || userId
+          ? await supabase.rpc('award_prediction_results', { edition_id: selected }).abortSignal(controller.signal)
+          : { data: [] })
+        : (userId
+          ? await supabase.from('award_prediction_ballots').select('picks')
+            .eq('edition_slug', selected).eq('user_id', userId).maybeSingle().abortSignal(controller.signal)
+          : { data: null });
       if (!live) return;
       setSelection({
-        edition, closed, picks: ballot.data?.picks || {}, ranking: ranking.data || [],
-        loadPicksError: !!ballot.error, loadRankingError: !!ranking.error
+        edition, closed, picks: !closed ? response.data?.picks || {} : {},
+        ranking: closed ? response.data || [] : [],
+        loadPicksError: !closed && !!response.error, loadRankingError: closed && !!response.error
       });
     }
     void fetchSelection();
@@ -98,7 +100,9 @@ function EditionBallot({ award, userId, isAdmin, onSignIn }) {
   }, [nextClose, clock]);
 
   // Al cerrar, volver a leer el voto guardado y descartar cambios sin enviar.
-  const current = selection && selection.edition === edition && selection.closed === closed ? selection : null;
+  // Mantener los desplegables abiertos durante las comprobaciones periódicas.
+  const sameStage = closed && selection?.edition.published_at === publishedAt;
+  const current = selection?.closed === closed && (selection.edition === edition || sameStage) ? selection : null;
   const picks = current?.picks || {};
   const canPick = Boolean(userId && !preview && current && !current.loadPicksError && !closed);
   const waiting = editions?.some(item => !item.published_at && clock >= Date.parse(item.closes_at));
@@ -159,14 +163,14 @@ function EditionBallot({ award, userId, isAdmin, onSignIn }) {
           !userId ? (
             <p className={muted}>{onSignIn ?
               <button type="button" className="font-semibold text-blue-700 underline dark:text-blue-300" onClick={onSignIn}>Inicia sesión</button>
-              : 'Inicia sesión desde el menú'} para participar. Tus elecciones se mantienen privadas hasta la publicación de los resultados.</p>
+              : 'Inicia sesión desde el menú'} para participar.</p>
           ) : null}
-        {canPick && <p className={muted}>Al publicarse los resultados, los administradores podrán ver tu nombre de usuario y tus elecciones.</p>}
+        {!preview && <p className={muted}>Puedes cambiar tu pronóstico hasta el cierre. Después, las cuentas registradas podrán ver tu nombre de usuario y tus elecciones. Al publicarse los resultados, los pronósticos y la clasificación serán públicos.</p>}
         {current?.loadPicksError && <p role="alert">No se pudo cargar tu pronóstico. <button className="underline" onClick={() => setRevision(x => x + 1)}>Reintentar</button></p>}
       </div>}
 
       {closed && <AfterVoting key={selected} edition={edition} selection={current}
-        preview={preview} retry={() => setRevision(x => x + 1)} />}
+        preview={preview} userId={userId} onSignIn={onSignIn} retry={() => setRevision(x => x + 1)} />}
 
       {!preview && closed && isAdmin && (
         <details className={card} key={selected + Boolean(publishedAt)}>
@@ -211,7 +215,37 @@ function EditionBallot({ award, userId, isAdmin, onSignIn }) {
   );
 }
 
-function AfterVoting({ edition, selection, preview, retry }) {
+function ClosedPicks({ edition, participants }) {
+  const mine = participants.find(person => person.mine);
+  const others = participants.filter(person => !person.mine);
+  return (
+    <div className="space-y-3">
+      <h3 className="text-xl font-black">Pronósticos de los participantes</h3>
+      {!mine && <p className={muted}>No guardaste ningún pronóstico para esta edición.</p>}
+      {(mine ? [mine, ...others] : others).map((person, i) => {
+        const saved = edition.categories.filter(category => person.picks[category.key]);
+        return (
+          <details key={person.username + i} className={card}>
+            <summary className="cursor-pointer break-words font-bold">
+              {person.mine ? 'Ver mi pronóstico' : person.username} · {saved.length} de {edition.categories.length}
+            </summary>
+            <dl className="mt-3 divide-y divide-gray-200 text-sm">
+              {saved.map(category => {
+                const pick = category.nominees.find(n => n.key === person.picks[category.key]);
+                return <div key={category.key} className="py-2">
+                  <dt className={muted}>{category.label}</dt>
+                  <dd className="font-semibold">{[pick?.name, pick?.work].filter(Boolean).join(' · ')}</dd>
+                </div>;
+              })}
+            </dl>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
+function AfterVoting({ edition, selection, preview, userId, onSignIn, retry }) {
   if (edition.published_at) {
     return (
       <div className="space-y-4">
@@ -223,8 +257,6 @@ function AfterVoting({ edition, selection, preview, retry }) {
     );
   }
 
-  const picks = selection?.picks || {};
-  const saved = edition.categories.filter(category => picks[category.key]);
   return (
     <section aria-label="Votación cerrada" className="space-y-4">
       <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-5 py-9 text-center text-white">
@@ -236,21 +268,11 @@ function AfterVoting({ edition, selection, preview, retry }) {
         <p className="font-bold text-amber-200">Esperando resultados</p>
         <p className="mx-auto mt-3 max-w-md text-sm text-slate-200">Cuando se publiquen los premios, aquí verás quién ha ganado la porra y la clasificación completa.</p>
       </div>
-      {!preview && (!selection ? <p role="status">Consultando tu pronóstico…</p>
-        : selection.loadPicksError ? <p role="alert" className={card}>No se pudo cargar tu pronóstico. <button className="underline" onClick={retry}>Reintentar</button></p>
-        : !saved.length ? <p className={card}>No guardaste ningún pronóstico para esta edición.</p>
-        : <details className={card}>
-          <summary className="cursor-pointer font-bold">Ver mi pronóstico · {saved.length} de {edition.categories.length}</summary>
-          <dl className="mt-3 divide-y divide-gray-200 text-sm">
-            {saved.map(category => {
-              const pick = category.nominees.find(n => n.key === picks[category.key]);
-              return <div key={category.key} className="py-2">
-                <dt className={muted}>{category.label}</dt>
-                <dd className="font-semibold">{[pick?.name, pick?.work].filter(Boolean).join(' · ')}</dd>
-              </div>;
-            })}
-          </dl>
-        </details>)}
+      {!preview && (!userId
+        ? <p className={card}><button type="button" className="font-semibold underline" onClick={onSignIn}>Inicia sesión</button> para ver los pronósticos antes de la publicación de los resultados.</p>
+        : !selection ? <p role="status">Consultando los pronósticos…</p>
+        : selection.loadRankingError ? <p role="alert" className={card}>No se pudieron cargar los pronósticos. <button className="underline" onClick={retry}>Reintentar</button></p>
+        : <ClosedPicks edition={edition} participants={selection.ranking} />)}
     </section>
   );
 }

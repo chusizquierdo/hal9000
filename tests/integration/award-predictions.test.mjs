@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const migration = new URL('../../supabase/migrations/20261222193021_award_predictions.sql', import.meta.url);
 const update = new URL('../../supabase/migrations/20261222202731_goya_categories_and_admin_results.sql', import.meta.url);
+const opening = new URL('../../supabase/migrations/20261222215500_public_awards_and_closed_predictions.sql', import.meta.url);
 const seed = new URL('../../src/data/goya2027.json', import.meta.url);
 const viewer = '00000000-0000-0000-0000-000000000001';
 const other = '00000000-0000-0000-0000-000000000002';
@@ -91,9 +92,38 @@ test('Goya ballots: preview seed, account privacy, closing, official results and
     await assert.rejects(() => save(admin, { sonido: '8' }), {code:'23514'});
     assert.equal((await db.query('select * from public.award_prediction_ballots')).rows.length, 1);
     assert.equal((await publish(winners)).rows.length, 0);
-    await db.exec("reset role; update public.award_prediction_editions set closes_at=now()-interval '1 hour'");
+
+    await db.exec('reset role');
+    await db.exec(await readFile(opening, 'utf8'));
+    await switchUser();
+    assert.equal((await db.query('select * from public.award_prediction_editions')).rows.length, 1);
+    await assert.rejects(() => db.query('select * from public.award_prediction_ballots'), { code:'42501' });
+    assert.deepEqual(await results(), []);
+    await switchUser(viewer, true);
+    await assert.rejects(() => save(viewer, { pelicula:'3' }), {code:'42501'});
+    await switchUser(viewer);
+    await save(viewer, { pelicula:'3' });
+    await save(viewer, { pelicula:'1', direccion:'2' });
+    await assert.rejects(() => save(other, { pelicula:'1' }), {code:'42501'});
+    assert.equal((await db.query('select * from public.award_prediction_ballots')).rows.length, 1);
+    assert.deepEqual(await results(), []);
     await switchUser(admin);
     assert.deepEqual(await results(), []);
+    await db.exec("reset role; update public.award_prediction_editions set closes_at=now()-interval '1 hour'");
+    await switchUser();
+    assert.deepEqual(await results(), []);
+    await switchUser(viewer, true);
+    assert.deepEqual(await results(), []);
+    await switchUser(viewer);
+    const closed = await results();
+    assert.equal(closed.length, 3);
+    assert.deepEqual(closed.find(r => r.mine), { username:'Goya Uno', picks:{pelicula:'1', direccion:'2'}, mine:true });
+    assert.deepEqual(closed.find(r => r.username === 'Goya Dos'), { username:'Goya Dos', picks:{pelicula:'2'}, mine:false });
+    assert.equal((await db.query('select * from public.award_prediction_ballots')).rows.length, 1);
+    await assert.rejects(() => save(viewer, { pelicula:'3' }), {code:'23514'});
+    assert.equal((await publish(winners)).rows.length, 0);
+    await switchUser(admin);
+    assert.equal((await results()).length, 3);
     await assert.rejects(() => save(admin, { pelicula:'3' }), { code:'23514' });
     await assert.rejects(() => publish({ pelicula:'1' }), { code:'23514' });
     assert.equal((await publish(winners)).rows.length, 1);
@@ -103,11 +133,14 @@ test('Goya ballots: preview seed, account privacy, closing, official results and
     assert.deepEqual(ranking[1], {place:1, username:'Goya Uno', points:1, picks:{ pelicula:'1', direccion:'2' }});
     assert.equal((await publish({ ...winners, 'corto-animacion':'2' })).rows.length, 1);
     assert.deepEqual((await results()).map(r => r.points), [2,1,0]);
+    const published = await results();
     await switchUser(other);
-    assert.deepEqual(await results(), []);
+    assert.deepEqual(await results(), published);
+    assert.equal((await publish(winners)).rows.length, 0);
     await assert.rejects(() => db.query('select * from public.award_prediction_ranking($1)', [slug]), {code:'42501'});
     await switchUser();
-    await assert.rejects(results, {code:'42501'});
+    assert.deepEqual(await results(), published);
+    assert.deepEqual(await db.query("select public.award_prediction_results('unknown') as result").then(r => r.rows[0].result), []);
   } finally {
     await db.close();
   }
