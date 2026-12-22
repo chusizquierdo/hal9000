@@ -88,6 +88,7 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
   const picks = current?.picks || {};
   const closed = edition ? clock >= new Date(edition.closes_at).valueOf() : false;
   const canPick = Boolean(userId && !preview && current && !current.loadPicksError && !closed && !publishedAt);
+  const correctPicks = publishedAt ? edition.categories.filter(category => picks[category.key] && picks[category.key] === edition.winners?.[category.key]).length : null;
 
   function choose(category, nominee) {
     setNotice('');
@@ -145,6 +146,7 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
             <h3 className="text-2xl font-bold">{edition.title}</h3>
             <p className={muted}>{publishedAt ? 'Resultados publicados' : closed ? 'Porra cerrada. Los resultados aún no se han publicado.' : `Cierre: ${cutoff(edition.closes_at)}`}</p>
             <a className="inline-block py-2 font-semibold text-blue-700 underline dark:text-blue-300" href={edition.source_url} target="_blank" rel="noreferrer">Nominaciones oficiales</a>
+            {import.meta.env.DEV && !preview && <p role="note" className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-slate-950 dark:text-amber-300">Modo de prueba local conectado a Supabase. Si usas la base de producción, guardarás tu pronóstico real.</p>}
             {preview ? <p className={muted}>Vista previa de los nominados. Todavía no se pueden guardar pronósticos en este entorno.</p> :
               !userId && !closed && !publishedAt ? (
                 <p className={muted}>{onSignIn ?
@@ -170,6 +172,7 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
                           <span className="font-semibold">{nominee.name}</span>
                           {nominee.work && <span className={`block ${muted}`}>{nominee.work}</span>}
                           {winner && <span className="block font-bold text-green-700 dark:text-green-300">Ganó</span>}
+                          {chosen && <span className="block font-semibold text-blue-700 dark:text-blue-300">{winner ? 'Acertaste' : 'Tu elección'}</span>}
                         </span>
                       </label>
                     );
@@ -187,6 +190,7 @@ function EditionBallot({ userId, isAdmin, onSignIn }) {
 
           {publishedAt && <section className={card} aria-labelledby="award-ranking-title">
             <h3 id="award-ranking-title" className="text-xl font-bold">Clasificación</h3>
+            {current && !current.loadPicksError && Object.keys(picks).length > 0 && <p className="mb-3 font-semibold">Tu resultado: {correctPicks} de {edition.categories.length} aciertos.</p>}
             {current?.loadRankingError ? <p role="alert">No se pudo cargar la clasificación.</p> : !current ? <p role="status">Cargando clasificación…</p>
               : current.ranking.length ? <>
                 <p className={`mb-2 ${muted}`}>Resultados de los 100 mejores pronósticos como máximo. Los empates comparten puesto.</p>

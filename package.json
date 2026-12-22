@@ -14,7 +14,9 @@
     "mobile:sync": "npm run build:mobile && cap sync",
     "mobile:ios": "cap open ios",
     "mobile:android": "cap open android",
-    "android:debug": "bash scripts/android-debug.sh"
+    "android:debug": "bash scripts/android-debug.sh",
+    "dev:porras": "VITE_AWARD_PREDICTIONS_LIVE=true vite",
+    "test:awards-live": "playwright test -c tests/browser/playwright.awards.config.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
