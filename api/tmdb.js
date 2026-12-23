@@ -27,7 +27,8 @@ export function createTmdbHandler(getKey, isPreview = () => false) {
       for (const [name, value] of input) {
         if (allowedParams.has(name)) upstream.searchParams.set(name, value);
       }
-      if (upstream.searchParams.has('append_to_response') && upstream.searchParams.get('append_to_response') !== 'credits') return json(res, 400, { error: 'Invalid append_to_response' });
+      const append = upstream.searchParams.get('append_to_response');
+      if (append !== null && append !== 'credits' && !(/^person\/\d+$/.test(path) && append === 'images,external_ids')) return json(res, 400, { error: 'Invalid append_to_response' });
       upstream.searchParams.set('api_key', key);
     } else if (isPreview() && input.get('feed') === '1' && /^(movie|tv)\/\d+$/.test(path)) {
       // Preview has no TMDB key. For feed cards only, reuse the existing
