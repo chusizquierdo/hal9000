@@ -14,6 +14,10 @@ test('ficha enriquecida sin popularidad, muestra Óscar, fotos, enlaces y filmog
   await expect(page.getByRole('heading',{name:'Test Actor'})).toBeVisible();
   await expect(page.getByText('55 años')).toBeVisible();
   await expect(page.getByText('Interpretación')).toBeVisible();
+  await expect(page.getByText('Películas estrenadas')).toBeVisible();
+  await expect(page.getByText('Series estrenadas')).toBeVisible();
+  await expect(page.getByText(/años entre el primer y último crédito/)).toHaveCount(0);
+  await expect(page.getByText('1999–2000', {exact:true})).toHaveCount(0);
   await expect(page.getByText(/Popularidad en la Industria/)).toHaveCount(0);
   await expect(page.getByText('1 premio · 1 nominación')).toBeVisible();
   await expect(page.getByText('Not in credits')).toHaveCount(0);
