@@ -94,9 +94,8 @@ function ArtistProfile({ info, creditsData, onBack }) {
       </div>
     </div>
     {creditsData ? <>
-      <section className={panel}><h2 className="text-xl font-black">Trayectoria</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 text-sm">
+      <section className={panel}><h2 className="text-xl font-black">Trayectoria</h2><div className="mt-3 grid grid-cols-2 gap-3 text-sm">
         <div><strong className="block text-2xl">{stats.movies}</strong>Películas estrenadas</div><div><strong className="block text-2xl">{stats.series}</strong>Series estrenadas</div>
-        {stats.first && <div><strong className="block text-xl">{stats.first}–{stats.last}</strong>{stats.last - stats.first} años entre el primer y último crédito</div>}
       </div><p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Títulos únicos registrados en TMDB, tanto reparto como equipo técnico.</p></section>
       <OscarPanel name={info.name} credits={credits}/>
       {stats.upcoming.length > 0 && <section className={panel}><h2 className="text-xl font-black">Próximos estrenos</h2><ul className="mt-3 space-y-2">{stats.upcoming.map(c => <li key={creditKey(c)} className="flex flex-wrap gap-2 justify-between text-sm"><Link className={blue} to={`/media/${c.media_type}/${c.id}`}>{creditTitle(c)}</Link><span>{dateText(creditDate(c))}</span></li>)}</ul><p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Fechas anunciadas por TMDB, sujetas a cambios.</p></section>}
