@@ -83,6 +83,7 @@ export default function Auth({ onClose }) {
   const [username, setUsername] = useState('');
   const [view, setView] = useState('login'); 
   const [message, setMessage] = useState('');
+  const [mailNotice, setMailNotice] = useState(null);
   const [quote, setQuote] = useState(CINEMA_QUOTES[0]);
 
   useEffect(() => {
@@ -97,6 +98,7 @@ export default function Auth({ onClose }) {
     e.preventDefault();
     setLoading(true);
     setMessage('');
+    setMailNotice(null);
     
     try {
       if (view === 'signup') {
@@ -109,13 +111,15 @@ export default function Auth({ onClose }) {
           setMessage(error.message);
           Sentry.captureException(error); // Monitorizar fallos en el registro de cuentas
         } else {
-          setMessage('¡Registro exitoso! Por favor, verifica tu correo electrónico para activar tu cuenta.');
+          setMessage('¡Tu cuenta ha sido creada!');
+          setMailNotice('signup');
         }
       } else if (view === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (error.message === 'Email not confirmed') {
-            setMessage('⚠️ Tu correo electrónico aún no ha sido verificado. Por favor, haz clic en el enlace que enviamos a tu bandeja de entrada antes de acceder.');
+            setMessage('Tu correo electrónico aún no ha sido verificado.');
+            setMailNotice('unconfirmed');
           } else if (error.message === 'Invalid login credentials') {
             setMessage('❌ Acceso denegado. El correo electrónico o la contraseña son incorrectos.');
           } else {
@@ -131,7 +135,8 @@ export default function Auth({ onClose }) {
           setMessage(error.message);
           Sentry.captureException(error); // Monitorizar problemas con la recuperación de contraseñas
         } else {
-          setMessage('Se ha enviado un enlace de recuperación a tu correo electrónico.');
+          setMessage('Solicitud de recuperación recibida.');
+          setMailNotice('forgot');
         }
       }
     } catch (err) {
@@ -144,7 +149,7 @@ export default function Auth({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 w-full h-full bg-black/90 backdrop-blur-md flex flex-col md:grid md:grid-rows-[auto_1fr_auto] items-center justify-center md:justify-items-center p-4 font-mono text-white overflow-hidden z-[100]">
+    <div className={`fixed inset-0 w-full h-full bg-black/90 backdrop-blur-md flex flex-col md:grid md:grid-rows-[auto_1fr_auto] items-center md:justify-items-center p-4 font-mono text-white z-[100] ${mailNotice ? 'justify-start pt-14 md:pt-4 overflow-y-auto' : 'justify-center overflow-hidden'}`}>
       
       {onClose && (
         <button 
@@ -164,9 +169,30 @@ export default function Auth({ onClose }) {
         <h1 className="text-2xl md:text-4xl font-black mb-6 md:mb-10 text-center tracking-widest text-red-500 uppercase">HAL-9000</h1>
         
         {message ? (
-          <div className="text-center text-red-300 p-4 bg-red-950/30 border border-red-900 rounded-lg max-w-sm mx-auto">
-            <p className="text-sm leading-relaxed font-bold">{message}</p>
-            <button onClick={() => { setMessage(''); setView('login'); }} className="block w-full mt-5 bg-red-900/40 hover:bg-red-900 text-white text-xs py-2 rounded-xl border border-red-700/50 transition-colors uppercase tracking-wider font-bold">Volver al inicio</button>
+          <div className={`text-center p-4 border rounded-lg w-full max-w-sm mx-auto ${mailNotice ? 'text-gray-100 border-gray-700 bg-gray-900' : 'text-red-300 bg-red-950/30 border-red-900'}`}>
+            <p className="text-sm leading-relaxed font-bold" role="status">{message}</p>
+            {mailNotice && (
+              <>
+                <p className="mt-2 text-sm leading-relaxed text-gray-200">
+                  {mailNotice === 'signup'
+                    ? 'Te hemos enviado un correo para activar tu cuenta.'
+                    : mailNotice === 'forgot'
+                      ? 'Si existe una cuenta con ese correo, recibirás un enlace para restablecer la contraseña.'
+                      : 'Confirma tu correo con el enlace que te enviamos antes de iniciar sesión.'}
+                </p>
+                <div role="alert" className="mt-4 flex gap-2 rounded-lg border-2 border-[#facc15] bg-[#fef3c7] p-3 text-left text-[#713f12]">
+                  <span aria-hidden="true" className="shrink-0 text-xl leading-none">⚠</span>
+                  <div>
+                    <p className="text-sm font-extrabold leading-snug">IMPORTANTE: REVISA TU CARPETA DE SPAM</p>
+                    <p className="mt-2 text-xs leading-relaxed">Si no encuentras el correo de HAL9000 en tu bandeja de entrada, revisa «Spam» o «Correo no deseado» y márcalo como «No es spam».</p>
+                  </div>
+                </div>
+                {mailNotice === 'signup' && (
+                  <p className="mt-3 text-xs leading-relaxed text-gray-300">Una vez confirmado tu correo, podrás iniciar sesión.</p>
+                )}
+              </>
+            )}
+            <button onClick={() => { setMessage(''); setMailNotice(null); setView('login'); }} className="block w-full mt-5 bg-red-900/40 hover:bg-red-900 text-white text-xs py-2 rounded-xl border border-red-700/50 transition-colors uppercase tracking-wider font-bold">Volver al inicio</button>
           </div>
         ) : (
           <form onSubmit={handleAuth} className="flex flex-col gap-4 md:gap-4">
