@@ -87,12 +87,14 @@ export default function Auth({ onClose }) {
   const [quote, setQuote] = useState(CINEMA_QUOTES[0]);
 
   useEffect(() => {
+    // El aviso de confirmación debe permanecer completamente estático.
+    if (mailNotice) return;
     const interval = setInterval(() => {
       const randomIndex = Math.floor(Math.random() * CINEMA_QUOTES.length);
       setQuote(CINEMA_QUOTES[randomIndex]);
     }, 6000);
     return () => clearInterval(interval);
-  }, []);
+  }, [mailNotice]);
 
   const handleAuth = async (e) => {
     e.preventDefault();
@@ -149,7 +151,7 @@ export default function Auth({ onClose }) {
   };
 
   return (
-    <div className={`fixed inset-0 w-full h-full bg-black/90 backdrop-blur-md flex flex-col md:grid md:grid-rows-[auto_1fr_auto] items-center md:justify-items-center p-4 font-mono text-white z-[100] ${mailNotice ? 'justify-start pt-14 md:pt-4 overflow-y-auto' : 'justify-center overflow-hidden'}`}>
+    <div className={`fixed inset-0 w-full h-full bg-black/90 backdrop-blur-md flex flex-col md:grid items-center md:justify-items-center p-4 font-mono text-white z-[100] ${mailNotice ? 'justify-start pt-14 md:pt-4 overflow-y-auto md:grid-cols-[minmax(0,1fr)] md:grid-rows-[auto_1fr]' : 'justify-center overflow-hidden md:grid-rows-[auto_1fr_auto]'}`}>
       
       {onClose && (
         <button 
@@ -162,7 +164,7 @@ export default function Auth({ onClose }) {
 
       {/* HAL EYE WITH WORDLE-STYLE ANIMATION */}
       <div className="w-20 h-20 md:w-24 md:h-24 bg-red-600 rounded-full mb-6 md:mb-0 shadow-[0_0_50px_rgba(220,38,38,0.8)] border-4 border-red-800 flex items-center justify-center shrink-0">
-        <div className="w-6 h-6 bg-yellow-400 rounded-full animate-ping opacity-75"></div>
+        <div data-testid="auth-eye-pulse" className={`w-6 h-6 bg-yellow-400 rounded-full opacity-75 ${mailNotice ? '' : 'animate-ping'}`}></div>
       </div>
 
       <div className="w-full max-w-md md:w-[600px] md:h-[480px] p-6 md:p-12 bg-gray-950/80 backdrop-blur-md border border-gray-800 rounded-2xl shadow-2xl flex flex-col justify-center shrink-0">
@@ -227,11 +229,13 @@ export default function Auth({ onClose }) {
         )}
       </div> 
 
-      <div className="h-20 flex items-center justify-center px-4 shrink-0 mt-4 md:mt-0">
-        <p key={quote} className="text-gray-400 italic text-sm md:text-lg text-center animate-fade-in transition-opacity duration-1000 line-clamp-2 px-2">
-          "{quote}"
-        </p>
-      </div>
+      {!mailNotice && (
+        <div className="h-20 flex items-center justify-center px-4 shrink-0 mt-4 md:mt-0">
+          <p data-testid="auth-quote" key={quote} className="text-gray-400 italic text-sm md:text-lg text-center animate-fade-in transition-opacity duration-1000 line-clamp-2 px-2">
+            "{quote}"
+          </p>
+        </div>
+      )}
 
       <style dangerouslySetInnerHTML={{ __html: `
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
