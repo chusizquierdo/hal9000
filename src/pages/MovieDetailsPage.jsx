@@ -3,7 +3,8 @@ import { ensureCatalogItem, saveWithCatalogMetadata } from '../services/catalogM
 import ShareMedia from '../components/ShareMedia.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import { insertReviewOnce } from '../services/reviewWrites.js';
 import { supabase } from '../services/supabaseClient.js';
 import { useNavigate } from 'react-router-dom';
 
@@ -15,6 +16,8 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
   const [reviews, setReviews] = useState([]);
   const [userReview, setUserReview] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [savingReview, setSavingReview] = useState(false);
+  const submittingReview = useRef(false);
   const [comment, setComment] = useState('');
   const [rating, setRating] = useState(5.0);
   
@@ -506,12 +509,12 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
       return;
     }
 
-    const dbItemId = await ensureMediaItemExistsInDb();
-    if (!dbItemId) {
-      return;
-    }
-
+    if (submittingReview.current) return;
+    submittingReview.current = true;
+    setSavingReview(true);
     try {
+      const dbItemId = await ensureMediaItemExistsInDb();
+      if (!dbItemId) return;
       if (userReview) {
         const { error } = await supabase
           .from('reviews')
@@ -524,9 +527,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
         if (error) throw error;
       } else {
-        const { error } = await supabase
-          .from('reviews')
-          .insert({ 
+        const { error } = await insertReviewOnce(supabase, {
             user_id: currentUser.id, 
             media_id: dbItemId, 
             comment, 
@@ -538,10 +539,13 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
       }
 
       setIsEditing(false); 
-      fetchData(); // Recargamos para ver los cambios actualizados
+      await fetchData(); // Recargamos para ver los cambios actualizados
     } catch (err) {
       console.error("❌ Error al procesar tu reseña:", err);
       alert("Hubo un fallo al intentar guardar la reseña en Supabase: " + (err.message || err));
+    } finally {
+      submittingReview.current = false;
+      setSavingReview(false);
     }
   };
 
@@ -829,8 +833,8 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
                     ))}
                   </div>
                 </div>
-                <button onClick={handleSaveReview} className="bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-sm text-sm sm:text-base">
-                  {supabaseItemId ? 'Guardar reseña' : 'Publicar y registrar título'}
+                <button onClick={handleSaveReview} disabled={savingReview} className="bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-sm text-sm sm:text-base">
+                  {savingReview ? 'Guardando...' : supabaseItemId ? 'Guardar reseña' : 'Publicar y registrar título'}
                 </button>
               </div>
             )}

@@ -1,7 +1,8 @@
 import { ensureCatalogItem, saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
+import { insertReviewOnce } from '../services/reviewWrites.js';
 import { supabase } from '../services/supabaseClient.js';
 import * as Sentry from "@sentry/react";
 import MediaSearch from '../components/MediaSearch';
@@ -12,6 +13,7 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
   const [comment, setComment] = useState('');
   const [rating, setRating] = useState(5.0); 
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
   const [isInWatchlist, setIsInWatchlist] = useState(false);
   const [watchlistId, setWatchlistId] = useState(null);
   const [watchlistLoading, setWatchlistLoading] = useState(false);
@@ -281,7 +283,8 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
   // --- FLUJO DE ENVÍO CON MÁXIMO DIAGNÓSTICO ---
   const handleSubmitReview = async (e) => {
     e.preventDefault();
-    if (!selectedMedia) return;
+    if (!selectedMedia || submitting.current) return;
+    submitting.current = true;
     setLoading(true);
     
     try {
@@ -368,9 +371,7 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
             return; 
           }
       } else {
-          const { error: insertError } = await supabase
-            .from('reviews')
-            .insert({ 
+          const { error: insertError } = await insertReviewOnce(supabase, {
               user_id: user.id, 
               media_id: media.id, 
               comment, 
@@ -392,6 +393,7 @@ export default function CreateReviewPage({ userId, onReviewCreated }) {
       Sentry.captureException(catchError);
       alert(`Error al registrar el contenido en la base de datos.\n\nMensaje técnico: ${catchError.message || catchError}`);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
