@@ -1,5 +1,6 @@
 import { ensureCatalogItem } from '../services/catalogMediaFields.js'
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { insertReviewOnce } from '../services/reviewWrites.js';
 import { supabase } from '../services/supabaseClient';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
@@ -7,9 +8,12 @@ export default function ReviewForm({ media, onReviewCreated }) {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
     setLoading(true);
 
     try {
@@ -22,9 +26,7 @@ export default function ReviewForm({ media, onReviewCreated }) {
       if (mediaError) throw mediaError;
 
       // 2. Guardar la reseña
-      const { error: reviewError } = await supabase
-        .from('reviews')
-        .insert({
+      const { error: reviewError } = await insertReviewOnce(supabase, {
           user_id: user.id,
           media_id: mediaItem.id,
           rating,
@@ -41,6 +43,7 @@ export default function ReviewForm({ media, onReviewCreated }) {
       Sentry.captureException(error); // Capturamos fallos en cascada de autenticación, upsert o claves foráneas
       alert(error.message || 'Error inesperado al intentar publicar la reseña.');
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };

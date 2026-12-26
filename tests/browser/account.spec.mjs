@@ -92,6 +92,23 @@ test.describe('cuenta de prueba',()=>{
     expect(db.reviews).toMatchObject([{comment:'Opinión revisada'}])
   })
 
+  test('dos envíos simultáneos de una reseña solo hacen una inserción',async ({page,db})=>{
+    await page.goto('/create')
+    const query=page.getByPlaceholder('Busca películas o series...')
+    await query.fill('Fight Club')
+    await query.press('Enter')
+    await button(page,/Fight Club/).click()
+    await page.locator('#review-textarea').fill('Una sola reseña')
+    await button(page,/Publicar y registrar/i).evaluate(el=>{
+      const form=el.closest('form')
+      form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))
+      form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))
+    })
+    await expect(page).toHaveURL(/\/$/)
+    expect(db.reviews.filter(r=>r.comment==='Una sola reseña')).toHaveLength(1)
+    expect(db.writes.filter(w=>w.table==='reviews'&&w.method==='POST')).toHaveLength(1)
+  })
+
   test('añadir DVD y buscar en videoteca',async ({page,db})=>{
     db.videoteca.push({id:9,user_id:db.user.id,api_id:34,title:'Archivo',format:'bluray',poster_path:'/poster.jpg'})
     await page.goto('/blu_ray_library')

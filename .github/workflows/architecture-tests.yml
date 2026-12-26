@@ -19,6 +19,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
+      - run: node --test tests/integration/review-duplicates.test.mjs
       - run: npm install --prefix .test-runner --no-save --package-lock=false @playwright/test@1.58.2
       - run: cp -r tests/browser .test-runner/browser
       - run: .test-runner/node_modules/.bin/playwright install --with-deps chromium
