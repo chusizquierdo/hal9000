@@ -13,7 +13,9 @@ En Vercel Preview, o con `npm run dev -- --mode debate-demo` y la configuración
 habitual de la app, esta sección usa datos en memoria. Los cambios se conservan
 al cambiar de perfil y se reinician al recargar la página. El selector solo
 simula roles dentro de Debates. Las demás secciones mantienen su configuración.
-El buscador utiliza el proxy TMDB existente. Si no está disponible en la demo,
+El buscador utiliza el proxy TMDB existente. Cuando falta la clave de la preview,
+se reutiliza el endpoint GET público de HAL9000 para buscar y consultar personas,
+sin enviar credenciales. Si el proxy no está disponible en la demo,
 ofrece seis personas de ejemplo y permite altas manuales.
 
 1. Prueba la consulta como Visitante y cambia a Ana o Leo para participar.

@@ -30,12 +30,21 @@ export function createTmdbHandler(getKey, isPreview = () => false) {
       const append = upstream.searchParams.get('append_to_response');
       if (append !== null && append !== 'credits' && !(/^person\/\d+$/.test(path) && append === 'images,external_ids')) return json(res, 400, { error: 'Invalid append_to_response' });
       upstream.searchParams.set('api_key', key);
-    } else if (isPreview() && input.get('feed') === '1' && /^(movie|tv)\/\d+$/.test(path)) {
-      // Preview has no TMDB key. For feed cards only, reuse the existing
-      // public GET endpoint. Forward no credentials, headers or extra parameters.
+    } else if (isPreview()) {
+      // Preview has no key. Only read public feed cards and people through
+      // the deployed proxy. Never forward headers, credentials or arbitrary params.
+      const feed = input.get('feed') === '1' && /^(movie|tv)\/\d+$/.test(path);
+      const person = /^person\/\d+(\/combined_credits)?$/.test(path);
+      const query = input.get('query')?.trim() || '';
+      const search = path === 'search/person' && query.length >= 2 && query.length <= 160;
+      if (!feed && !person && !search) return json(res, 503, { error: 'TMDB is not configured' });
       upstream = new URL('https://hal9000movies.vercel.app/api/tmdb');
       upstream.searchParams.set('language', 'es-ES');
       upstream.searchParams.set('path', path);
+      if (search) upstream.searchParams.set('query', query);
+      if (/^person\/\d+$/.test(path) && input.get('append_to_response') === 'images,external_ids') {
+        upstream.searchParams.set('append_to_response', 'images,external_ids');
+      }
     } else {
       return json(res, 503, { error: 'TMDB is not configured' });
     }

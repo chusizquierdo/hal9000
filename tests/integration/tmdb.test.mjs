@@ -72,7 +72,7 @@ test('una consulta móvil cancelada no entrega resultados tardíos', async () =>
   await assert.rejects(pending, {name:'AbortError'})
 })
 
-test('la vista previa sin clave solo consulta fichas públicas para el feed', async t => {
+test('la vista previa sin clave limita las fichas de películas y series al feed', async t => {
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     calls.push({url, options})
@@ -95,4 +95,31 @@ test('la vista previa sin clave solo consulta fichas públicas para el feed', as
   assert.equal(calls[0].url.href, 'https://hal9000movies.vercel.app/api/tmdb?language=es-ES&path=movie%2F348')
   assert.equal(calls[0].options.redirect, 'error')
   assert.equal(calls[0].options.headers, undefined)
+})
+
+test('la preview sin clave busca personas y abre la ficha sin reenviar parámetros ajenos', async t => {
+  const calls = []
+  t.mock.method(globalThis,'fetch',async (url,options) => {
+    calls.push({url,options})
+    return Response.json({results:[]})
+  })
+  async function check(path,preview=true) {
+    const response = {setHeader(){},end(){}}
+    await createTmdbHandler(()=>'',()=>preview)({
+      method:'GET',url:tmdbUrl(path),headers:{authorization:'ignored'}
+    },response)
+    return response.statusCode
+  }
+  const query = 'search/person?query=Pen%C3%A9lope+Cruz&api_key=ignored&include_adult=true'
+  assert.equal(await check(query,false),503)
+  assert.equal(await check('search/movie?query=Alien'),503)
+  assert.equal(await check('search/person?query=A'),503)
+  assert.equal(await check(query),200)
+  assert.equal(await check('person/955?append_to_response=images,external_ids'),200)
+  assert.equal(await check('person/955/combined_credits'),200)
+  assert.equal(calls.length,3)
+  assert.equal(calls[0].url.href,'https://hal9000movies.vercel.app/api/tmdb?language=es-ES&path=search%2Fperson&query=Pen%C3%A9lope+Cruz')
+  assert.equal(calls[1].url.searchParams.get('append_to_response'),'images,external_ids')
+  assert.equal(calls[2].url.searchParams.get('path'),'person/955/combined_credits')
+  assert.ok(calls.every(({options})=>!options.headers && options.redirect==='error'))
 })
