@@ -20,7 +20,10 @@ export default defineConfig(({ mode }) => {
   }
   return {
     // El paquete contiene 12 bytes de IV y 16 de etiqueta GCM.
-    define: { 'import.meta.env.APK_PARTS': Math.ceil((statSync('packages/android.bin').size - 28) / partSize) },
+    define: {
+      'import.meta.env.DEBATE_DEMO': env.VERCEL_ENV === 'preview' || mode === 'debate-demo',
+      'import.meta.env.APK_PARTS': Math.ceil((statSync('packages/android.bin').size - 28) / partSize)
+    },
     server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem,apk}', '**/.git/**', '**/*.apk'] } },
     plugins: [
       react(),
