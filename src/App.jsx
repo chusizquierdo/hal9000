@@ -420,13 +420,13 @@ export default function App() {
         <Routes>
           <Route path="/donde-esta" element={<WhereToWatch />} />
           <Route path="/donde-esta/:type/:id" element={<WhereToWatchDetails />} />
-          <Route path="/" element={<Dashboard key={refreshKey} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
-          <Route path="/feed" element={<Dashboard key="feed" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
-          <Route path="/rankings" element={<Dashboard key="rankings" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
-          <Route path="/upcoming" element={<Dashboard key="upcoming" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
-          <Route path="/trailers" element={<Dashboard key="trailers" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
-          <Route path="/suggestions" element={<Dashboard key="suggestions" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
-          <Route path="/news" element={<Dashboard key={session?.user?.id || 'news'} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/" element={<Dashboard userId={userId} key={refreshKey} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/feed" element={<Dashboard userId={userId} key="feed" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/rankings" element={<Dashboard userId={userId} key="rankings" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/upcoming" element={<Dashboard userId={userId} key="upcoming" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/trailers" element={<Dashboard userId={userId} key="trailers" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/suggestions" element={<Dashboard userId={userId} key="suggestions" isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/news" element={<Dashboard userId={userId} key={session?.user?.id || 'news'} isAdmin={isAdmin} activeTab={activeTab} onViewMovie={handleNavigateToMedia} />} />
 
           {/* Rutas para Usuarios Logueados */}
           <Route element={
@@ -450,7 +450,7 @@ export default function App() {
               />
             } />
             <Route path="/my-reviews" element={
-              <Dashboard key="my-library" isAdmin={isAdmin} activeTab={activeTab} userIdFilter={session?.user.id} onViewMovie={handleNavigateToMedia} onBack={goBack} />
+              <Dashboard userId={userId} key="my-library" isAdmin={isAdmin} activeTab={activeTab} userIdFilter={session?.user.id} onViewMovie={handleNavigateToMedia} onBack={goBack} />
             } />
             <Route path="/watchlist" element={
               <Watchlist onViewMovie={handleNavigateToMedia} userId={session?.user.id} onBack={goBack} />

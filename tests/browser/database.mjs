@@ -40,6 +40,14 @@ export async function simulateDatabase(route,url,db){
       return route.fulfill({ json:results, headers:{ ...headers, 'content-range':results.length
         ? `${offset}-${offset+results.length-1}/${cards.length}` : `*/${cards.length}` } })
     }
+    if(table==='media_items'&&params.get('select')?.includes('latest:reviews')) {
+      const ids = params.get('id').slice(4,-1).split(',')
+      return send(db.media.filter(m=>ids.includes(String(m.id))).map(m=>{
+        const rows=db.reviews.filter(r=>r.media_id===m.id).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))
+        return {id:m.id,reviews:[{count:rows.length}],latest:rows.slice(0,1).map(r=>({user_id:r.user_id})),
+          mine:rows.filter(r=>r.user_id===db.user.id),watchlist:db.watchlist.filter(w=>w.media_item_id===m.id)}
+      }))
+    }
     const rows=table==='media_items'?db.media.map(m=>({...m,reviews:db.reviews.filter(r=>r.media_id===m.id)})):db[table]??[]
     const matches=rows.filter(row=>[...params].every(([key,v])=>!v.startsWith('eq.')||String(row[key])===v.slice(3)))
     if(table==='poll_options') return send(matches.map(o=>({...o,user_votes:[{count:db.user_votes.filter(v=>v.option_id===o.id).length}]})))
