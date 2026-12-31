@@ -24,7 +24,7 @@ export async function openDebates(directory) {
   try {
     const {rows} = await db.query("select to_regclass('public.debates') is not null as ready")
     if (!rows[0].ready) {
-      const migration = await readFile('supabase/migrations/20261228193000_cinema_debates.sql','utf8')
+      const migration = await readFile('supabase/migrations/20261231134438_cinema_debates.sql','utf8')
       await db.transaction(tx => tx.exec(prerequisites + migration))
     }
     return db

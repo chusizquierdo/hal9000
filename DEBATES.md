@@ -99,8 +99,8 @@ para conectar la sección directamente al Supabase de ese entorno. Este ajuste
 también desactiva la base local en desarrollo. Los datos locales no se
 sincronizan ni se publican automáticamente.
 
-Antes de publicar la app con datos reales, validar y aplicar con autorización
-`supabase/migrations/20261228193000_cinema_debates.sql` en la base de destino.
+En un entorno nuevo, valida y aplica con autorización
+`supabase/migrations/20261231134438_cinema_debates.sql` en la base de destino.
 Depende de `profiles`, Supabase Auth y `hal_private.is_admin()`. No carga datos
 ni cambia tablas anteriores. Confirmar que solo se expone el esquema público
 en la API y crear el primer debate desde una cuenta administradora.
