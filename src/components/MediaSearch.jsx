@@ -1,3 +1,5 @@
+import { Search } from 'lucide-react'
+import { Button, Poster } from './Interface.jsx'
 import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useState } from 'react';
 
@@ -38,24 +40,19 @@ export default function MediaSearch({ onSelect }) {
 
   return (
     <div className="w-full">
-      {/* CORRECCIÓN RESPONSIVE: flex-col para móvil y sm:flex-row para pantallas mayores */}
-      <form onSubmit={searchMedia} className="flex flex-col sm:flex-row gap-2 mb-4 w-full">
+      <form onSubmit={searchMedia} className="media-search">
         <input 
-          aria-label="Busca películas o series" className="hal-input"
+          type="search" enterKeyHint="search" aria-label="Busca películas o series" className="hal-input"
           placeholder="Busca películas o series..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button 
-          type="submit" 
-          disabled={loading}
-          className="hal-button primary"
-        >
-          {loading ? 'Buscando...' : 'Buscar'}
-        </button>
+        <Button type="submit" disabled={loading}>
+          <Search size={17}/><span>{loading ? 'Buscando...' : 'Buscar'}</span>
+        </Button>
       </form>
 
-      <div className="grid gap-2 max-h-96 overflow-y-auto border-t pt-2">
+      <div aria-live="polite" className="media-results">
         {results.length === 0 && !loading && <p className="text-gray-400 text-sm italic">{error || (searched ? 'No se encontraron películas ni series.' : 'Escribe algo para empezar a buscar...')}</p>}
         {results.map((item) => {
           // 3. Normalizamos datos (título/nombre y fecha)
@@ -65,7 +62,6 @@ export default function MediaSearch({ onSelect }) {
           return (
             <button 
               key={`${item.media_type}-${item.id}`}
-              className="flex items-center gap-4 p-2 border rounded hover:bg-blue-50 text-left transition-colors"
               onClick={() => onSelect({ 
                 id: item.id, 
                 title: title, 
@@ -73,15 +69,7 @@ export default function MediaSearch({ onSelect }) {
                 media_type: item.media_type // Enviamos el tipo para que CreateReview lo guarde
               })}
             >
-              {item.poster_path ? (
-                <img 
-                  src={`https://image.tmdb.org/t/p/w92${item.poster_path}`} 
-                  alt={title} 
-                  className="w-12 h-16 object-cover rounded"
-                />
-              ) : (
-                <div className="w-12 h-16 bg-gray-200 flex items-center justify-center text-[8px] text-gray-500">Sin img</div>
-              )}
+              <div className="w-12 shrink-0 rounded"><Poster src={item.poster_path && 'https://image.tmdb.org/t/p/w92'+item.poster_path}/></div>
               <div className="flex flex-col">
                 <span className="font-bold text-sm">{title}</span>
                 <span className="text-xs text-gray-500">

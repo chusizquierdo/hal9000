@@ -70,7 +70,9 @@ export default function NavbarTabs({session,profile,isAdmin,unread,suggestions,s
     links[index<0 ? (offset>0?0:links.length-1) : (index+offset+links.length)%links.length].focus()
   }
   function toggle(id) {
-    return {'aria-expanded':open===id,onClick:()=>{
+    return {'aria-expanded':open===id,onClick:event=>{
+      // WebKit can leave the focus on the document after a tap.
+      event.currentTarget.focus({preventScroll:true})
       setOpen(open===id?'':id)
     }}
   }
