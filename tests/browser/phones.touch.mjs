@@ -2,8 +2,8 @@ import { test, expect } from './fixture.mjs'
 
 test('menú táctil, búsqueda de una serie, plataformas y vuelta al buscador', async ({page}) => {
   await page.goto('/')
-  await page.getByRole('button', {name: /Sección: Biblioteca/}).tap()
-  await page.getByRole('button', {name: '¿Dónde está?', exact: true}).tap()
+  await page.getByRole('button', {name: 'Explorar'}).tap()
+  await page.getByRole('link', {name: '¿Dónde está?', exact: true}).tap()
   const input = page.getByPlaceholder('Busca películas o series...')
   await input.tap()
   await input.fill('Test Series')
@@ -24,7 +24,7 @@ test('la reseña de inicio se puede abrir con el dedo y recuperar al volver en m
   const review = page.getByText(/Reseña de prueba móvil/)
   await expect(review).toBeVisible()
   await expect(page.getByText('1999', {exact: true})).toBeVisible()
-  await page.getByRole('button', {name: 'Modo oscuro'}).tap()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
   // La biblioteca enlaza al registro local y la ficha resuelve su identificador de TMDB.
   const [details] = await Promise.all([
     page.waitForRequest(req => new URL(req.url()).searchParams.get('path') === 'movie/550'),
@@ -105,13 +105,15 @@ test.describe('Borradores locales', () => {
 
 test.describe('Cabecera móvil de administración', () => {
   test.use({member:'admin'})
-  test('los cuatro controles quedan a la derecha incluso en segunda fila', async ({page,db}) => {
+  test('los controles del perfil caben en una fila con la descarga en el menú', async ({page,db}) => {
     db.profile.avatar_url = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="royalblue"/><text x="16" y="22" text-anchor="middle" fill="white">T</text></svg>')
     await page.goto('/')
     const avatar = page.getByAltText('User Avatar', {exact:true})
     await expect(avatar).toBeVisible()
-    const theme = page.locator('header .theme-toggle')
+    const theme = page.locator('header .hal-actions button.hal-icon')
+    await avatar.tap()
     await expect(page.getByRole('button',{name:/Descargar app para Android/})).toBeVisible()
+    await avatar.tap()
     for (const dark of [false,true]) {
       if (dark) await theme.click()
       for (const width of [320,375,390,430]) {
@@ -120,11 +122,11 @@ test.describe('Cabecera móvil de administración', () => {
           const actions = button.parentElement
           const row = actions.parentElement
           const edge = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight)
-          const controls = [...actions.children].map(el => el.getBoundingClientRect())
+          const controls = [...actions.children].filter(el=>el.offsetWidth).map(el => el.getBoundingClientRect())
           return {gap:Math.abs(edge-controls.at(-1).right), centers:controls.map(r=>Math.round(r.top+r.height/2))}
         })
         expect(layout.gap).toBeLessThan(1)
-        expect(layout.centers).toHaveLength(4)
+        expect(layout.centers).toHaveLength(3)
         expect(new Set(layout.centers).size).toBe(1)
         if (width === 375) await page.locator('header').screenshot({path:test.info().outputPath('cabecera-'+dark+'.png')})
       }
@@ -142,6 +144,7 @@ test.describe('Descarga del APK', () => {
       if (route.request().url().endsWith('part=0')) await wait
       await route.fulfill({body:'apk',headers:{'X-APK-Parts':'2'}})
     })
+    await page.getByRole('button',{name:'Perfil de Tester'}).tap()
     await page.getByRole('button',{name:/Descargar app para Android/}).tap()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText(/1 de 2 partes recibidas/)).toBeVisible()

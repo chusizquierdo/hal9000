@@ -39,11 +39,12 @@ test('Pixel limita la búsqueda sin imágenes', async ({page})=>{
 
 test('navegar del ranking a la biblioteca personal', async ({page})=>{
   await page.goto('/')
-  if(page.viewportSize().width < 768) await page.getByRole('button',{name:/Sección:/}).click()
-  await page.getByRole('button',{name:/Tops/}).click()
+  await page.getByRole('button',{name:page.viewportSize().width<=1050?'Más':'Comunidad', exact:true}).click()
+  await page.getByRole('link',{name:'Tops'}).click()
   await expect(page.getByText('Mejores Valoradas')).toBeVisible()
-  await page.getByRole('button',{name:'T',exact:true}).click()
-  await page.locator('button').filter({hasText:/Mis Reseñas/i}).click({timeout:3000})
-  await expect(page.getByText('Tu Biblioteca')).toBeVisible()
+  await page.getByRole('button',{name:'Mi cine'}).click()
+  await page.getByRole('link',{name:'Mis reseñas'}).click()
+  await expect(page.getByRole('heading',{name:'Mis reseñas'})).toBeVisible()
+  await page.getByRole('button',{name:'Filtros'}).click()
   await expect(page.locator('select').first()).toBeVisible()
 })

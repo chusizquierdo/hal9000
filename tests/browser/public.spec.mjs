@@ -43,7 +43,7 @@ test.describe('usuario estándar', ()=>{
   test.use({member:true})
   test('panel reservado a administradores',async ({page})=>{
     await page.goto('/admin-panel')
-    await expect(page.getByRole('button',{name:'T',exact:true})).toBeVisible()
+    await expect(page.getByRole('button',{name:'Perfil de Tester',exact:true})).toBeVisible()
     await expect(page.getByRole('heading',{name:'Acceso Restringido'})).toBeVisible()
   })
 })

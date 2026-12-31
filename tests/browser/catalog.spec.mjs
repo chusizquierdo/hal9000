@@ -26,7 +26,7 @@ test('búsqueda sin resultados, serie y cambio de país', async ({page})=>{
 for (const theme of ['light', 'dark']) {
   test('ficha, reparto y filmografía en '+theme, async ({page})=>{
     await page.goto('/media/movie/550')
-    if (theme === 'dark') await page.getByRole('button',{name:'Modo oscuro'}).click()
+    if (theme === 'light') await page.getByRole('button',{name:'Modo claro'}).click()
     await page.getByText('Test Actor').first().click()
     await expect(page).toHaveURL(/actor\/1/)
     await expect(page.getByRole('heading',{name:/Filmografía Destacada/})).toBeVisible()
