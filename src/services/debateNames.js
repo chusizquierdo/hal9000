@@ -2,10 +2,18 @@ export function normalizeName(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
-export function existingCandidate(candidates, person) {
-  const name = normalizeName(person.name)
-  return (person.tmdb_id && candidates.find(c => c.tmdb_id === person.tmdb_id)) ||
+export function existingCandidate(candidates, entry, type = 'person') {
+  const name = normalizeName(entry.name)
+  const exact = (entry.tmdb_id && candidates.find(c => c.tmdb_id === entry.tmdb_id)) ||
     candidates.find(c => normalizeName(c.name) === name)
+  if (exact || type === 'person') return exact
+  // A manual title without a year might already have a dated catalog entry.
+  const withoutYear = title => title.replace(/ \(\d{4}\)$/, '')
+  return candidates.find(c => {
+    const other = normalizeName(c.name)
+    return (!entry.tmdb_id && name === withoutYear(other)) ||
+      (!c.tmdb_id && other === withoutYear(name))
+  })
 }
 
 // Prefixes, missing spaces and small spelling differences are hints only.

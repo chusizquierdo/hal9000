@@ -38,7 +38,7 @@ export default function NavbarTabs({ activeTab, onTabChange }) {
     { id: 'rankings', label: 'Tops' },
     { id: 'leaderboard', label: 'Ranking de Críticos' },
     { id: 'porras', label: 'Premios' },
-    { id: 'debates', label: 'Debates de cine' },
+    ...(import.meta.env.DEBATES_ENABLED ? [{ id: 'debates', label: 'Debates de cine' }] : []),
     { id: 'upcoming', label: 'Próximos Estrenos' },
     { id: 'trailers', label: 'Próximos Trailers' },
     { id: 'suggestions', label: '¿Qué ver?' },

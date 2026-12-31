@@ -30,7 +30,7 @@ const TimelineGame = lazy(() => import('./games/TimelineGame.jsx'));
 const Wordle = lazy(() => import('./games/Wordle.jsx'));
 const SopaLetras = lazy(() => import('./games/SopaLetras.jsx'));
 const MatchGame = lazy(() => import('./games/MatchGame.jsx'));
-const CinemaDebates = lazy(() => import('./pages/CinemaDebates.jsx'));
+const CinemaDebates = import.meta.env.DEBATES_ENABLED && lazy(() => import('./pages/CinemaDebates.jsx'));
 const AwardPredictions = lazy(() => import('./pages/AwardPredictions.jsx'));
 const OscarArchive = lazy(() => import('./pages/OscarArchive.jsx'));
 const MovieLibraryPage = lazy(() => import('./pages/MovieLibraryPage.jsx'));
@@ -634,7 +634,7 @@ export default function App() {
           <Route path="/wordle" element={<Wordle user={session && !session.isGuest ? session.user : null} />} />
           <Route path="/soup" element={<SopaLetras user={session && !session.isGuest ? session.user : null} />} />
           <Route path="/match" element={<MatchGame />} />
-          <Route path="/debates" element={<CinemaDebates userId={session?.user?.is_anonymous ? null : userId} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />
+          {import.meta.env.DEBATES_ENABLED && <Route path="/debates" element={<CinemaDebates userId={session?.user?.is_anonymous ? null : userId} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />}
           <Route path="/polls" element={<Navigate to="/" replace />} />
           <Route element={<AwardsLayout />}>
             <Route path="/porras/:award?" element={<AwardPredictions session={session} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />

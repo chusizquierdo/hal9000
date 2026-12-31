@@ -19,8 +19,16 @@ export function write(action, data, debate_id) {
   switch (action) {
     case 'create':
       return read(supabase.from('debates').insert(data).select('id').single())
-    case 'close':
+    case 'updateDebate':
       return read(supabase.from('debates').update(data).eq('id',debate_id).select('id').single())
+    case 'deleteDebate':
+      return read(supabase.from('debates').delete().eq('id',debate_id).select('id').single())
+    case 'close':
+      return read(supabase.from('debates').update(data).eq('id',debate_id).is('closed_at',null).select('id').single())
+    case 'reopen':
+      // Match the exact closure so a stale confirmation cannot undo a later one.
+      return read(supabase.from('debates').update({closed_at:null})
+        .eq('id',debate_id).eq('closed_at',data.closedAt).select('id').single())
     case 'propose':
       return read(supabase.from('debate_candidates').insert({ debate_id, ...data }))
     case 'vote':

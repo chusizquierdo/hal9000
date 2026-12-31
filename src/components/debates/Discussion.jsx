@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon.jsx'
 import { date, field, panel, primary, secondary } from './ui.js'
 
 function threads(comments) {
@@ -39,11 +40,11 @@ function Composer({ save, busy, reply, edit, cancel, children, candidate, inputR
     {children}
     <textarea ref={inputRef} className={field} rows={3} maxLength={2000} value={text}
       aria-label={edit ? 'Editar mensaje' : reply ? 'Respuesta' : 'Mensaje'}
-      placeholder={reply ? 'Escribe tu respuesta…' : '¿Qué escena o película explica tu elección?'}
+      placeholder={reply ? 'Escribe tu respuesta…' : '¿Qué te hizo elegir esa candidatura?'}
       onChange={event => setText(event.target.value)} />
     <div className="flex flex-wrap items-center justify-end gap-2">
       {cancel && <button type="button" className={secondary} onClick={cancel}>Cancelar</button>}
-      <button disabled={busy || !text.trim()} className={primary}>{edit ? 'Guardar' : reply ? 'Enviar respuesta' : 'Publicar'}</button>
+      <button disabled={busy || !text.trim()} className={primary}>{!edit && <Icon name="send" size={16} />}{edit ? 'Guardar' : reply ? 'Enviar respuesta' : 'Publicar'}</button>
     </div>
   </form>
 }
@@ -66,7 +67,7 @@ function Message({ comment:c, parent, depth, label, user, admin, save, busy, loc
           <div className="text-xs text-gray-500"><time dateTime={c.created_at}>{date(c.created_at)}</time>{c.edited_at && ' · editado'}</div>
         </div>
       </header>
-      {label && <p className="mt-2 text-xs font-bold text-blue-700">Sobre {label}</p>}
+      {label && <p className="mt-3 inline-block rounded-md bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">Sobre {label}</p>}
       <p className="mt-2 whitespace-pre-wrap text-base">{c.body}</p>
       <div className="flex flex-wrap items-center text-gray-600">
         <button className={action + (c.liked ? ' text-red-600' : '')} aria-pressed={c.liked} disabled={!user || busy}
@@ -87,7 +88,10 @@ export default function Discussion({ current, candidates, comments, user, admin,
   const names = new Map(candidates.map(c => [c.id,c.name]))
   const locked = current.comments_locked
   return <section aria-label="Conversación" className={panel + ' min-w-0 self-start'}>
-    <h3 className="text-xl font-black">Conversación <span className="text-gray-500">{comments.filter(c => c.body).length}</span></h3>
+    <h3 className="mb-4 flex items-center gap-2 text-xl font-black tracking-tight">
+      <span className="text-blue-700"><Icon name="chat" size={22} /></span>
+      Conversación <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-700">{comments.filter(c => c.body).length}</span>
+    </h3>
     {locked ? <p className="py-3 text-gray-600">No se admiten nuevos comentarios.</p>
       : user ? <Composer {...{save,busy,candidate,inputRef}}>
         <select aria-label="Comentar sobre" className={field} value={candidate} onChange={e => setCandidate(e.target.value)}>
@@ -95,7 +99,7 @@ export default function Discussion({ current, candidates, comments, user, admin,
           {candidates.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </Composer> : <button className={secondary + ' my-3'} onClick={signIn}>Inicia sesión para comentar</button>}
-    {!comments.length && <p className="text-gray-600">Aún no hay mensajes.</p>}
+    {!comments.length && <p className="border-t border-gray-200 pt-4 text-center text-gray-600">Aún no hay mensajes.</p>}
     {threads(comments).map(item => <Message key={item.comment.id} {...item} label={names.get(item.comment.candidate_id)}
       {...{user,admin,busy,save,locked}} />)}
   </section>
