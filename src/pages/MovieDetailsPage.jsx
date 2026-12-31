@@ -1,16 +1,17 @@
+import { FilmHero, FilmInfo, ReleaseNotice } from '../components/Film.jsx'
+import ReviewEditor from '../components/ReviewEditor.jsx'
+import { ArrowLeft, Heart, Star } from 'lucide-react'
 import { directory } from '../services/directory.js'
 import { ensureCatalogItem, saveWithCatalogMetadata } from '../services/catalogMediaFields.js';
-import ShareMedia from '../components/ShareMedia.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { insertReviewOnce } from '../services/reviewWrites.js';
 import { supabase } from '../services/supabaseClient.js';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
 // ✅ Añadimos los nuevos props newReviews y markReviewAsSeen
 export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews = [], markReviewAsSeen = () => {} }) {
-  const navigate = useNavigate();
   const { state } = useLocation();
   const debatePreview = import.meta.env.CATALOG_PREVIEW && state?.fromDebate;
   const [currentUser, setCurrentUser] = useState(null);
@@ -35,21 +36,6 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
   const [supabaseItemId, setSupabaseItemId] = useState(null);
   const [trailerKey, setTrailerKey] = useState('');
   const [recommendations, setRecommendations] = useState([]);
-
-  // --- Lógica de Formato Markdown ---
-  const applyFormat = (format) => {
-    const textarea = document.getElementById('review-textarea');
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const text = comment;
-    const selected = text.substring(start, end);
-    let replacement = '';
-    if (format === 'bold') replacement = `**${selected}**`;
-    if (format === 'italic') replacement = `*${selected}*`;
-    if (format === 'spoiler') replacement = `[spoiler]${selected}[/spoiler]`;
-    setComment(text.substring(0, start) + replacement + text.substring(end));
-  };
 
   const renderFormattedComment = (text) => {
     if (!text) return text;
@@ -551,34 +537,11 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
     }
   };
 
-  const formatRuntime = (minutes) => {
-    if (!minutes) return 'No disponible';
-    const hrs = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
-  };
-
-  const formatCurrency = (amount) => {
-    if (!amount || amount === 0) return 'No disponible';
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
-  };
-
-  const translateTvStatus = (status) => {
-    const statuses = {
-      'Returning Series': 'En emisión',
-      'Ended': 'Finalizada',
-      'In Production': 'En producción',
-      'Canceled': 'Cancelada',
-      'Planned': 'Planificada'
-    };
-    return statuses[status] || status || 'Desconocido';
-  };
-
   useEffect(() => {
     if (currentTmdbId) return scheduleLoad(fetchData);
   }, [currentTmdbId, fetchData]);
 
-  if (!movieData) return <div className="p-8 text-center text-gray-500 font-medium">Cargando ficha técnica premium...</div>;
+  if (!movieData) return <div className="p-8 text-center text-gray-500 font-medium">Cargando ficha…</div>;
 
   const releaseYear = movieData.release_date 
     ? movieData.release_date.substring(0, 4) 
@@ -589,215 +552,22 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
   const rawReleaseDate = movieData.release_date || movieData.first_air_date;
   const isNotReleasedYet = rawReleaseDate ? new Date(rawReleaseDate) > new Date() : false;
 
-  return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 bg-white rounded-3xl shadow-sm border border-gray-100">
-      <button onClick={onBack} className="text-blue-600 mb-6 font-bold hover:underline inline-flex items-center gap-1">← Volver</button>
-      
-      <div className="flex gap-6 md:gap-8 flex-col md:flex-row">
-        {movieData.poster_path ? (
-          <img 
-            src={`https://image.tmdb.org/t/p/w300${movieData.poster_path}`} 
-            alt={movieData.title || movieData.name} 
-            className="w-full max-w-[260px] md:w-64 rounded-2xl shadow-lg shrink-0 object-cover bg-gray-100 mx-auto md:mx-0" 
-          />
-        ) : (
-          <div className="w-full max-w-[260px] md:w-64 h-96 rounded-2xl shadow-lg shrink-0 flex items-center justify-center p-4 bg-gray-100 text-center text-xs font-bold text-gray-400 uppercase mx-auto md:mx-0">
-            Sin Póster
-          </div>
-        )}
-        
-        <div className="flex flex-col justify-start flex-grow">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">{movieData.title || movieData.name}</h1>
-            <span className="bg-blue-50 text-blue-600 text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
-              {currentMediaType === 'tv' ? 'Serie' : 'Película'}
-            </span>
-          </div>
-          
-          <ShareMedia key={currentMediaType + currentTmdbId} type={currentMediaType} id={currentTmdbId} title={movieData.title || movieData.name} />
-          <div className="mt-3">
-            <button 
-              onClick={handleToggleWatchlist}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-200 ${
-                isInWatchlist 
-                  ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100' 
-                  : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:border-gray-300'
-              }`}
-            >
-              {isInWatchlist ? '✓ En películas pendientes' : '⏳ Añadir a pendientes'}
-            </button>
-          </div>
-
-          <p className="mt-4 text-gray-700 leading-relaxed text-sm sm:text-base">{movieData.overview || "No hay sinopsis disponible en español para este título."}</p>
-
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
-            <div>
-              <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">Año de Lanzamiento</p>
-              <p className="text-gray-800 font-semibold mt-0.5">{releaseYear}</p>
-            </div>
-            <div>
-              <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">
-                {currentMediaType === 'tv' ? 'Creado por' : 'Director'}
-              </p>
-              <p className="text-gray-800 font-semibold mt-0.5">{director}</p>
-            </div>
-
-            {currentMediaType === 'movie' ? (
-              <>
-                <div>
-                  <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">Duración</p>
-                  <p className="text-gray-800 font-semibold mt-0.5">{formatRuntime(movieData.runtime)}</p>
-                </div>
-                <div>
-                  <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">Presupuesto</p>
-                  <p className="text-gray-800 font-semibold mt-0.5">{formatCurrency(movieData.budget)}</p>
-                </div>
-                <div>
-                  <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">Recaudación Global</p>
-                  <p className="text-green-600 font-bold mt-0.5">{formatCurrency(movieData.revenue)}</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">Temporadas</p>
-                  <p className="text-gray-800 font-semibold mt-0.5">{movieData.number_of_seasons || 0}</p>
-                </div>
-                <div>
-                  <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">Episodios Totales</p>
-                  <p className="text-gray-800 font-semibold mt-0.5">{movieData.number_of_episodes || 0}</p>
-                </div>
-                <div>
-                  <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider">Estado de emisión</p>
-                  <p className="text-gray-800 font-semibold mt-0.5">{translateTvStatus(movieData.status)}</p>
-                </div>
-              </>
-            )}
-
-            <div className="col-span-2 sm:col-span-3 border-t border-gray-200/60 pt-3 mt-1">
-              <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider mb-3">Reparto Principal</p>
-              {cast.length > 0 ? (
-                <div className="flex overflow-x-auto gap-4 pb-2 scrollbar-thin scrollbar-thumb-gray-200 snap-x">
-                  {cast.map(actor => (
-                    <div 
-                      key={actor.id} 
-                      onClick={() => {
-                        navigate(`/actor/${actor.id}`);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="w-24 shrink-0 cursor-pointer group snap-start"
-                    >
-                      <div className="h-32 w-full rounded-xl overflow-hidden shadow-sm border border-gray-100 bg-gray-100">
-                        {actor.profile_path ? (
-                          <img 
-                            src={`https://image.tmdb.org/t/p/w200${actor.profile_path}`} 
-                            alt={actor.name} 
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center p-2 text-center text-[10px] text-gray-400 font-bold uppercase">Sin Foto</div>
-                        )}
-                      </div>
-                      <p className="text-[11px] font-bold text-gray-800 mt-1.5 truncate group-hover:text-blue-600 transition-colors">
-                        {actor.name}
-                      </p>
-                      <p className="text-[9px] text-gray-400 truncate font-medium">
-                        {actor.character}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-gray-400 text-xs italic font-medium">Información sobre el elenco no disponible.</p>
-              )}
-            </div>
-            
-            <div className="col-span-2 sm:col-span-3 border-t border-gray-200/60 pt-3 mt-1">
-              <p className="text-gray-400 font-bold uppercase text-[10px] tracking-wider mb-3">Disponible en</p>
-              {watchProviders.length > 0 ? (
-                <div className="flex flex-wrap gap-3">
-                  {watchProviders.map((provider) => (
-                    <div key={provider.provider_id} className="flex items-center gap-2 bg-white border border-gray-200 px-3 py-1.5 rounded-lg shadow-sm">
-                      <img 
-                        src={`https://image.tmdb.org/t/p/w92${provider.logo_path}`} 
-                        alt={provider.provider_name} 
-                        className="w-6 h-6 rounded-md" 
-                      />
-                      <span className="text-xs font-bold text-gray-700">{provider.provider_name}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-gray-400 text-xs italic font-medium">No disponible en plataformas de streaming actualmente.</p>
-              )}
-            </div>
-            
-          </div>
-        </div>
-      </div>
-
-      {trailerKey && (
-        <div className="mt-8 border-t border-gray-100 pt-6">
-          <h2 className="text-xl font-extrabold text-gray-900 mb-4 tracking-tight flex items-center gap-2">🎬 Tráiler Oficial</h2>
-          <div className="aspect-video w-full rounded-2xl overflow-hidden shadow-sm border border-gray-200 bg-black">
-            <iframe src={`https://www.youtube.com/embed/${trailerKey}?rel=0`} title="Tráiler del título" className="w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>
-          </div>
-        </div>
-      )}
-
-      {recommendations.length > 0 && (
-        <div className="mt-8 border-t border-gray-100 pt-6">
-          <h2 className="text-xl font-extrabold text-gray-900 mb-4 tracking-tight">✨ Títulos similares recomendados</h2>
-          <div className="flex overflow-x-auto gap-4 pb-3 scrollbar-thin scrollbar-thumb-gray-200 snap-x">
-            {recommendations.map((rec) => (
-              <div 
-                key={rec.id} 
-                onClick={() => { 
-                  navigate(`/media/${rec.media_type || 'movie'}/${rec.id}`); 
-                  window.scrollTo({ top: 0, behavior: 'smooth' }); 
-                }} 
-                className="w-32 shrink-0 cursor-pointer group snap-start"
-              >
-                <div className="relative h-44 w-full rounded-xl overflow-hidden shadow-sm group-hover:shadow-md transition-all border border-gray-100 bg-gray-50">
-                  {rec.poster_path ? (
-                    <img src={`https://image.tmdb.org/t/p/w200${rec.poster_path}`} alt={rec.title || rec.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center p-2 text-center text-[10px] text-gray-400 font-bold uppercase">Sin Póster</div>
-                  )}
-                </div>
-                <p className="text-[11px] font-bold text-gray-800 mt-2 truncate group-hover:text-blue-600 transition-colors">{rec.title || rec.name}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <hr className="my-8" />
-      
-      <h2 className="text-2xl font-bold mb-4">Reseñas de la comunidad</h2>
-      <div className="p-4 sm:p-6 bg-gray-50 rounded-2xl mb-8 border border-gray-100">
-        {isNotReleasedYet ? (
-          <div className="text-center py-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-50 text-amber-600 mb-3 border border-amber-100 text-xl">
-              ⏳
-            </div>
-            <h3 className="font-bold text-gray-800 text-base">Evaluaciones Bloqueadas</h3>
-            <p className="text-gray-500 text-xs mt-1 max-w-md mx-auto leading-relaxed">
-              Este título tiene fijada su fecha de lanzamiento para el <strong>{new Date(rawReleaseDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>. El formulario para puntuar y redactar tu reseña se activará automáticamente ese día.
-            </p>
-          </div>
-        ) : (
-          <>
-            <h3 className="font-bold text-lg mb-4">{userReview && !isEditing ? 'Tu reseña' : 'Escribe tu reseña'}</h3>
-            
-            {!currentUser ? (
-              <div className="text-center py-6">
-                <p className="text-gray-500 text-sm font-semibold">🔑 Debes iniciar sesión para poder puntuar y escribir una reseña.</p>
-              </div>
-            ) : userReview && !isEditing ? (
+  const type = currentMediaType
+  return <div className="detail-page">
+    <button className="back-link" onClick={onBack}><ArrowLeft size={18}/>Volver</button>
+    <FilmHero {...{movieData,type,releaseYear,handleToggleWatchlist,isInWatchlist,reviews}}
+      tmdbId={currentTmdbId} canReview={!!currentUser&&!isNotReleasedYet} hasReview={!!userReview}/>
+    <div className="detail-body">
+      <FilmInfo key={type+currentTmdbId} {...{movieData,type,director,cast,watchProviders,trailerKey,recommendations}}/>
+      <section id="opiniones" tabIndex={-1}>
+        <h2>Reseñas de la comunidad</h2>
+        <div className="write-review">
+          {isNotReleasedYet ? <ReleaseNotice date={rawReleaseDate}/> :
+            !currentUser ? <p>Debes iniciar sesión para poder puntuar y escribir una reseña.</p> :
+              userReview&&!isEditing ? <><h3>Tu reseña</h3>
               <div>
                 <div className="flex items-center gap-3">
-                  <p className="text-yellow-500 font-black text-xl">{userReview.rating} ★</p>
+                  <p className="score-text font-black text-xl"><Star size={16} className="inline" fill="currentColor"/> {userReview.rating}</p>
                   <span className="text-xs text-gray-400 font-medium">{formatDate(userReview.created_at)}</span>
                 </div>
                 <div className="italic mt-2 text-gray-700 text-sm sm:text-base">{renderFormattedComment(userReview.comment)}</div>
@@ -806,45 +576,11 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
                   <button onClick={() => handleDeleteUserReview(userReview.id, false)} className="text-red-600 font-bold text-sm underline hover:text-red-700">Eliminar mi reseña</button>
                 </div>
               </div>
-            ) : (
-              <div className="flex flex-col gap-4">
-                <div className="flex gap-2 p-2 bg-white border border-gray-200 rounded-lg w-fit flex-wrap">
-                    <button type="button" onClick={() => applyFormat('bold')} className="px-3 py-1 bg-gray-100 rounded text-xs font-bold hover:bg-gray-200">Negrita</button>
-                    <button type="button" onClick={() => applyFormat('italic')} className="px-3 py-1 bg-gray-100 rounded text-xs italic hover:bg-gray-200">Cursiva</button>
-                    <button type="button" onClick={() => applyFormat('spoiler')} className="px-3 py-1 bg-gray-100 rounded text-xs hover:bg-gray-200">Spoiler</button>
-                </div>
-                
-                <textarea 
-                  id="review-textarea" 
-                  className="w-full min-h-[160px] sm:min-h-[180px] p-4 border border-gray-200 rounded-xl resize-none outline-none focus:border-blue-500 bg-white text-base sm:text-sm leading-relaxed" 
-                  placeholder="¿Qué te ha parecido? Cuéntale a la comunidad tus impresiones..." 
-                  value={comment} 
-                  onChange={e => setComment(e.target.value)} 
-                  rows={5}
-                ></textarea>
-                
-                <div>
-                  <label className="font-bold text-sm block mb-2 text-gray-600">Tu puntuación: <span className="text-blue-600 font-black">{rating.toFixed(1)} / 10</span></label>
-                  <div className="flex flex-wrap gap-0.5 sm:gap-1 text-xl sm:text-2xl select-none">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => (
-                      <div key={star} className="relative flex">
-                        <button type="button" onClick={() => setRating(star - 0.5)} className="absolute left-0 top-0 z-10 h-full w-1/2 opacity-0 cursor-pointer"></button>
-                        <button type="button" onClick={() => setRating(star)} className="absolute right-0 top-0 z-10 h-full w-1/2 opacity-0 cursor-pointer"></button>
-                        <span className={rating >= star ? 'text-yellow-400' : rating === star - 0.5 ? 'text-yellow-400/50' : 'text-gray-200'}>★</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <button onClick={handleSaveReview} disabled={savingReview} className="bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-colors shadow-sm text-sm sm:text-base">
-                  {savingReview ? 'Guardando...' : supabaseItemId ? 'Guardar reseña' : 'Publicar y registrar título'}
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      <div className="space-y-4">
+              </> :
+                <ReviewEditor {...{rating,comment}} onRating={setRating} onText={setComment} onSave={handleSaveReview} busy={savingReview}
+                  label={savingReview?'Guardando...':supabaseItemId?'Guardar reseña':'Publicar y registrar título'}/>}
+        </div>
+        <div className="community-reviews">
         {reviews.filter(r => r.id !== userReview?.id).length > 0 ? (
           reviews.filter(r => r.id !== userReview?.id).map(r => {
             const reviewLikes = r.review_likes || [];
@@ -852,36 +588,37 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
             const isOwnReview = currentUser && currentUser.id === r.user_id;
 
             return (
-              <div key={r.id} className="border-b border-gray-100 pb-4 flex justify-between items-start gap-4">
+              <div key={r.id} className="community-review">
                 <div className="flex-grow">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-bold text-gray-900 text-sm">{r.profiles?.username || 'Usuario anónimo'}</p>
-                    <span className="text-[11px] text-gray-400 font-medium">• {formatDate(r.created_at)}</span>
+                    <span className="text-xs text-gray-400 font-medium">• {formatDate(r.created_at)}</span>
                   </div>
-                  <p className="text-yellow-500 font-bold text-sm mt-0.5">{r.rating} ★</p>
+                  <p className="score-text"><Star size={15} className="inline" fill="currentColor"/> {r.rating}</p>
                   <div className="text-gray-600 text-sm mt-1">{renderFormattedComment(r.comment)}</div>
-                  
+
                   <div className="mt-3">
-                    <button 
+                    <button
+                      aria-label={hasLiked?"Quitar me gusta":"Me gusta"} aria-pressed={!!hasLiked}
                       onClick={() => handleToggleLike(r.id, r.user_id, reviewLikes)}
                       disabled={isOwnReview || !currentUser}
                       className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full transition-all ${
-                        isOwnReview 
-                          ? 'bg-gray-50 text-gray-400 cursor-not-allowed border border-gray-100' 
+                        isOwnReview
+                          ? 'bg-gray-50 text-gray-400 cursor-not-allowed border border-gray-100'
                           : hasLiked
                             ? 'bg-red-50 text-red-600 border border-red-100 hover:bg-red-100'
                             : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
                       }`}
                       title={isOwnReview ? "No puedes darle me gusta a tu propia reseña" : !currentUser ? "Inicia sesión para dar me gusta" : ""}
                     >
-                      <span>{hasLiked ? '❤️' : '🤍'}</span>
+                      <Heart size={16} fill={hasLiked?"currentColor":"none"}/>
                       <span>{reviewLikes.length}</span>
                     </button>
                   </div>
                 </div>
-                
+
                 {isAdmin && (
-                  <button 
+                  <button
                     onClick={() => handleDeleteUserReview(r.id, true)}
                     className="text-xs bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded-xl font-bold hover:bg-red-600 hover:text-white transition-all tracking-tight shrink-0 shadow-sm"
                     title="Borrar comentario inapropiado"
@@ -895,7 +632,8 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
         ) : (
           <p className="text-gray-400 text-xs italic font-medium">Aún no hay más reseñas escritas para este título.</p>
         )}
-      </div>
+        </div>
+      </section>
     </div>
-  );
+  </div>
 }

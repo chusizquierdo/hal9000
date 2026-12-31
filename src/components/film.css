@@ -1,0 +1,108 @@
+.compose-page { max-width:790px; margin:auto }
+.compose-page>.back-link,.detail-page>.back-link { margin-top:-12px }
+.compose-panel,.write-review,.community-review { background:var(--panel); border:1px solid var(--line); padding:clamp(16px,2.4vw,30px); border-radius:18px }
+.film-intro { display:grid; grid-template-columns:clamp(80px,18vw,208px) minmax(0,1fr); align-items:center; gap:20px clamp(14px,3vw,40px) }
+.film-intro>.hal-poster { border-radius:12px; box-shadow:0 10px 24px #0003; grid-row:1/3 }
+.film-intro.compact { grid-template-columns:72px minmax(0,1fr); margin-bottom:18px; border-bottom:1px solid var(--line); padding-bottom:18px; gap:4px 16px }
+.film-heading { align-self:end }
+.film-heading p { font-size:.875rem; font-weight:550; color:var(--muted); white-space:pre-wrap }
+.film-heading h1 { font-weight:725; line-height:1.07; letter-spacing:-.043em; margin-top:6px; font-size:clamp(1.38rem,2.6vw,2rem); text-wrap:balance }
+.hero-actions,.hero-meta,.hero-meta strong { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+.hero-actions { align-self:start }
+.compact .hero-actions .hal-button { background:transparent; color:var(--muted); border:none; font-size:.84rem; padding:0; white-space:normal; text-align:left }
+.panorama { isolation:isolate; position:relative; padding:clamp(20px,4vw,60px); color:#fff; overflow:hidden; background:#141820; border-radius:22px }
+.panorama-art,.panorama::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 34%; z-index:-2 }
+.panorama::after { content:''; z-index:-1; background:linear-gradient(90deg,#090b10ce 0%,#090b10ad 52%,#090b1030),linear-gradient(0deg,#090b10c9,transparent) }
+.panorama h1 { font-size:clamp(1.6rem,4vw,3.8rem) }
+.panorama .film-heading p,.hero-meta { color:#eeeef2 }
+.panorama .secondary { color:#fff; border:1px solid #ffffff50; background:#141720d9 }
+.panorama .secondary:hover { background:#303340 }
+.hero-meta { font-size:.9rem; margin-top:18px; gap:15px }
+.hero-meta strong { color:#ffce55; gap:6px; font-size:1.06rem }
+.hero-meta strong span { color:#f8f8fc; font-weight:540; font-size:.75rem }
+.detail-body { display:grid; gap:clamp(24px,4vw,64px); grid-template-columns:1.12fr 1fr; margin-top:24px }
+.detail-body>*,.film-info,.film-section { min-width:0 }
+.film-section { border-bottom:1px solid var(--line); padding:5px 0 }
+.film-section[open] { padding-bottom:22px }
+.film-section summary,#opiniones h2 { font-size:1.19rem; letter-spacing:-.025em; font-weight:665; display:flex; align-items:center; justify-content:space-between; min-height:54px }
+.film-section summary::-webkit-details-marker { display:none }
+.film-section[open] summary svg { transform:rotate(180deg) }
+.film-section p,.film-section dt,.write-review>p { color:var(--muted); font-size:.96rem; line-height:1.7 }
+.film-section iframe { width:100%; border-radius:14px; aspect-ratio:16/9 }
+.film-section dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:14px }
+.film-section dt { font-size:.82rem }
+.film-section dd { font-weight:560; font-size:.94rem }
+.providers,.providers span,.film-rail { display:flex; gap:14px }
+.providers { flex-wrap:wrap }
+.providers span { align-items:center; font-size:.9rem; gap:8px }
+.providers img { border-radius:11px; width:38px; height:38px }
+.film-rail { overflow-x:auto; scroll-snap-type:x proximity; padding:6px 3px 14px; scroll-padding:4px }
+.film-rail a { flex:none; width:124px; scroll-snap-align:start; border-radius:11px; font-size:.875rem }
+.film-rail strong { display:block; line-height:1.35; margin-top:9px; font-weight:620 }
+.film-rail span { font-size:.81rem; color:var(--muted) }
+.actors a { width:98px }
+.actors .hal-poster { aspect-ratio:1; border-radius:50%; object-fit:cover; object-position:50% 25% }
+#opiniones h2 { min-height:62px; font-size:clamp(1.22rem,2vw,1.56rem) }
+.write-review h3 { font-weight:660; margin-bottom:12px }
+.community-review { display:flex; align-items:start; justify-content:space-between; gap:12px; margin-top:14px; padding:20px }
+.community-review button,.write-review button { min-height:44px }
+.community-review>div>div:first-child { flex-wrap:wrap }
+.score-text { color:var(--score); font-weight:680; font-size:1rem }
+.community-reviews>p { padding:18px 0; color:var(--muted) }
+.review-editor { display:grid; gap:12px }
+.review-editor label,.rating legend { font-weight:635; font-size:1rem; letter-spacing:-.018em }
+.rating { min-width:0; position:relative; display:grid; padding:50px 0 0 }
+.rating legend { position:absolute; left:0; top:10px }
+.rating-step { position:absolute; top:0; right:0; display:flex; align-items:center; background:var(--raised); border-radius:14px }
+.rating-step .hal-icon { border-radius:12px }
+.rating-step output { font-weight:650; font-variant-numeric:tabular-nums; min-width:65px; text-align:center }
+.rating-step small { color:var(--muted) }
+.rating-stars { display:flex; width:100%; max-width:530px; margin:auto; border-radius:9px }
+.rating-stars span { display:grid; place-items:center; flex:1; height:48px; color:var(--muted); cursor:pointer; touch-action:manipulation }
+.rating-stars svg { width:87%; height:98%; max-width:34px; grid-area:1/1; stroke-width:1!important }
+.rating-stars svg:first-child { fill:transparent }
+.rating-stars svg+svg { color:var(--score) }
+.writing { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--canvas) }
+.writing:focus-within { outline:2px solid var(--focus) }
+.writing #review-textarea { display:block; width:100%; min-height:134px; resize:vertical; outline:none; padding:14px; line-height:1.55; color:var(--ink); background:transparent; border:none }
+.writing textarea::placeholder { color:var(--muted) }
+.writing>div,.writing button,.draft-info { display:flex; align-items:center }
+.writing>div { border-top:1px solid var(--line); padding:0 4px }
+.writing button { gap:8px; justify-content:center; min-width:44px; height:44px; font-size:.875rem; border-radius:10px; padding:0 10px }
+.writing button:hover { background:var(--raised) }
+.draft-info { justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:.81rem; color:var(--muted) }
+.draft-info button { min-height:44px; text-decoration:underline; color:var(--ink) }
+.review-editor>.hal-button { min-height:48px; font-size:.96rem; white-space:normal }
+@media(max-width:899px){
+  .detail-body { grid-template-columns:minmax(0,1fr); margin-top:14px }
+  .detail-body .film-info { display:contents }
+  .detail-body .film-section:nth-child(n+3) { order:2 }
+  .detail-body { gap:0 }
+  .community-reviews { margin-bottom:18px }
+}
+@media(max-width:650px){
+  .panorama { gap:18px 14px; padding:22px 16px 16px; border-radius:16px }
+  .panorama::after { background:linear-gradient(0deg,#080b12fa 0%,#080b128e 100%) }
+  .panorama>.hal-poster { grid-row:auto }
+  .panorama .film-heading { align-self:center }
+  .film-heading p,.hero-meta { font-size:.82rem }
+  .hero-meta { margin-top:10px; gap:6px }
+  .hero-actions { gap:8px }
+  .panorama .hero-actions { grid-column:1/-1 }
+  .panorama .hal-button { font-size:.82rem; padding-inline:10px; white-space:normal }
+  .panorama .hero-actions>.primary { width:100% }
+  .panorama .secondary,.share-title { flex:1 }
+  .share-title .hal-button { width:100% }
+  .film-intro.compact { grid-template-columns:58px minmax(0,1fr); gap:0 12px }
+  .compose-panel,.write-review { padding:14px }
+  .film-intro.compact { padding-bottom:12px; margin-bottom:10px }
+  .review-editor { gap:10px }
+  .rating-step { font-size:.875rem }
+  .rating-step output { min-width:54px }
+  .rating legend { font-size:.9rem }
+}
+@media(max-width:359px){
+  .rating { padding-top:74px }
+  .rating-step { top:30px }
+  .rating legend { top:0 }
+}
