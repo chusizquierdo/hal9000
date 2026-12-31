@@ -6,11 +6,13 @@ import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { insertReviewOnce } from '../services/reviewWrites.js';
 import { supabase } from '../services/supabaseClient.js';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 // ✅ Añadimos los nuevos props newReviews y markReviewAsSeen
 export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews = [], markReviewAsSeen = () => {} }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const debatePreview = import.meta.env.CATALOG_PREVIEW && state?.fromDebate;
   const [currentUser, setCurrentUser] = useState(null);
   const [movieData, setMovieData] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -284,7 +286,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
       }
 
       try {
-        const response = await fetchCatalog(url, { signal: controller.signal });
+        const response = await fetchCatalog(debatePreview ? url + '&debate=1' : url, { signal: controller.signal });
         clearTimeout(id);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return await response.json();
@@ -399,7 +401,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
       fetchTrailers(),
       fetchRecommendations()
     ]);
-  }, [currentTmdbId, currentMediaType]);
+  }, [currentTmdbId, currentMediaType, debatePreview]);
 
   // ✅ NUEVO: Lógica para marcar reseñas como vistas al entrar orgánicamente a la película
   useEffect(() => {

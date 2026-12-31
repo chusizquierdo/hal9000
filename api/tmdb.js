@@ -1,5 +1,5 @@
 import { limited } from '../server/limit.js'
-const allowedPath = /^(?:trending\/all\/week|tv\/on_the_air|search\/(?:movie|tv|multi|person)|discover\/(?:movie|tv)|genre\/(?:movie|tv)\/list|(?:movie|tv)\/(?:top_rated|upcoming)|(?:movie|tv)\/\d+(?:\/(?:credits|videos|recommendations|images|watch\/providers))?|person\/\d+(?:\/(?:combined_credits|movie_credits))?|watch\/providers\/regions)$/;
+const allowedPath = /^(?:trending\/all\/week|tv\/on_the_air|search\/(?:movie|tv|multi|person)|discover\/(?:movie|tv)|genre\/(?:movie|tv)\/list|(?:movie|tv)\/(?:top_rated|upcoming)|(?:movie|tv)\/\d+(?:\/(?:credits|videos|recommendations|images|keywords|watch\/providers))?|person\/\d+(?:\/(?:combined_credits|movie_credits))?|watch\/providers\/regions)$/;
 const allowedParams = new Set(['language','timezone','query','page','region','sort_by','vote_count.gte','with_genres','primary_release_date.lte','primary_release_date.gte','watch_region','with_watch_monetization_types','release_date.gte','release_date.lte','with_release_type','append_to_response','with_watch_providers','with_cast','with_crew','with_people','vote_average.gte','vote_average.lte','primary_release_year','year','with_original_language','first_air_date_year','include_adult','with_runtime.gte','with_runtime.lte','with_companies','with_keywords','without_genres','with_origin_country']);
 function json(res, status, body) {
   res.statusCode = status;
@@ -30,12 +30,26 @@ export function createTmdbHandler(getKey, isPreview = () => false) {
       const append = upstream.searchParams.get('append_to_response');
       if (append !== null && append !== 'credits' && !(/^person\/\d+$/.test(path) && append === 'images,external_ids')) return json(res, 400, { error: 'Invalid append_to_response' });
       upstream.searchParams.set('api_key', key);
-    } else if (isPreview() && input.get('feed') === '1' && /^(movie|tv)\/\d+$/.test(path)) {
-      // Preview has no TMDB key. For feed cards only, reuse the existing
-      // public GET endpoint. Forward no credentials, headers or extra parameters.
+    } else if (isPreview()) {
+      // Preview has no key. Read public cards, profiles and catalog searches through
+      // the deployed proxy. Never forward headers, credentials or arbitrary params.
+      const feed = input.get('feed') === '1' && /^(movie|tv)\/\d+$/.test(path);
+      const debate = input.get('debate') === '1' && /^(movie|tv)\/\d+(\/(credits|videos|recommendations|keywords|watch\/providers))?$/.test(path);
+      const person = /^person\/\d+(\/combined_credits)?$/.test(path);
+      const query = input.get('query')?.trim() || '';
+      const search = /^search\/(person|movie|tv)$/.test(path) && query.length >= 2 && query.length <= 160;
+      if (!feed && !debate && !person && !search) return json(res, 503, { error: 'TMDB is not configured' });
       upstream = new URL('https://hal9000movies.vercel.app/api/tmdb');
       upstream.searchParams.set('language', 'es-ES');
       upstream.searchParams.set('path', path);
+      if (search) {
+        upstream.searchParams.set('query', query);
+        const page = Number(input.get('page'));
+        if (Number.isInteger(page) && page > 1 && page <= 500) upstream.searchParams.set('page',String(page));
+      }
+      if (/^person\/\d+$/.test(path) && input.get('append_to_response') === 'images,external_ids') {
+        upstream.searchParams.set('append_to_response', 'images,external_ids');
+      }
     } else {
       return json(res, 503, { error: 'TMDB is not configured' });
     }
