@@ -1,3 +1,5 @@
+import { Send } from 'lucide-react'
+import { SectionTitle } from '../components/Interface.jsx'
 import { useState } from 'react';
 import { supabase } from '../services/supabaseClient.js';
 
@@ -9,13 +11,7 @@ export default function ContactAdminPage({ session, onBack }) {
   if (!session || !session.user || session?.isGuest) {
     return (
       <div className="max-w-2xl mx-auto p-8 bg-zinc-950 rounded-3xl border border-red-900/40 text-center my-6 mx-4 sm:mx-auto shadow-2xl relative overflow-hidden">
-        {/* El Ojo de HAL 9000 */}
-        <div className="flex justify-center mb-6">
-          <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center border-2 border-zinc-600 shadow-inner">
-            <div className="w-6 h-6 rounded-full bg-red-600 animate-pulse border border-yellow-400 shadow-[0_0_15px_rgba(239,68,68,0.8)]" />
-          </div>
-        </div>
-
+        <img src="/favicon.svg" width="56" alt="HAL9000" className="mx-auto mb-4"/>
         <h2 className="text-xl sm:text-2xl font-black text-zinc-100 tracking-wider uppercase font-mono">
           Anomalía de Autenticación
         </h2>
@@ -68,44 +64,43 @@ export default function ContactAdminPage({ session, onBack }) {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-4 sm:p-6 bg-white rounded-3xl shadow-sm border border-gray-100 my-6 mx-4 sm:mx-auto">
-      <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight mb-2">
-        📩 Contactar con el Administrador
-      </h1>
+    <div className="max-w-2xl mx-auto">
+      <SectionTitle>Contactar con el Administrador</SectionTitle>
       <p className="text-xs sm:text-sm text-gray-500 font-medium mb-6">
-        ¿Tienes alguna idea de mejora, has detectado un error o quieres proponer un cambio en la plataforma? Escribe tu sugerencia aquí abajo. Las leeremos detenidamente.
+        ¿Has visto un error o tienes alguna idea para mejorar HAL9000? El administrador recibirá tu mensaje.
       </p>
 
-      <form onSubmit={handleSend} className="space-y-4">
-        <textarea
+      <form onSubmit={handleSend} className="account-form space-y-4">
+        <label htmlFor="contact" className="block font-bold">Mensaje</label>
+        <textarea id="contact"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Escribe aquí de forma detallada tu mensaje..."
           rows={6}
           maxLength={1000}
           required
-          className="w-full p-4 border border-gray-200 rounded-2xl bg-gray-50 outline-none focus:border-blue-500 focus:bg-white transition-all text-sm font-medium resize-none shadow-inner"
+          className="hal-input"
         />
         
         <div className="text-right text-[11px] text-gray-400 font-medium">
           {message.length} / 1000 caracteres
         </div>
 
-        <div className="flex gap-3 justify-end pt-2">
+        <div className="flex flex-wrap gap-3 justify-end pt-2">
           <button
             type="button"
             onClick={onBack}
-            className="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors text-xs sm:text-sm"
+            className="hal-button secondary"
             disabled={sending}
           >
             Cancelar
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors text-xs sm:text-sm shadow-md disabled:opacity-50 flex items-center gap-2"
+            className="hal-button primary"
             disabled={sending || !message.trim()}
           >
-            {sending ? 'Enviando...' : 'Enviar Mensaje'}
+            <Send size={16}/>{sending ? 'Enviando...' : 'Enviar Mensaje'}
           </button>
         </div>
       </form>

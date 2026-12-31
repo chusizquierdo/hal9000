@@ -1,3 +1,4 @@
+import { Ban, CheckCheck, Inbox, Mail, Shield, Users } from 'lucide-react'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { useCallback, useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
@@ -101,7 +102,7 @@ export default function AdminUserPanel({ isAdmin }) {
   // --- FUNCIÓN ADAPTADA PARA TRABAJAR CON EL TRIGGER SQL ---
   const handleDeleteUser = async (userId, userName) => {
     const confirmDelete = window.confirm(
-      `⚠️ ¿ESTÁS SEGURO?\n\nVas a eliminar permanentemente al usuario "${userName}".\n\nGracias al Trigger SQL activo, esta acción borrará de golpe:\n1. Todas sus reseñas en la tabla de críticas.\n2. Su perfil público en la tabla profiles.\n3. Su cuenta y correo electrónico en Authentication.`
+      `¿ESTÁS SEGURO?\n\nVas a eliminar permanentemente al usuario "${userName}".\n\nGracias al Trigger SQL activo, esta acción borrará de golpe:\n1. Todas sus reseñas en la tabla de críticas.\n2. Su perfil público en la tabla profiles.\n3. Su cuenta y correo electrónico en Authentication.`
     );
 
     if (confirmDelete) {
@@ -181,8 +182,8 @@ export default function AdminUserPanel({ isAdmin }) {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-4xl mx-auto p-6 bg-red-50 rounded-3xl border border-red-100 text-center my-6 mx-4 sm:mx-auto">
-        <span className="text-3xl sm:text-4xl">🚫</span>
+      <div className="max-w-4xl mx-auto p-6 bg-red-50 rounded-3xl border border-red-100 text-center ">
+        <span className="text-3xl sm:text-4xl"><Ban className="inline" size={18}/></span>
         <h2 className="text-lg sm:text-xl font-black text-red-950 mt-3">Acceso Restringido</h2>
         <p className="text-red-700 text-xs sm:text-sm mt-1 font-medium">No cuentas con el rol de administrador asignado en tu perfil.</p>
       </div>
@@ -192,46 +193,46 @@ export default function AdminUserPanel({ isAdmin }) {
   if (error) {
     return (
       <div className="max-w-5xl mx-auto p-6 bg-red-50 text-red-700 rounded-2xl text-center border border-red-100 my-6 font-medium text-sm">
-        ❌ {error}
+        {error}
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 bg-white rounded-3xl shadow-sm border border-gray-100 my-6 mx-4 sm:mx-auto">
+    <div className="max-w-5xl mx-auto p-4 sm:p-6 bg-white rounded-3xl shadow-sm border border-gray-100 ">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-100">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight flex items-center gap-2">
-            ⚙️ Panel de Control Global
+            <Shield className="inline" size={18}/> Panel de Control Global
           </h1>
-          <p className="text-[11px] sm:text-xs text-gray-400 font-medium mt-0.5">Gestión avanzada sobre los usuarios y dependencias en Supabase.</p>
+          <p className="text-[11px] sm:text-xs text-gray-400 font-medium mt-0.5">Gestiona las cuentas y lee los mensajes de la comunidad.</p>
         </div>
         <span className="bg-purple-50 text-purple-700 text-[10px] sm:text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider self-start sm:self-center border border-purple-100">
-          Rol Admin Detectado
+          Administrador
         </span>
       </div>
 
       {/* SUB-NAVEGACIÓN INTERNA PARA EL PANEL DEL ADMIN */}
       <div className="flex gap-2 p-1 bg-gray-100 rounded-2xl mb-6 max-w-md">
         <button
-          onClick={() => changeTab('users')}
+          aria-pressed={activeSubTab==='users'} onClick={()=>changeTab('users')}
           className={`flex-1 py-2.5 text-xs font-black rounded-xl transition-all ${
             activeSubTab === 'users' 
               ? 'bg-white text-gray-900 shadow-sm' 
               : 'text-gray-500 hover:text-gray-900'
           }`}
         >
-          👥 Usuarios Registrados
+          <Users className="inline" size={18}/> Usuarios Registrados
         </button>
         <button
-          onClick={() => changeTab('suggestions')}
+          aria-pressed={activeSubTab==='suggestions'} onClick={()=>changeTab('suggestions')}
           className={`flex-1 py-2.5 text-xs font-black rounded-xl transition-all ${
             activeSubTab === 'suggestions' 
               ? 'bg-white text-purple-700 shadow-sm' 
               : 'text-gray-500 hover:text-purple-600'
           }`}
         >
-          📩 Sugerencias Recibidas
+          <Mail className="inline" size={18}/> Sugerencias Recibidas
         </button>
       </div>
 
@@ -265,7 +266,7 @@ export default function AdminUserPanel({ isAdmin }) {
         <>
           {loading && users.length === 0 ? (
             <div className="p-6 text-center text-gray-500 font-medium">
-              ⏳ Leyendo base de datos relacional de usuarios...
+              Leyendo base de datos relacional de usuarios...
             </div>
           ) : users.length === 0 ? (
             <p className="text-gray-400 text-sm italic py-8 text-center">No se encontraron usuarios coincidentes con tu búsqueda.</p>
@@ -302,7 +303,7 @@ export default function AdminUserPanel({ isAdmin }) {
                         <td className="p-3 sm:p-4 text-center">
                           <button
                             onClick={() => handleDeleteUser(user.id, user.name)}
-                            className="bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 transition-all font-bold text-[11px] sm:text-xs px-2.5 py-1.5 rounded-xl border border-red-100 disabled:opacity-50"
+                            className="bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700 transition-all font-bold text-[11px] sm:text-xs px-2.5 py-1.5 rounded-xl border border-red-100 disabled:opacity-50"
                             disabled={loading}
                           >
                             Eliminar
@@ -348,11 +349,11 @@ export default function AdminUserPanel({ isAdmin }) {
         <>
           {loadingSuggestions ? (
             <div className="p-6 text-center text-gray-500 font-medium">
-              ⏳ Abriendo el buzón de sugerencias de usuarios...
+              Abriendo el buzón de sugerencias de usuarios...
             </div>
           ) : filteredSuggestions.length === 0 ? (
             <div className="text-center py-12 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-              <span className="text-2xl">🎉</span>
+              <span className="text-2xl"><Inbox className="inline" size={18}/></span>
               <p className="text-gray-500 text-sm font-bold mt-2">Ningún elemento coincidente</p>
               <p className="text-gray-400 text-xs mt-0.5 font-medium">No hay sugerencias que cumplan los criterios del filtro aplicado.</p>
             </div>
@@ -383,7 +384,7 @@ export default function AdminUserPanel({ isAdmin }) {
                           onClick={() => handleCompleteSuggestion(item.id)}
                           className="bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white transition-all font-bold text-[11px] px-3 py-2 rounded-xl border border-blue-100 shadow-sm flex items-center gap-1 mx-auto"
                         >
-                          📥 Marcar como leída
+                          <CheckCheck className="inline" size={18}/> Marcar como leída
                         </button>
                       </td>
                     </tr>

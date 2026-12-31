@@ -1,3 +1,4 @@
+import { CircleCheck, CircleDashed, Lightbulb, Lock, PartyPopper, RotateCcw, Settings, Type, Zap } from 'lucide-react'
 import { useEffectEvent, useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
 import { SOPA_MOVIES_POOL } from '../constants/listados.js';
@@ -8,7 +9,7 @@ export default function SopaLetras({ user }) {
   if (!user) {
     return (
       <div className="max-w-md mx-auto my-6 p-6 bg-white border border-gray-200 rounded-3xl shadow-sm text-center">
-        <div className="text-4xl mb-4">🔒</div>
+        <div className="text-4xl mb-4"><Lock size="1em" className="inline align-middle"/></div>
         <h2 className="text-xl font-black text-gray-900">Acceso Restringido</h2>
         <p className="text-gray-500 mt-2 text-sm">Debes estar registrado para poder acceder a los juegos de la plataforma.</p>
       </div>
@@ -307,7 +308,7 @@ function Puzzle({ user }) {
   if (!difficulty) {
     return (
       <div className="max-w-md mx-auto my-12 p-8 bg-white border border-gray-200 rounded-3xl shadow-sm text-center">
-        <div className="text-4xl mb-3">🔤</div>
+        <div className="text-4xl mb-3"><Type size="1em" className="inline align-middle"/></div>
         <h2 className="text-2xl font-black text-gray-900 mb-2">Sopa de Letras</h2>
         <p className="text-gray-500 text-sm mb-6">Selecciona el nivel de dificultad para empezar a buscar tus películas favoritas.</p>
         
@@ -316,19 +317,19 @@ function Puzzle({ user }) {
             onClick={() => generateGame('easy')}
             className="w-full py-3.5 px-4 bg-gray-50 hover:bg-emerald-50 hover:text-emerald-700 text-gray-700 font-bold rounded-2xl border border-gray-200 hover:border-emerald-300 transition-all active:scale-[0.99] shadow-sm"
           >
-            🟢 Fácil (Matriz 12X12)
+            <CircleCheck size="1em" className="inline align-middle"/> Fácil (Matriz 12X12)
           </button>
           <button 
             onClick={() => generateGame('normal')}
             className="w-full py-3.5 px-4 bg-gray-50 hover:bg-blue-50 hover:text-blue-600 text-gray-700 font-bold rounded-2xl border border-gray-200 hover:border-blue-300 transition-all active:scale-[0.99] shadow-sm"
           >
-            🔵 Normal (Matriz 15X15)
+            <CircleDashed size="1em" className="inline align-middle"/> Normal (Matriz 15X15)
           </button>
           <button 
             onClick={() => generateGame('hard')}
             className="w-full py-3.5 px-4 bg-gray-50 hover:bg-purple-50 hover:text-purple-700 text-gray-700 font-bold rounded-2xl border border-gray-200 hover:border-purple-300 transition-all active:scale-[0.99] shadow-sm"
           >
-            🟣 Difícil (Matriz 18X18 + Inversas)
+            <Zap size="1em" className="inline align-middle"/> Difícil (Matriz 18X18 + Inversas)
           </button>
         </div>
       </div>
@@ -341,7 +342,7 @@ function Puzzle({ user }) {
       {/* PANTALLA SUPERPUESTA DE ÉXITO AL COMPLETAR */}
       {isGameFinished && (
         <div className="mb-4 p-5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl text-center shadow-inner animate-fade-in shrink-0">
-          <h3 className="text-lg font-black text-emerald-900">¡Sopa de letras completada! 🎉</h3>
+          <h3 className="text-lg font-black text-emerald-900">¡Sopa de letras completada! <PartyPopper size="1em" className="inline align-middle"/></h3>
           <p className="text-xs text-emerald-700 mt-1 font-medium">
             Has encontrado las 10 películas en un tiempo de <span className="font-bold underline">{finalTimeStr}</span>.
           </p>
@@ -350,13 +351,13 @@ function Puzzle({ user }) {
               onClick={() => generateGame(difficulty)}
               className="px-4 py-2 bg-emerald-600 text-white font-black text-xs rounded-xl shadow-md transition-all active:scale-95"
             >
-              🔄 Jugar otra vez
+              <RotateCcw size="1em" className="inline align-middle"/> Jugar otra vez
             </button>
             <button
               onClick={() => setDifficulty(null)}
               className="px-4 py-2 bg-white text-gray-700 font-black text-xs rounded-xl border border-gray-200 shadow-sm transition-all active:scale-95"
             >
-              ⚙️ Menú Principal
+              <Settings size="1em" className="inline align-middle"/> Menú Principal
             </button>
           </div>
         </div>
@@ -380,14 +381,14 @@ function Puzzle({ user }) {
             onClick={() => setDifficulty(null)}
             className="text-[11px] font-extrabold text-gray-500 bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-xl transition-colors shadow-sm"
           >
-            ⚙️ Salir
+            <Settings size="1em" className="inline align-middle"/> Salir
           </button>
         )}
       </div>
 
       {/* NOTA VISIBLE DE ADVERTENCIA SOBRE LAS DIAGONALES */}
       <div className="mb-3 p-2 bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold rounded-xl flex items-center gap-2 shadow-sm shrink-0">
-        <span>💡</span>
+        <span><Lightbulb size="1em" className="inline align-middle"/></span>
         <p className="leading-tight">
           <strong>¡Ojo!</strong> Las palabras también pueden esconderse en <strong>diagonal</strong>
           {difficulty === 'hard' ? ' y leerse de derecha a izquierda o al revés.' : ' (hacia adelante).'}

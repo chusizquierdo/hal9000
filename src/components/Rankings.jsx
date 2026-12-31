@@ -1,3 +1,4 @@
+import { Star, Ticket, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react';
 import * as Sentry from '@sentry/react';
 import { scheduleLoad } from '../services/scheduleLoad.js';
@@ -36,7 +37,7 @@ const dollars = new Intl.NumberFormat('es-ES', {
 });
 const average = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const score = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const medals = ['🥇', '🥈', '🥉'];
+const medals = [1,2,3].map(n=><span key={n} className={'podium place-'+n}>{n}</span>)
 
 function RankingRow({ item, index, isBoxOffice, onClick }) {
   const title = item.title || item.name;
@@ -48,8 +49,8 @@ function RankingRow({ item, index, isBoxOffice, onClick }) {
         <span className="row-span-2 w-7 sm:w-12 text-center font-black shrink-0 text-xl sm:text-2xl">
           {medals[index] || <span className="text-xs sm:text-sm text-gray-500">#{index + 1}</span>}
         </span>
-        <span className="row-span-2 w-10 h-14 sm:w-12 sm:h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
-          {item.poster_path && <img src={`https://image.tmdb.org/t/p/w500${item.poster_path}`} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />}
+        <span className="row-span-2 w-12 aspect-[2/3] sm:w-16 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
+          {item.poster_path && <img src={`https://image.tmdb.org/t/p/w500${item.poster_path}`} alt="" loading="lazy" className="w-full h-full object-contain group-hover:scale-105 transition-transform" />}
         </span>
         <span className="grow min-w-0">
           <span className="font-bold text-gray-900 text-sm sm:text-base leading-tight group-hover:text-blue-600 line-clamp-3 sm:line-clamp-2">{title}</span>
@@ -71,7 +72,7 @@ function RankingRow({ item, index, isBoxOffice, onClick }) {
           <span className="shrink-0 text-right">
             <span className="block text-xs text-gray-500">Ajustada</span>
             <span className="font-black tabular-nums text-gray-900 text-base sm:text-lg">
-              <span className="text-amber-700">★</span> {score.format(item.score)}
+              <Star className="inline text-amber-700" size={16} fill="currentColor"/> {score.format(item.score)}
             </span>
           </span>
         )}
@@ -196,16 +197,16 @@ export default function Rankings({ onViewMovie }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-            <button onClick={() => setIsBoxOffice(!isBoxOffice)} className="grow lg:grow-0 min-h-10 px-4 py-2 rounded-xl text-xs font-bold border text-emerald-700 border-emerald-200 hover:bg-emerald-50">
-              {isBoxOffice ? '🏆 Ver Rankings' : '💵 Ver Taquilla'}
+            <button onClick={() => setIsBoxOffice(!isBoxOffice)} className="grow lg:grow-0 min-h-11 px-4 py-2 rounded-xl text-xs font-bold border text-emerald-700 border-emerald-200 hover:bg-emerald-50">
+              {isBoxOffice ? <><Trophy size={17} className="inline"/> Ver Rankings</> : <><Ticket size={17} className="inline"/> Ver Taquilla</>}
             </button>
             {!isBoxOffice && (
               <>
-                <select aria-label="Tipo de contenido" className="grow lg:grow-0 min-h-10 bg-gray-50 border border-gray-200 py-2 px-3 rounded-xl text-xs font-bold" value={mediaType} onChange={(e) => { setMediaType(e.target.value); setSelectedGenre('all'); }}>
-                  <option value="movie">🎬 Películas</option>
-                  <option value="tv">📺 Series</option>
+                <select aria-label="Tipo de contenido" className="grow lg:grow-0 min-h-11 bg-gray-50 border border-gray-200 py-2 px-3 rounded-xl text-xs font-bold" value={mediaType} onChange={(e) => { setMediaType(e.target.value); setSelectedGenre('all'); }}>
+                  <option value="movie">Películas</option>
+                  <option value="tv">Series</option>
                 </select>
-                <select aria-label="Género" className="grow lg:grow-0 min-h-10 bg-gray-50 border border-gray-200 py-2 px-3 rounded-xl text-xs font-bold" value={selectedGenre} onChange={(e) => setSelectedGenre(e.target.value)}>
+                <select aria-label="Género" className="grow lg:grow-0 min-h-11 bg-gray-50 border border-gray-200 py-2 px-3 rounded-xl text-xs font-bold" value={selectedGenre} onChange={(e) => setSelectedGenre(e.target.value)}>
                   <option value="all">Todos los géneros</option>
                   {currentGenresList.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                 </select>

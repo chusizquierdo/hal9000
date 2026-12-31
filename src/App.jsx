@@ -1,3 +1,5 @@
+import { ArrowLeft, ArrowRight, BellRing, CheckCheck, Star, X } from 'lucide-react'
+import { Button, SectionTitle } from './components/Interface.jsx'
 import { purgeDrafts } from './services/privacy.js';
 import { scheduleLoad } from './services/scheduleLoad.js';
 import { lazy, Suspense, useCallback, useState, useEffect } from 'react';
@@ -100,90 +102,32 @@ function ActorDetailsWrapper({ onBack }) {
 
 // COMPONENTE DE NOTIFICACIONES OPTIMIZADO
 function NotificationsPage({ newReviews, onClearNotifications, onViewReviews, onViewMovie, onBack }) {
-  return (
-    <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6 animate-fadeIn">
-      <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-        <div className="flex items-center gap-3">
-          <button onClick={onBack} className="text-gray-400 hover:text-gray-600 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+  return <section className="mx-auto max-w-3xl">
+    <button className="back-link" onClick={onBack}><ArrowLeft size={18}/>Volver</button>
+    <SectionTitle actions={newReviews.length>0&&<Button variant="secondary" onClick={onClearNotifications}>
+      Descartar todas<X size={16}/>
+    </Button>}>Notificaciones</SectionTitle>
+    {newReviews.length ? <>
+      <p className="catalog-detail mb-4">{newReviews.length} {newReviews.length===1?'nueva reseña':'nuevas reseñas'} desde tu última visita. Al abrir una ficha se descarta su aviso.</p>
+      <div className="inbox">
+        {newReviews.map(review=>{
+          const title=review.media_items?.title || 'Película en la comunidad'
+          const comment=review.comment?.replace(/\[spoiler\][\s\S]*?(?:\[\/spoiler\]|$)/gi,'[Spoiler]')
+          return <button key={review.id} onClick={()=>onViewMovie(review.media_id,review.id,review.media_items?.media_type||'movie')}>
+            <span className="grow">
+              <strong>{title}</strong>
+              <span className="catalog-detail block line-clamp-2">{review.is_spoiler ? 'Esta reseña contiene spoilers.' : comment || 'Sin comentario escrito, solo puntuación.'}</span>
+            </span>
+            {review.rating>0 && <span className="inbox-note"><Star size={15} fill="currentColor"/>{review.rating}</span>}
+            <ArrowRight size={18}/><span className="sr-only">Ver título</span>
           </button>
-          <h2 className="text-xl font-black text-gray-900 tracking-tight flex items-center gap-2">
-            🔔 Notificaciones
-          </h2>
-        </div>
-        {newReviews.length > 0 && (
-          <button 
-            onClick={onClearNotifications}
-            className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold px-3 py-1.5 rounded-xl transition-all"
-          >
-            Descartar todas ✕
-          </button>
-        )}
+        })}
       </div>
-
-      {newReviews.length > 0 ? (
-        <div className="space-y-4">
-          <div className="bg-blue-50/60 border border-blue-100 p-4 rounded-xl text-sm text-blue-800 font-medium leading-relaxed">
-            Se han añadido {newReviews.length} {newReviews.length === 1 ? 'nueva reseña' : 'nuevas reseñas'} desde tu última visita. Haz clic en cualquiera para explorarla (se quitará de la lista al verla).
-          </div>
-          
-          <div className="divide-y divide-gray-100 border border-gray-100 rounded-xl overflow-hidden bg-white shadow-inner">
-            {newReviews.map((review) => {
-              const movieTitle = review.media_items?.title || "Película en la comunidad";
-              const mediaType = review.media_items?.media_type || 'movie';
-
-              return (
-                <div 
-                  key={review.id} 
-                  onClick={() => onViewMovie(review.media_id, review.id, mediaType)}
-                  className="p-4 hover:bg-blue-50/30 cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
-                >
-                  <div className="space-y-1 overflow-hidden max-w-xl">
-                    <div className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                      <span className="truncate">🎬 Nueva crítica de: <span className="text-blue-600 font-black">{movieTitle}</span></span>
-                      {review.rating && (
-                        <span className="bg-amber-50 text-amber-600 text-xs px-2 py-0.5 rounded-md font-black flex items-center gap-0.5 shrink-0">
-                          ⭐ {review.rating}
-                        </span>
-                      )}
-                      {review.is_spoiler && (
-                        <span className="bg-red-50 text-red-600 text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded-md tracking-wider shrink-0">
-                          Spoiler
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-500 italic truncate max-w-md">
-                      {review.is_spoiler 
-                        ? "Esta reseña contiene spoilers. Haz clic para abrir la película bajo tu responsabilidad." 
-                        : (review.comment || "Sin comentario escrito, solo puntuación.")
-                      }
-                    </p>
-                  </div>
-                  <button className="text-xs text-blue-600 font-bold group-hover:translate-x-1 transition-transform shrink-0 self-start sm:self-center flex items-center gap-1">
-                    Ver título <span>→</span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          
-          <div className="pt-2">
-            <button 
-              onClick={onViewReviews}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 px-4 rounded-xl transition-all shadow-md text-center block"
-            >
-              Marcar todo como leído y volver al inicio
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="text-center py-12 text-gray-400 font-medium space-y-2">
-          <div className="text-4xl">🎉</div>
-          <p className="text-sm">¡Estás al día! No hay reseñas nuevas de otros usuarios.</p>
-        </div>
-      )}
-    </div>
-  );
+      <Button className="mt-5" variant="secondary" onClick={onViewReviews}>
+        <CheckCheck size={18}/>Marcar todo como leído y volver al inicio
+      </Button>
+    </> : <div className="hal-empty"><BellRing size={30}/><p>¡Estás al día! No hay reseñas nuevas de otros usuarios.</p></div>}
+  </section>
 }
 
 export default function App() {

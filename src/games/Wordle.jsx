@@ -1,3 +1,4 @@
+import { Clapperboard, HeartCrack, Puzzle, Trophy } from 'lucide-react'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useState, useEffect, useRef } from 'react';
@@ -278,7 +279,7 @@ export default function Wordle({ user }) {
   if (gameState === 'loading') {
     return (
       <div className="max-w-3xl mx-auto p-12 text-center text-gray-500 font-medium bg-white rounded-3xl shadow-sm border border-gray-100 my-6">
-        <span className="text-4xl animate-spin inline-block mb-4">🎬</span>
+        <span className="text-4xl animate-spin inline-block mb-4"><Clapperboard size="1em" className="inline align-middle"/></span>
         <p>Cargando fotogramas y sincronizando catálogo...</p>
       </div>
     );
@@ -287,7 +288,7 @@ export default function Wordle({ user }) {
   if (gameState === 'completed') {
     return (
       <div className="max-w-3xl mx-auto p-8 sm:p-12 bg-gray-900 text-white rounded-3xl shadow-xl text-center my-6 border border-gray-800">
-        <span className="text-6xl block mb-6">🏆🎬</span>
+        <span className="text-6xl block mb-6"><Trophy size="1em" className="inline align-middle"/></span>
         <h2 className="text-3xl font-black mb-2 tracking-tight">¡Ronda Completada!</h2>
         <p className="text-gray-400 max-w-md mx-auto mb-8 text-base">
           Has completado el juego de las <strong>{TOTAL_MOVIES_PER_ROUND} películas</strong>.
@@ -317,7 +318,7 @@ export default function Wordle({ user }) {
       
       <div className="text-center mb-6">
         <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight flex items-center justify-center gap-2">
-          🧩 Wordle de Cine
+          <Puzzle size="1em" className="inline align-middle"/> Wordle de Cine
         </h2>
         <div className="flex justify-center flex-wrap gap-3 mt-4">
           <span className="bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-xs font-bold border border-purple-200">
@@ -363,7 +364,7 @@ export default function Wordle({ user }) {
           >
             {guess ? (
               <span className="truncate max-w-full">
-                {guess.isCorrect ? `🎉 ¡Acertada!` : `❌ ${guess.text}`}
+                {guess.isCorrect ? `¡Acertada!` : `Fallo · ${guess.text}`}
               </span>
             ) : (
               <span className="opacity-0">...</span>
@@ -430,7 +431,7 @@ export default function Wordle({ user }) {
 
       {gameState === 'won' && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center animate-fade-in shadow-sm mt-4">
-          <h3 className="text-2xl font-black text-emerald-700 mb-2">¡Correcto! 🏆</h3>
+          <h3 className="text-2xl font-black text-emerald-700 mb-2">¡Correcto! <Trophy size="1em" className="inline align-middle"/></h3>
           <p className="text-emerald-600 mb-4 font-medium">
             La película era <strong>{targetPoolTitle}</strong>. ¡Has ganado <strong className="text-lg">{scoreEarned} puntos</strong>!
           </p>
@@ -442,7 +443,7 @@ export default function Wordle({ user }) {
 
       {gameState === 'lost' && (
         <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center animate-fade-in shadow-sm mt-4">
-          <h3 className="text-2xl font-black text-red-700 mb-2">¡Se agotaron los intentos! 💔</h3>
+          <h3 className="text-2xl font-black text-red-700 mb-2">¡Se agotaron los intentos! <HeartCrack size="1em" className="inline align-middle"/></h3>
           <p className="text-red-600 mb-4 font-medium">La película correcta era <strong>{targetPoolTitle}</strong>.</p>
           <button type="button" onClick={handleAdvanceRound} className="bg-gray-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold shadow-md transition-colors">
             {movieRound < TOTAL_MOVIES_PER_ROUND ? `Siguiente Película (${movieRound + 1}/${TOTAL_MOVIES_PER_ROUND})` : 'Ver Resultado Global'}

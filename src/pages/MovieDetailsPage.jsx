@@ -428,7 +428,7 @@ export default function MovieDetailsPage({ mediaId, onBack, isAdmin, newReviews 
 
   const handleDeleteUserReview = async (reviewId, isAdminAction = false) => {
     const message = isAdminAction 
-      ? "⚠️ ACCIÓN DE ADMINISTRADOR:\n\n¿Seguro que quieres eliminar esta reseña de forma permanente?"
+      ? "ACCIÓN DE ADMINISTRADOR:\n\n¿Seguro que quieres eliminar esta reseña de forma permanente?"
       : "¿Seguro que quieres eliminar tu reseña de forma permanente?";
 
     const confirmed = window.confirm(message);

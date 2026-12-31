@@ -1,3 +1,4 @@
+import { ArrowLeft, CircleCheck, Clapperboard, Hourglass, Star, Trophy } from 'lucide-react'
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useEffectEvent, useState, useEffect, useRef } from 'react';
 import { supabase } from "../services/supabaseClient.js";
@@ -202,7 +203,7 @@ export default function PixelGame({ onBack }) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
         <p className="text-sm text-gray-400 tracking-widest animate-pulse">
-          ⏳ VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
+          <Hourglass size="1em" className="inline align-middle"/> VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
         </p>
       </div>
     );
@@ -231,7 +232,7 @@ export default function PixelGame({ onBack }) {
             onClick={onBack} 
             className="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-xl transition-all uppercase tracking-wider text-xs shadow-[0_0_15px_rgba(220,38,38,0.4)] font-mono"
           >
-            ⬅ Volver al Panel Central
+            <ArrowLeft size="1em" className="inline align-middle"/> Volver al Panel Central
           </button>
         </div>
       </div>
@@ -242,7 +243,7 @@ export default function PixelGame({ onBack }) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
         <p className="text-sm text-gray-400 tracking-widest animate-pulse">
-          🎬 CARGANDO ROSTRO {currentQuestion} DE {TOTAL_QUESTIONS}...
+          <Clapperboard size="1em" className="inline align-middle"/> CARGANDO ROSTRO {currentQuestion} DE {TOTAL_QUESTIONS}...
         </p>
       </div>
     );
@@ -252,7 +253,7 @@ export default function PixelGame({ onBack }) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-8 rounded-3xl text-center text-white font-mono shadow-2xl">
         {savingPoints && <p>Guardando puntos…</p>}
-        <span className="text-6xl">🏆</span>
+        <span className="text-6xl"><Trophy size="1em" className="inline align-middle"/></span>
         <h2 className="text-3xl font-black text-red-500 mt-5 tracking-widest uppercase">Análisis Terminado</h2>
         <p className="text-gray-400 mt-3 text-sm">HAL-9000 ha evaluado tus conocimientos sobre fisonomía de estrellas.</p>
         
@@ -301,7 +302,7 @@ export default function PixelGame({ onBack }) {
           <span className={`text-xs font-black px-2 py-1 rounded-md border ${
             scoreEarned <= 40 ? 'bg-red-950/80 text-red-400 border-red-800 animate-pulse' : 'bg-gray-900 text-amber-400 border-gray-800'
           }`}>
-            ⭐ {scoreEarned}
+            <Star size="1em" className="inline align-middle"/> {scoreEarned}
           </span>
           <span className="text-xs bg-gray-800 px-2 py-1 rounded-md font-bold border border-gray-700">Rostro: {currentQuestion}/{TOTAL_QUESTIONS}</span>
         </div>
@@ -370,7 +371,7 @@ export default function PixelGame({ onBack }) {
         {gameState === 'won' && (
           <div className="absolute inset-0 bg-emerald-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <span className="bg-emerald-600 text-white font-extrabold text-xs px-4 py-2 rounded-xl border border-emerald-500 uppercase tracking-wider animate-bounce">
-              🟢 Concedido (+{scoreEarned} pts)
+              <CircleCheck size="1em" className="inline align-middle"/> Concedido (+{scoreEarned} pts)
             </span>
           </div>
         )}
@@ -378,7 +379,7 @@ export default function PixelGame({ onBack }) {
         {gameState === 'lost' && (
           <div className="absolute inset-0 bg-rose-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <span className="bg-rose-600 text-white font-extrabold text-xs px-4 py-2 rounded-xl border border-rose-500 uppercase tracking-wider">
-              {errorMessage || (scoreEarned === 0 ? "⚠️ Tiempo Agotado" : "🔴 Error Biométrico")}
+              {errorMessage || (scoreEarned === 0 ? "Tiempo Agotado" : "Error Biométrico")}
             </span>
           </div>
         )}
@@ -400,7 +401,7 @@ export default function PixelGame({ onBack }) {
                 onClick={() => setShowHint(true)}
                 className="w-full bg-gray-900 border border-gray-800 hover:border-amber-600 hover:bg-gray-800 text-gray-400 py-2 px-3 rounded-xl text-[11px] font-bold transition-all disabled:opacity-30"
               >
-                {scoreEarned > 60 ? `💡 Pista bloqueada (Disponible a los 60 pts)` : '💡 Solicitar película asociada'}
+                {scoreEarned > 60 ? `Pista bloqueada (Disponible a los 60 pts)` : 'Solicitar película asociada'}
               </button>
             ) : (
               <div className="bg-gray-900/80 border border-gray-800 rounded-xl p-3 text-center animate-fade-in">
@@ -424,7 +425,7 @@ export default function PixelGame({ onBack }) {
               onClick={handleNextBackbone}
               className="mt-3 w-full bg-white text-gray-950 py-2.5 rounded-xl text-xs font-black hover:bg-red-600 hover:text-white transition-colors uppercase tracking-wider"
             >
-              {currentQuestion === TOTAL_QUESTIONS ? "Ver Resultados" : "Siguiente Rostro ➔"}
+              {currentQuestion === TOTAL_QUESTIONS ? "Ver Resultados" : "Siguiente Rostro"}
             </button>
           </div>
         )}

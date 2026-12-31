@@ -1,3 +1,4 @@
+import { CircleCheck, CircleX, Clapperboard, Hourglass, Settings, Star, Trophy, Undo2, Zap } from 'lucide-react'
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useEffectEvent, useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
@@ -208,7 +209,7 @@ export default function TimelineGame({ onBack }) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
         <p className="text-sm text-gray-400 tracking-widest animate-pulse">
-          ⏳ VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
+          <Hourglass size="1em" className="inline align-middle"/> VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
         </p>
       </div>
     );
@@ -249,7 +250,7 @@ export default function TimelineGame({ onBack }) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
         <p className="text-sm text-gray-400 tracking-widest animate-pulse">
-          🎬 RECOPILANDO ARCHIVOS CRONOLÓGICOS DE HOLLYWOOD...
+          <Clapperboard size="1em" className="inline align-middle"/> RECOPILANDO ARCHIVOS CRONOLÓGICOS DE HOLLYWOOD...
         </p>
       </div>
     );
@@ -269,7 +270,7 @@ export default function TimelineGame({ onBack }) {
   if (gameState === 'summary') {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-8 rounded-3xl text-center text-white font-mono shadow-2xl">
-        <span className="text-6xl">🏆</span>
+        <span className="text-6xl"><Trophy size="1em" className="inline align-middle"/></span>
         <h2 className="text-3xl font-black text-red-500 mt-5 tracking-widest uppercase">Análisis Temporal Terminado</h2>
         <p className="text-gray-400 mt-3 text-sm">HAL-9000 ha evaluado tu control sobre el espacio-tiempo del cine.</p>
         
@@ -315,7 +316,7 @@ export default function TimelineGame({ onBack }) {
             <span className="text-xs font-bold text-gray-300">{accumulatedScore} pts</span>
           </div>
           <span className="text-xs font-black px-2.5 py-1.5 rounded-md border bg-gray-900 text-amber-400 border-gray-800">
-            ⭐ {scoreEarned} pts
+            <Star size="1em" className="inline align-middle"/> {scoreEarned} pts
           </span>
           <span className="text-xs bg-gray-800 px-2.5 py-1.5 rounded-md font-bold border border-gray-700">Ronda: {currentRound}/{TOTAL_ROUNDS}</span>
         </div>
@@ -395,14 +396,14 @@ export default function TimelineGame({ onBack }) {
             onClick={verifyChronology}
             className="w-full bg-white text-gray-950 py-4 rounded-xl text-xs font-black hover:bg-red-600 hover:text-white transition-all uppercase tracking-widest shadow-md"
           >
-            Verificar Secuencia Temporal ⚙️
+            Verificar Secuencia Temporal <Settings size="1em" className="inline align-middle"/>
           </button>
         )}
 
         {gameState === 'verified_fail' && (
           <div className="p-6 bg-gray-900 border-2 border-amber-600/60 rounded-3xl animate-fade-in text-center">
             <p className="text-xs font-black uppercase tracking-widest text-amber-500">
-              ⚡ Desviación Temporal Detectada (¡Último intento!)
+              <Zap size="1em" className="inline align-middle"/> Desviación Temporal Detectada (¡Último intento!)
             </p>
             <p className="text-xs text-gray-400 font-sans mt-2">
               El orden no es correcto. Tienes una única oportunidad extra para reordenar los vectores. Los años siguen ocultos.
@@ -411,7 +412,7 @@ export default function TimelineGame({ onBack }) {
               onClick={() => setGameState('playing')}
               className="mt-5 w-full bg-amber-600 text-gray-950 p-3.5 rounded-xl text-xs font-black hover:bg-amber-700 hover:text-white transition-colors uppercase tracking-wider"
             >
-              Reajustar Línea de Tiempo ↩
+              Reajustar Línea de Tiempo <Undo2 size="1em" className="inline align-middle"/>
             </button>
           </div>
         )}
@@ -419,7 +420,7 @@ export default function TimelineGame({ onBack }) {
         {gameState === 'verified_fail_final' && (
           <div className="p-6 bg-gray-900 border-2 border-red-900/60 rounded-3xl animate-fade-in text-center">
             <p className="text-xs font-black uppercase tracking-widest text-red-500">
-              🔴 Ronda Fallada de Forma Irreversible
+              <CircleX size="1em" className="inline align-middle"/> Ronda Fallada de Forma Irreversible
             </p>
             <p className="text-xs text-gray-400 font-sans mt-2">
               Has agotado tus intentos en esta ronda. Los años reales se han revelado arriba para que puedas analizarlos.
@@ -428,7 +429,7 @@ export default function TimelineGame({ onBack }) {
               onClick={handleNextRound}
               className="mt-5 w-full bg-gray-800 border border-gray-700 text-white p-3.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-colors uppercase tracking-widest"
             >
-              {currentRound === TOTAL_ROUNDS ? "Ver Resultados Finales 🏆" : "Siguiente Línea Temporal ➔"}
+              {currentRound === TOTAL_ROUNDS ? "Ver Resultados Finales" : "Siguiente Línea Temporal"}
             </button>
           </div>
         )}
@@ -436,7 +437,7 @@ export default function TimelineGame({ onBack }) {
         {gameState === 'verified_win' && (
           <div className="p-6 bg-gray-900 border-2 border-emerald-900/60 rounded-3xl animate-fade-in text-center">
             <p className="text-xs font-black uppercase tracking-widest text-emerald-400">
-              🟢 Continuidad Espacio-Temporal Sincronizada (+{scoreEarned} pts)
+              <CircleCheck size="1em" className="inline align-middle"/> Continuidad Espacio-Temporal Sincronizada (+{scoreEarned} pts)
             </p>
             <p className="text-xs text-gray-400 font-sans mt-2">
               Ficheros alineados a la perfección. Transmisión limpia.
@@ -445,7 +446,7 @@ export default function TimelineGame({ onBack }) {
               onClick={handleNextRound}
               className="mt-5 w-full bg-white text-gray-950 p-3.5 rounded-xl text-xs font-black hover:bg-red-600 hover:text-white transition-colors uppercase tracking-widest shadow-md"
             >
-              {currentRound === TOTAL_ROUNDS ? "Ver Resultados Finales 🏆" : "Siguiente Línea Temporal ➔"}
+              {currentRound === TOTAL_ROUNDS ? "Ver Resultados Finales" : "Siguiente Línea Temporal"}
             </button>
           </div>
         )}

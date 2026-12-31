@@ -125,7 +125,7 @@ export default function Auth({ onClose }) {
             setMessage('Tu correo electrónico aún no ha sido verificado.');
             setMailNotice('unconfirmed');
           } else if (error.message === 'Invalid login credentials') {
-            setMessage('❌ Acceso denegado. El correo electrónico o la contraseña son incorrectos.');
+            setMessage('Acceso denegado. El correo electrónico o la contraseña son incorrectos.');
           } else {
             setMessage(error.message);
           }

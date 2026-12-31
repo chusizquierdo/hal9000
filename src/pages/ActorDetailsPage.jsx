@@ -1,3 +1,4 @@
+import { Clapperboard, ExternalLink, Trophy } from 'lucide-react'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { supabase } from '../services/supabaseClient.js';
@@ -23,11 +24,11 @@ async function getCatalog(path, signal) {
 
 function CreditCard({ credit }) {
   return <Link to={`/media/${credit.media_type}/${credit.id}`} className="group block min-w-0 w-32 shrink-0 text-center" title={creditTitle(credit)}>
-    <div className="relative h-44 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
-      {credit.poster_path ? <img src={imageUrl(credit.poster_path, 'w200')} alt="" loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-slate-500">Sin cartel</div>}
+    <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+      {credit.poster_path ? <img src={imageUrl(credit.poster_path, 'w200')} alt="" loading="lazy" className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center text-xs text-slate-500">Sin cartel</div>}
     </div>
     <p className="mt-2 text-xs font-bold break-words group-hover:underline">{creditTitle(credit)}</p>
-    <p className={muted + ' text-xs'}>{credit.media_type === 'tv' ? 'Serie' : 'Película'}{creditDate(credit) ? ` · ${creditDate(credit).slice(0,4)}` : ''}{credit.vote_count >= 100 && credit.vote_average > 0 ? ` · ★ ${credit.vote_average.toFixed(1)}` : ''}</p>
+    <p className={muted + ' text-xs'}>{credit.media_type === 'tv' ? 'Serie' : 'Película'}{creditDate(credit) ? ` · ${creditDate(credit).slice(0,4)}` : ''}{credit.vote_count >= 100 && credit.vote_average > 0 ? ` · ${credit.vote_average.toFixed(1)}` : ''}</p>
     {credit.roles.length > 0 && <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{credit.roles.join(' / ')}</p>}
   </Link>;
 }
@@ -52,11 +53,11 @@ function OscarPanel({ name, credits }) {
   const wins = rows.filter(row => row.Winner === 'True').length;
   const nominations = rows.filter(row => row.Film && !/HONORARY|SPECIAL|MEMORIAL|HUMANITARIAN|COMMENDATION/i.test(row.CanonicalCategory || '')).length;
   return <section className={panel}>
-    <h2 className="text-xl font-black">🏆 Histórico de los Óscar</h2>
+    <h2 className="text-xl font-black"><Trophy className="inline mr-1" size={21}/> Histórico de los Óscar</h2>
     {!result ? <p className={muted}>Consultando el archivo…</p> : result.error ? <p className={muted}>No se pudo consultar el histórico.</p> : rows.length ? <>
       <p className="mt-2 text-lg font-bold text-amber-700 dark:text-amber-300">{wins} {wins === 1 ? 'premio' : 'premios'} · {nominations} {nominations === 1 ? 'nominación' : 'nominaciones'}</p>
       <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-700">
-        {rows.map((row,i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><span><strong>{row.displayFilm || row.Film || oscarCategoryLabel(row.CanonicalCategory)}</strong><br/><span className={muted}>{row.Year} · {oscarCategoryLabel(row.CanonicalCategory)}</span></span><span className={row.Winner === 'True' ? 'font-bold text-amber-700 dark:text-amber-300' : muted}>{row.Winner === 'True' ? '🏆 Ganador' : 'Nominación'}</span></li>)}
+        {rows.map((row,i) => <li key={i} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><span><strong>{row.displayFilm || row.Film || oscarCategoryLabel(row.CanonicalCategory)}</strong><br/><span className={muted}>{row.Year} · {oscarCategoryLabel(row.CanonicalCategory)}</span></span><span className={row.Winner === 'True' ? 'font-bold text-amber-700 dark:text-amber-300' : muted}>{row.Winner === 'True' ? 'Ganador' : 'Nominación'}</span></li>)}
       </ul>
     </> : <p className={muted}>No se encontraron coincidencias verificables en nuestro archivo.</p>}
     <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Coincidencias por nombre y película acreditada; el histórico puede omitir premios colectivos o variantes del nombre.</p>
@@ -89,7 +90,7 @@ function ArtistProfile({ info, creditsData, onBack }) {
           {info.known_for_department && <div><dt className={muted}>Profesión principal</dt><dd className="font-bold">{departments[info.known_for_department] || info.known_for_department}</dd></div>}
           <div className="col-span-2"><dt className={muted}>Lugar de nacimiento</dt><dd className="font-bold break-words">{info.place_of_birth || 'No disponible'}</dd></div>
         </dl>
-        {links.length > 0 && <div className="mt-3 flex flex-wrap gap-2" aria-label="Perfiles externos">{links.map(([label,url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className={field + ' ' + blue}>{label} ↗</a>)}</div>}
+        {links.length > 0 && <div className="mt-3 flex flex-wrap gap-2" aria-label="Perfiles externos">{links.map(([label,url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className={field + ' ' + blue}>{label} <ExternalLink size={15} className="inline"/></a>)}</div>}
         <h2 className="mt-5 text-lg font-bold">Biografía</h2><p className="mt-2 whitespace-pre-line text-sm leading-relaxed break-words">{info.biography || 'No hay biografía disponible en español para este artista en los archivos de TMDB.'}</p>
       </div>
     </div>
@@ -99,7 +100,7 @@ function ArtistProfile({ info, creditsData, onBack }) {
       </div><p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Títulos únicos registrados en TMDB, tanto reparto como equipo técnico.</p></section>
       <OscarPanel name={info.name} credits={credits}/>
       {stats.upcoming.length > 0 && <section className={panel}><h2 className="text-xl font-black">Próximos estrenos</h2><ul className="mt-3 space-y-2">{stats.upcoming.map(c => <li key={creditKey(c)} className="flex flex-wrap gap-2 justify-between text-sm"><Link className={blue} to={`/media/${c.media_type}/${c.id}`}>{creditTitle(c)}</Link><span>{dateText(creditDate(c))}</span></li>)}</ul><p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Fechas anunciadas por TMDB, sujetas a cambios.</p></section>}
-      {featured.length > 0 && <section className={panel}><h2 className="mb-4 text-xl font-black">🎬 Filmografía Destacada</h2><div className="flex gap-4 overflow-x-auto pb-2">{featured.map(c => <CreditCard key={creditKey(c)} credit={c}/>)}</div></section>}
+      {featured.length > 0 && <section className={panel}><h2 className="mb-4 text-xl font-black"><Clapperboard className="inline mr-1" size={21}/> Filmografía Destacada</h2><div className="flex gap-4 overflow-x-auto pb-2">{featured.map(c => <CreditCard key={creditKey(c)} credit={c}/>)}</div></section>}
       {credits.length > 0 && <section className={panel}>
         <button type="button" className="flex w-full items-center justify-between gap-2 text-left text-xl font-black" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Filmografía completa ({credits.length}) <span aria-hidden="true">{expanded ? '−' : '+'}</span></button>
         {expanded && <><div className="my-3 flex flex-wrap gap-2"><label className={muted}>Tipo <select className={field} value={type} onChange={event => {setType(event.target.value); setLimit(24);}}><option value="all">Todo</option><option value="movie">Películas</option><option value="tv">Series</option></select></label><label className={muted}>Orden <select className={field} value={sort} onChange={event => {setSort(event.target.value);setLimit(24);}}><option value="recent">Más recientes</option><option value="rating">Mejor valoradas (mín. 100 votos)</option></select></label></div>

@@ -33,3 +33,68 @@
   .release-picker>span { order:-1; width:100%; margin-bottom:5px }
   .release-picker button { padding-inline:10px }
 }
+
+/* Lists, awards and account forms */
+:root:not([data-theme=dark]) { --color-gray-400:#606a7b; --color-gray-500:#566072; --color-blue-600:#2056b3 }
+.hal-main .hal-button { white-space:normal }
+.hal-main :where(h1,h2) { letter-spacing:-.03em }
+.hal-main :where(input,textarea,select) { min-width:0 }
+.hal-main :where(.bg-white.rounded-3xl,.bg-white.rounded-2xl) { border-color:var(--line); box-shadow:none }
+.account-form,.inbox { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:clamp(16px,3vw,30px) }
+.account-form .hal-input { background:var(--canvas) }
+.account-form label { line-height:1.55 }
+.inbox { padding:0 }
+.inbox button,.inbox-note { display:flex; align-items:center; gap:9px }
+.inbox button { width:100%; padding:19px; text-align:left }
+.inbox button:hover { background:var(--raised) }
+.inbox button + button { border-top:1px solid var(--line) }
+.inbox-note { color:var(--score); font-size:.94rem; font-weight:680; gap:5px }
+.awards-sections { display:flex; gap:18px; margin-bottom:24px; border-bottom:1px solid var(--line) }
+.awards-sections a { display:flex; gap:7px; align-items:center; padding:10px 0; min-height:46px; color:var(--muted); font-weight:550; font-size:.925rem; border-bottom:3px solid transparent }
+.awards-sections a[aria-current] { border-color:var(--hal); color:var(--ink); font-weight:680 }
+.awards-sections a[aria-current] svg { color:var(--score) }
+.podium { display:inline-grid; place-items:center; width:30px; height:30px; font-size:1rem; color:#331900; border-radius:50%; font-weight:730; background:#fcc45c }
+.place-2 { background:#ccd4e1; color:#252933 }
+.place-3 { background:#edb091 }
+:is([data-page="admin-panel"],[data-page="leaderboard"],[data-page="rankings"],[data-page="news"],[data-page="donde-esta"]) main :is(button,select,input:not([type=checkbox])) { min-height:44px }
+:is([data-page="admin-panel"],[data-page="leaderboard"]) button[aria-pressed=true] { background:var(--ink); color:var(--canvas) }
+.hal-main :where([class*="text-[10px]"],[class*="text-[11px]"]) { font-size:.78rem }
+@media(max-width:500px) {
+  .awards-sections a { font-size:.86rem }
+  .hal-main :where(.p-8,.p-6):not(.hal-dialog-inner) { padding:16px }
+  [data-page="leaderboard"] [role=button] { padding:12px; flex-wrap:wrap; gap:10px }
+}
+
+/* Physical collection. Keep format bands and the drag affordances. */
+.collection .bg-slate-950,.collection .bg-slate-900,.other-collections { color:var(--ink); background:var(--panel); border-color:var(--line); box-shadow:none }
+.collection :is(.text-cyan-100,.text-cyan-400),.other-collections :is(.text-cyan-100,.text-cyan-400) { color:var(--ink) }
+.collection :is(.text-slate-400,.text-slate-500,.text-blue-400),.other-collections :is(.text-slate-400,.text-slate-500) { color:var(--muted) }
+.collection input,.other-collections input { color:var(--ink); background:var(--canvas); border:1px solid var(--line); min-height:44px; min-width:0 }
+.collection input::placeholder,.other-collections input::placeholder { color:var(--muted) }
+.collection button:not(.collection-open) { min-height:42px; min-width:42px; letter-spacing:normal; text-transform:none }
+.collection .hal-pager svg { pointer-events:none }
+.collection .hal-pager [data-drag=true] { background:var(--raised); outline:3px solid var(--signal) }
+.collection [data-index]:focus-within { outline:3px solid var(--focus); outline-offset:3px }
+.collection-kicker { font-size:.8rem; font-weight:650; color:var(--muted); padding:20px 24px 0 }
+.collection-kicker+div { padding-top:6px; flex-wrap:wrap }
+.collection-kicker+div h2 { font-size:1.45rem; letter-spacing:-.035em; text-transform:none }
+.collection-kicker+div button:not(.bg-cyan-800) { background:var(--raised); color:var(--ink); border-color:var(--line) }
+.collection-kicker+div button strong { color:inherit }
+.collection-kicker+div button[aria-pressed=true] { border-color:var(--ink) }
+.collection-detail { font-size:.915rem; line-height:1.55; color:var(--muted) }
+.collection-detail .hal-poster { width:110px; margin:0 16px 16px 0; float:left; border-radius:10px }
+.collection-detail h2 { padding-right:25px; font-weight:720; font-size:1.28rem; color:var(--ink) }
+.collection-detail dl { clear:both }
+.collection-detail dt { font-weight:640; margin-top:10px; color:var(--ink) }
+.other-collections>div { max-height:65dvh; overflow:auto }
+@media(max-width:640px) {
+  .collection form { flex-wrap:wrap }
+  .collection form input { flex-basis:160px }
+}
+
+/* The arcade keeps its dark background in either theme. */
+.hal-main .bg-gray-950 :is(.text-gray-400,.text-gray-500,.text-gray-600) { color:#b9c3d5 }
+.hal-main .bg-gray-950.rounded-3xl { box-shadow:none; border-color:#303948 }
+.hal-main .bg-gray-950 :is(h1,h2,h3) { font-family:var(--font-sans); letter-spacing:-.02em }
+.hal-main .bg-gray-950 :is([class*="text-[8px]"],[class*="text-[9px]"]) { font-size:.72rem }
+.hal-main .bg-gray-950 button:focus-visible { outline-color:#ff9599 }

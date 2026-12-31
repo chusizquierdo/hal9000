@@ -11,7 +11,7 @@
   --shadow-lg:0 6px 24px #12162116;
 }
 :root[data-theme=dark] { --signal:#ff666c; --focus:#ff9599; --score:#fbbf24 }
-html { background:var(--canvas); color:var(--ink); scroll-padding-block:calc(var(--bar) + var(--top) + 18px) calc(var(--dock) + var(--bottom) + 22px) }
+html { color-scheme:light; background:var(--canvas); color:var(--ink); scroll-padding-block:calc(var(--bar) + var(--top) + 18px) calc(var(--dock) + var(--bottom) + 22px) }
 body { margin:0; font-family:var(--font-sans); -webkit-font-smoothing:antialiased; }
 button, summary, select { cursor:pointer }
 button:disabled { cursor:not-allowed }

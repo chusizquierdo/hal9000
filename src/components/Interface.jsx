@@ -44,18 +44,18 @@ export function Modal({title,onClose,children}) {
   </dialog>
 }
 
-export function Pager({page,total,onChange}) {
+export function Pager({page,total,onChange,dragProps}) {
   if(total<2) return null
   const first = Math.max(1,Math.min(page-2,total-4))
-  const jump = (n,title,icon,disabled) => <button className="hal-icon" disabled={disabled}
+  const jump = (n,title,icon,disabled,direction) => <button className="hal-icon" disabled={disabled} {...(direction && dragProps?.(direction))}
     onClick={()=>onChange(n)} title={title} aria-label={title}>{icon}</button>
   return <nav className="hal-pager" aria-label="Paginación">
     {jump(1,'Primera página',<ChevronsLeft/>,page<=1)}
-    {jump(page-1,'Página anterior',<ChevronLeft/>,page<=1)}
+    {jump(page-1,'Página anterior',<ChevronLeft/>,page<=1,'prev')}
     <span>{page} / {total}</span>
     {Array.from({length:Math.min(5,total)},(_,i)=>first+i).map(n=>
       <button key={n} aria-current={page===n?'page':undefined} onClick={()=>onChange(n)}>{n}</button>)}
-    {jump(page+1,'Siguiente página',<ChevronRight/>,page>=total)}
+    {jump(page+1,'Siguiente página',<ChevronRight/>,page>=total,'next')}
     {jump(total,'Última página',<ChevronsRight/>,page>=total)}
   </nav>
 }
