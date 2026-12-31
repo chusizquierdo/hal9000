@@ -1,3 +1,4 @@
+import { Brand } from '../components/Interface.jsx'
 import { useState, useEffect } from 'react';
 import { supabase } from "../services/supabaseClient.js";
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -54,30 +55,31 @@ export default function UpdatePassword() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-black flex items-center justify-center p-4 font-mono text-white">
-      <div className="w-full max-w-md p-8 bg-gray-950/80 border border-gray-800 rounded-2xl shadow-2xl">
-        <h1 className="text-2xl font-black mb-6 text-center text-red-500 uppercase">Nueva Contraseña</h1>
+    <div className="min-h-screen grid place-items-center p-4">
+      <div className="access bg-white w-full max-w-md p-6 rounded-2xl">
+        <Brand/>
+        <h1>Nueva Contraseña</h1>
         
         {!isReady && !message ? (
           <p className="text-center text-gray-400">Validando acceso...</p>
         ) : message ? (
-          <div className="text-center text-red-300">
+          <div className="text-center text-gray-700">
             <p>{message}</p>
-            <a href="/" className="block mt-4 underline text-white">Volver al inicio</a>
+            <a href="/" className="block mt-4 underline text-blue-700">Volver al inicio</a>
           </div>
         ) : (
           <form onSubmit={handleUpdate} className="flex flex-col gap-4">
             <input 
               type="password" minLength={12} autoComplete="new-password" title="Mínimo 12 caracteres"
               placeholder="Nueva contraseña" 
-              className="w-full p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" 
+              aria-label="Nueva contraseña" className="hal-input"
               value={password} 
               onChange={(e) => setPassword(e.target.value)} 
               required 
             />
             <button 
               disabled={loading} 
-              className="w-full bg-red-900 text-red-100 p-4 rounded-lg font-bold hover:bg-red-800 transition-all uppercase tracking-widest"
+              className="hal-button primary"
             >
               {loading ? 'Actualizando...' : 'Actualizar contraseña'}
             </button>

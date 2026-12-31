@@ -1,208 +1,145 @@
-import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Aperture, Bell, Bookmark, CalendarDays, ChevronDown, CirclePlay, Clapperboard,
+  Compass, Dices, Film, Gamepad2, Grid2x2, House, Library, ListOrdered, LogOut,
+  Mail, Menu, MessageCircle, Newspaper, Plus, Search, Settings, Shield, Sparkles,
+  Star, Trophy, Type, UserRound, Users, X
+} from 'lucide-react'
+import { Brand, Button } from './Interface.jsx'
+import AndroidDownload from './AndroidDownload.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 
-export default function NavbarTabs({ activeTab, onTabChange }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isMobileGamesOpen, setIsMobileGamesOpen] = useState(false);
-  const [isDesktopGamesOpen, setIsDesktopGamesOpen] = useState(false);
-  
-  const location = useLocation();
+const explore = [
+  ['suggestions','¿Qué ver?',Sparkles], ['donde-esta','¿Dónde está?',Search],
+  ['upcoming','Próximos Estrenos',CalendarDays], ['trailers','Próximos Tráilers',CirclePlay]
+]
+const community = [
+  ['rankings','Tops',Star], ['leaderboard','Ranking de críticos',ListOrdered],
+  ['porras','Premios y porras',Trophy], ['oscars','Histórico de los Óscar',Film],
+  ...(import.meta.env.DEBATES_ENABLED ? [['debates','Debates de cine',MessageCircle]] : [])
+]
+const library = [
+  ['my-reviews','Mis reseñas',Clapperboard,true], ['watchlist','Películas pendientes',Bookmark,true],
+  ['blu_ray_library','Mi videoteca',Library]
+]
+const games = [
+  ['quiz','Trivial Quiz',Dices], ['pixel','Pixelado',Grid2x2], ['timeline','Cronología',ListOrdered],
+  ['wordle','Wordle',Type], ['soup','Sopa de Letras',Search], ['match','CineMatch',Aperture]
+]
+const contact = ['contact','Contactar Admin',Mail]
+const news = ['news','Noticias',Newspaper]
+const groups = [['explore','Explorar',Compass,explore],['community','Comunidad',Users,community],
+  ['library','Mi cine',Library,library],['games','Juegos',Gamepad2,games]]
 
-  // Determinamos la pestaña activa leyendo la URL para enlaces directos
-  let currentActive = activeTab;
-  const path = location.pathname.substring(1); // Quita la barra inicial (ej. '/quiz' -> 'quiz')
-  
-  const routeToTabMap = {
-    'contact': 'contact',
-    'quiz': 'quiz',
-    'pixel': 'pixel',
-    'timeline': 'timeline',
-    'wordle': 'wordle',
-    'soup': 'soup',
-    'match': 'match',
-    'oscars': 'porras',
-    'blu_ray_library': 'blu_ray_library'
-  };
-
-  if (path === 'donde-esta' || path.startsWith('donde-esta/')) {
-    currentActive = 'donde-esta';
-  } else if (routeToTabMap[path]) {
-    currentActive = routeToTabMap[path];
-  } else if (path === '' || path.startsWith('movie/')) {
-    // En la página principal o detalles de película, usamos el estado interno del Dashboard
-    currentActive = activeTab;
+export default function NavbarTabs({session,profile,isAdmin,unread,suggestions,signIn,logout,home}) {
+  const {pathname} = useLocation()
+  const navigate = useNavigate()
+  const [open,setOpen] = useState('')
+  const root = useRef(null)
+  const member = session && !session.isGuest
+  const path = pathname.split('/')[1] || 'feed'
+  const inGroup = items => items.some(([id])=>id===path)
+  const atHome = ['feed','movie','media','actor'].includes(path)
+  function close(restore=false) {
+    setOpen('')
+    if(restore) Array.from(document.querySelectorAll('.hal-header button[aria-expanded=true]')).find(el=>el.offsetWidth)?.focus()
   }
-
-  const baseTabs = [
-    { id: 'feed', label: 'Biblioteca' },
-    { id: 'rankings', label: 'Tops' },
-    { id: 'leaderboard', label: 'Ranking de Críticos' },
-    { id: 'porras', label: 'Premios' },
-    ...(import.meta.env.DEBATES_ENABLED ? [{ id: 'debates', label: 'Debates de cine' }] : []),
-    { id: 'upcoming', label: 'Próximos Estrenos' },
-    { id: 'trailers', label: 'Próximos Trailers' },
-    { id: 'suggestions', label: '¿Qué ver?' },
-    { id: 'donde-esta', label: '¿Dónde está?' },
-    { id: 'blu_ray_library', label: 'Mi Videoteca' }, 
-  ];
-
-  const mainTabs = [
-    ...baseTabs,
-    { id: 'news', label: 'Noticias' },
-  ];
-
-  const gameTabs = [
-    { id: 'quiz', label: 'Quiz' },
-    { id: 'pixel', label: 'Pixelado' },
-    { id: 'timeline', label: 'Cronología' },
-    { id: 'wordle', label: 'Wordle' },
-    { id: 'soup', label: 'Sopa de Letras' },
-    { id: 'match', label: 'CineMatch' }
-  ];
-
-  let currentLabel = 'Biblioteca';
-  const foundMain = mainTabs.find(t => t.id === currentActive);
-  const foundGame = gameTabs.find(t => t.id === currentActive);
-  
-  if (foundMain) currentLabel = foundMain.label;
-  if (foundGame) currentLabel = `Juegos: ${foundGame.label}`;
-  if (currentActive === 'contact') currentLabel = 'Contactar Admin';
-
-  const isGameActive = ['quiz', 'pixel', 'timeline', 'wordle', 'soup', 'match'].includes(currentActive);
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 mt-4 relative">
-      
-      {/* VISTA MÓVIL Y TABLET */}
-      <div className="md:hidden relative w-full z-30">
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between bg-white border-2 border-gray-900 rounded-xl px-4 py-3 font-black text-gray-900 hover:bg-gray-50 transition-all shadow-md active:scale-[0.99]"
-        >
-          <span>Sección: {currentLabel}</span>
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor" className={`w-4 h-4 text-gray-900 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-          </svg>
-        </button>
-
-        {isOpen && (
-          <>
-            <div className="fixed inset-0 z-30" onClick={() => setIsOpen(false)}></div>
-            <div className="absolute left-0 right-0 mt-2 bg-white border-2 border-gray-900 rounded-xl shadow-xl z-40 py-1.5 overflow-y-auto max-h-96">
-              {mainTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => { onTabChange(tab.id); setIsOpen(false); }}
-                  className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between ${currentActive === tab.id ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}`}
-                >
-                  <span>{tab.label}</span>
-                  {currentActive === tab.id && <span className="text-blue-600 text-xs">●</span>}
-                </button>
-              ))}
-              <div className="border-t border-b border-gray-100 my-1">
-                <button
-                  onClick={() => setIsMobileGamesOpen(!isMobileGamesOpen)}
-                  className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between ${isGameActive ? 'text-blue-600 bg-blue-50/40' : 'text-gray-600 hover:bg-gray-50'}`}
-                >
-                  <span className="flex items-center gap-2">🎮 Juegos</span>
-                  <svg className={`w-3.5 h-3.5 transition-transform ${isMobileGamesOpen || isGameActive ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                  </svg>
-                </button>
-                {(isMobileGamesOpen || isGameActive) && (
-                  <div className="bg-gray-50/90 pl-4">
-                    {gameTabs.map((subTab) => (
-                      <button
-                        key={subTab.id}
-                        onClick={() => { onTabChange(subTab.id); setIsOpen(false); }}
-                        className={`w-full text-left px-4 py-2 text-sm font-bold transition-colors flex items-center justify-between ${currentActive === subTab.id ? 'text-blue-600 font-black' : 'text-gray-500 hover:text-gray-800'}`}
-                      >
-                        <span>• {subTab.label}</span>
-                        {currentActive === subTab.id && <span className="text-blue-600 mr-4">●</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <button
-                onClick={() => { onTabChange('contact'); setIsOpen(false); }}
-                className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between ${currentActive === 'contact' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'}`}
-              >
-                <span>Contactar Admin</span>
-                {currentActive === 'contact' && <span className="text-blue-600 text-xs">●</span>}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* VISTA ESCRITORIO */}
-      <div className="hidden md:flex flex-wrap gap-x-6 gap-y-2 border-b border-gray-200 pb-2 items-center">
-        {mainTabs.map((tab) => (
-          <button 
-            key={tab.id}
-            onClick={() => onTabChange(tab.id)} 
-            className={`font-bold whitespace-nowrap transition-colors border-b-2 ${
-              currentActive === tab.id ? 'text-blue-600 border-blue-600' : 'text-gray-500 border-transparent hover:text-gray-700'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-
-        {/* CONTENEDOR RELATIVO PARA EL DESPLEGABLE */}
-        <div 
-          className="relative"
-          onMouseEnter={() => setIsDesktopGamesOpen(true)}
-          onMouseLeave={() => setIsDesktopGamesOpen(false)}
-        >
-          <button
-            onClick={() => setIsDesktopGamesOpen(!isDesktopGamesOpen)}
-            className={`font-bold whitespace-nowrap transition-colors flex items-center gap-1 border-b-2 outline-none ${
-              isGameActive ? 'text-blue-600 border-blue-600' : 'text-gray-500 border-transparent hover:text-gray-700'
-            }`}
-          >
-            <span>🎮 Juegos</span>
-            <svg className={`w-3 h-3 transition-transform duration-200 ${isDesktopGamesOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-            </svg>
-          </button>
-
-          {/* SOLUCIÓN DEL PUENTE DE HOVER */}
-          {isDesktopGamesOpen && (
-            <div className="absolute left-0 top-full pt-2 w-48 z-50 animate-fade-in">
-              <div className="bg-white border border-gray-200 rounded-xl shadow-lg py-1.5">
-                {gameTabs.map((subTab) => (
-                  <button
-                    key={subTab.id}
-                    onClick={() => { onTabChange(subTab.id); setIsDesktopGamesOpen(false); }}
-                    className={`w-full text-left px-4 py-2.5 text-sm font-bold transition-colors ${
-                      currentActive === subTab.id ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                    }`}
-                  >
-                    {subTab.id === 'quiz' ? '🏆 Trivial Quiz' : 
-                     subTab.id === 'pixel' ? '🎬 Pixelado' : 
-                     subTab.id === 'timeline' ? '⏱️ Cronología' : 
-                     subTab.id === 'wordle' ? '🧩 Wordle' : 
-                     subTab.id === 'soup' ? '🔤 Sopa de Letras' : 
-                     '🔗 CineMatch'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <button 
-          onClick={() => onTabChange('contact')} 
-          className={`font-bold whitespace-nowrap transition-colors border-b-2 ${
-            currentActive === 'contact' ? 'text-blue-600 border-blue-600' : 'text-gray-500 border-transparent hover:text-gray-700'
-          }`}
-        >
-          Contactar Admin
-        </button>
-      </div>
-
+  useEffect(()=>{
+    if(!open) return
+    const outside = e => { if(!root.current?.contains(e.target)&&!e.target.closest?.("dialog")) setOpen('') }
+    const resize = () => setOpen('')
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('focusin',outside)
+    window.addEventListener('resize',resize)
+    return ()=>{
+      document.removeEventListener('pointerdown',outside)
+      document.removeEventListener('focusin',outside)
+      window.removeEventListener('resize',resize)
+    }
+  },[open])
+  function keys(e) {
+    if(!open) return
+    if(e.key==='Escape') { e.preventDefault(); close(true); return }
+    if(!['ArrowDown','ArrowUp'].includes(e.key)) return
+    const links = [...root.current.querySelectorAll('.hal-menu a,.hal-menu button')].filter(el=>el.offsetWidth)
+    if(!links.length) return
+    e.preventDefault()
+    const offset = e.key==='ArrowDown' ? 1 : -1
+    const index = links.indexOf(document.activeElement)
+    links[index<0 ? (offset>0?0:links.length-1) : (index+offset+links.length)%links.length].focus()
+  }
+  function toggle(id) {
+    return {'aria-expanded':open===id,onClick:()=>{
+      setOpen(open===id?'':id)
+    }}
+  }
+  function start() {
+    close()
+    if(member) navigate('/create')
+    else signIn()
+  }
+  function item([id,label,Icon,privatePage]) {
+    const content = <><Icon size={18}/>{label}{id==='admin-panel'&&suggestions>0&&<b>{suggestions}</b>}</>
+    if(privatePage&&!member) return <button key={id} onClick={()=>{close(); signIn()}}>{content}</button>
+    return <Link key={id} to={'/'+id} onClick={()=>close()} aria-current={path===id?'page':undefined}>{content}</Link>
+  }
+  function menu(label,items) {
+    return <div className="hal-menu">
+      <div className="menu-head">{label}<button onClick={()=>close(true)} aria-label="Cerrar menú"><X size={20}/></button></div>
+      {items.map(item)}
     </div>
-  );
+  }
+  const goHome = ()=>{ close(); home(); window.scrollTo(0,0) }
+  return <header className="hal-header" ref={root} onKeyDown={keys}>
+    <a className="hal-skip" href="#contenido">Saltar al contenido</a>
+    <div className="hal-bar">
+      <button onClick={goHome} aria-label="HAL9000 · Inicio"><Brand/></button>
+      <nav className="hal-desktop" aria-label="Principal">
+        <button data-active={atHome} onClick={goHome}>Inicio</button>
+        {groups.map(([id,label,,items])=><div key={id} className="hal-pop">
+          <button data-active={inGroup(items)} {...toggle(id)}>{label}<ChevronDown size={14}/></button>
+          {open===id&&menu(label,id==='community'&&!session?[...items,contact]:items)}
+        </div>)}
+        <Link data-active={path==='news'} to="/news" onClick={()=>close()}>Noticias</Link>
+      </nav>
+      <div className="hal-actions">
+        {member&&<Button className="new-review" onClick={start}><Plus size={18}/>Nueva reseña</Button>}
+        <ThemeToggle/>
+        {member&&<Link className="hal-icon" to="/notifications" onClick={()=>close()} aria-label={unread?'Notificaciones, '+unread+' nuevas':'Notificaciones'}>
+          <Bell/>{unread>0&&<i/>}
+        </Link>}
+        {session ? <div className="hal-pop">
+          <button className="hal-avatar" aria-label={'Perfil de '+profile.username} {...toggle('profile')}>
+            {profile.avatar_url?<img src={profile.avatar_url} alt="User Avatar"/>:profile.username?.[0]||<UserRound/>}
+            {isAdmin&&suggestions>0&&<i/>}
+          </button>
+          {open==='profile'&&<div className="hal-menu profile-menu">
+            <div className="menu-head">{profile.username}<button onClick={()=>close(true)} aria-label="Cerrar menú"><X size={20}/></button></div>
+            <small>{isAdmin?'Administrador':member?session.user.email:'Modo de lectura'}</small>
+            {member&&item(['notifications','Notificaciones',Bell])}
+            {member&&item(['settings','Configurar Perfil',Settings])}
+            {item(contact)}
+            {isAdmin&&item(['admin-panel','Panel de Admin',Shield])}
+            {isAdmin&&import.meta.env.MODE!=='mobile'&&<AndroidDownload key={session.user.id}/>}
+            <button onClick={()=>{close();logout()}}><LogOut size={18}/>{member?'Cerrar sesión':'Salir / Iniciar Sesión'}</button>
+          </div>}
+        </div>:<Button onClick={()=>{close();signIn()}}>Iniciar Sesión</Button>}
+      </div>
+    </div>
+    <nav className="hal-dock" aria-label="Principal móvil">
+      <button data-active={atHome} onClick={goHome}><House/>Inicio</button>
+      <button data-active={inGroup(explore)} {...toggle('explore')}><Compass/>Explorar</button>
+      <button className="dock-create" aria-label="Nueva reseña" onClick={start}><Plus/></button>
+      <button data-active={inGroup(library)} {...toggle('library')}><Library/>Mi cine</button>
+      <button data-active={inGroup([...community,...games,news,contact])} {...toggle('more')}><Menu/>Más</button>
+      {open==='explore'&&menu('Explorar',explore)}
+      {open==='library'&&menu('Mi cine',library)}
+      {open==='more'&&<div className="hal-menu">
+        <div className="menu-head">Comunidad<button aria-label="Cerrar menú" onClick={()=>close(true)}><X/></button></div>
+        {[...community,news,contact].map(item)}
+        <div className="menu-head">Juegos</div>{games.map(item)}
+      </div>}
+    </nav>
+  </header>
 }

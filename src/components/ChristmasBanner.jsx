@@ -1,6 +1,9 @@
 export default function ChristmasBanner() {
+  const now = new Date()
+  const festive = (now.getMonth() === 11 && now.getDate() >= 20) || (now.getMonth() === 0 && now.getDate() <= 6)
+  if (!festive) return null
   return (
-    <div className="relative mx-2 mb-6 flex h-24 items-center overflow-hidden rounded-2xl bg-linear-to-r from-[#081631] via-[#103565] to-[#176281] px-4 text-white shadow-sm sm:mx-4 sm:h-32 sm:px-9">
+    <div className="hal-holiday">
       <svg aria-hidden="true" viewBox="0 0 560 128" className="pointer-events-none absolute right-0 h-full">
         <defs>
           <linearGradient id="winter-fade">
@@ -49,7 +52,7 @@ export default function ChristmasBanner() {
           <use href="#spark" x="-47" y="23" />
         </g>
       </svg>
-      <div className="relative max-w-[65%]">
+      <div className="relative">
         <p className="text-xl font-black tracking-tight sm:text-3xl">¡Felices fiestas!</p>
         <p className="mt-1 text-xs text-blue-100 sm:text-base">Esta Navidad, el sofá es tu sala de cine.</p>
       </div>

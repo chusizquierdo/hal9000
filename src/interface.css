@@ -1,0 +1,119 @@
+/* Shared tokens also drive the legacy Tailwind surfaces. */
+:root {
+  --canvas:#f5f6f8; --panel:#fff; --raised:#e8ebf0; --line:#d9dee6;
+  --ink:#13161e; --muted:#525d70; --accent:#294f97; --score:#835100;
+  --hal:#e50914; --action:#cd0c1a; --signal:#bd101b; --focus:#155aca;
+  --gutter:clamp(16px,4vw,60px); --bottom:env(safe-area-inset-bottom,0px);
+  --top:env(safe-area-inset-top,0px); --dock:0px; --bar:72px;
+  --text-xs:.8125rem; --font-sans:"Inter Variable",system-ui,sans-serif;
+  --font-weight-black:730; --font-weight-extrabold:700; --font-weight-bold:640;
+  --shadow-sm:0 2px 6px #10141c08; --shadow-md:0 4px 14px #1318250c;
+  --shadow-lg:0 6px 24px #12162116;
+}
+:root[data-theme=dark] { --signal:#ff666c; --focus:#ff9599; --score:#fbbf24 }
+html { background:var(--canvas); color:var(--ink); scroll-padding-block:calc(var(--bar) + var(--top) + 18px) calc(var(--dock) + var(--bottom) + 22px) }
+body { margin:0; font-family:var(--font-sans); -webkit-font-smoothing:antialiased; }
+button, summary, select { cursor:pointer }
+button:disabled { cursor:not-allowed }
+button,a,input,select,textarea,summary { touch-action:manipulation; transition:background-color .16s, color .16s, border-color .16s, transform .16s }
+:root :focus-visible { outline:3px solid var(--focus); outline-offset:3px }
+html:has(dialog[open]) { overflow:hidden }
+.hal-shell { min-height:100vh; color:var(--ink); background:var(--canvas); overflow-wrap:anywhere }
+.hal-shell .lucide, .hal-dialog .lucide { flex:none; stroke-width:1.8 }
+.hal-main,.hal-bar { width:100%; max-width:1512px; margin:auto; padding-inline:max(var(--gutter),env(safe-area-inset-left)) max(var(--gutter),env(safe-area-inset-right)) }
+.hal-main { padding-top:clamp(18px,2.2vw,34px); padding-bottom:calc(44px + var(--dock) + var(--bottom)); min-width:0 }
+.hal-header { position:sticky; top:0; padding-top:var(--top); z-index:45; background:var(--panel); border-bottom:1px solid var(--line); font-size:.875rem; font-weight:550 }
+.hal-skip { position:fixed; top:-200px; left:12px; background:var(--panel); padding:12px; z-index:2 }
+.hal-skip:focus { top:10px }
+.hal-brand { display:inline-flex; align-items:center; vertical-align:middle; font-size:1.33rem; letter-spacing:-.06em; font-weight:800; color:var(--ink); line-height:1 }
+.hal-brand img { width:36px; margin-right:9px; filter:drop-shadow(0 1px 3px #0003) }
+.hal-brand span { font-weight:420; letter-spacing:-.055em }
+.hal-bar,.hal-desktop,.hal-actions,.hal-desktop>*,.hal-pop>button,.hal-dock button { display:flex; align-items:center }
+.hal-bar { height:var(--bar); gap:clamp(14px,3vw,60px); justify-content:space-between }
+.hal-actions { gap:4px; flex:none }
+.hal-desktop { height:100%; gap:clamp(12px,1.8vw,32px); margin-right:auto }
+.hal-desktop>*,.hal-desktop .hal-pop>button { gap:5px; height:100%; position:relative; white-space:nowrap; color:var(--muted) }
+.hal-desktop [data-active=true],.hal-desktop [aria-expanded=true], .hal-desktop :is(button,a):hover { color:var(--ink) }
+.hal-desktop [data-active=true]::after { content:''; position:absolute; inset:auto 0 -1px; border-bottom:3px solid var(--hal) }
+.hal-pop { position:relative }
+.hal-avatar,.hal-icon { position:relative; display:inline-grid; place-items:center; width:44px; height:44px; color:var(--ink); border-radius:50%; flex:none }
+.hal-avatar img { width:100%; height:100%; border-radius:inherit; object-fit:cover }
+.hal-avatar { display:grid!important; width:34px; height:34px; margin:5px; background:var(--raised); font-weight:700; border:1px solid var(--line) }
+.hal-avatar i,.hal-icon i { position:absolute; right:6px; top:7px; background:var(--hal); padding:4px; border-radius:50%; box-shadow:0 0 0 2px var(--panel) }
+.hal-icon svg { width:20px; height:20px }
+.hal-button { min-height:44px; font-size:.875rem; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:9px 16px; border-radius:11px; font-weight:620; line-height:1.3; white-space:nowrap }
+.hal-button.primary { background:var(--action); color:white }
+.hal-button.secondary { background:var(--panel); border:1px solid var(--line); color:var(--ink) }
+.hal-actions .hal-button { min-height:40px; margin-right:8px }
+.hal-button:not(:disabled):active { transform:scale(.97) }
+.hal-button:disabled,.hal-icon:disabled { opacity:.55 }
+.hal-menu { position:absolute; top:calc(100% + 6px); left:-16px; width:268px; color:var(--ink); background:var(--panel); padding:8px; border-radius:16px; box-shadow:0 16px 46px #0003; border:1px solid var(--line); z-index:3; max-height:calc(100dvh - var(--bar) - var(--top) - 16px); overflow:auto; overscroll-behavior:contain }
+.hal-menu.profile-menu { left:auto; right:0; width:min(292px,90vw); top:calc(100% + 14px) }
+.hal-menu>a,.hal-menu>button { display:flex; flex-direction:row; width:100%; padding:10px 12px; align-items:center; gap:12px; border-radius:9px; min-height:44px; font-size:.875rem; text-align:left }
+.hal-menu small { color:var(--muted); padding:0 12px 12px; display:block; border-bottom:1px solid var(--line); margin-bottom:5px }
+.hal-menu [aria-current=page] { color:var(--signal); background:var(--raised) }
+.hal-menu svg { color:var(--muted) }
+.menu-head { padding:0 4px 0 12px; min-height:40px; display:flex; align-items:center; justify-content:space-between; font-weight:700 }
+.menu-head button { padding:10px }
+.hal-dock { display:none }
+.hal-holiday { display:flex; align-items:center; position:relative; color:white; background:#0d2744; padding:9px 16px; margin-bottom:20px; border-radius:12px; overflow:hidden }
+.hal-holiday svg { right:0 }
+.hal-holiday>div { display:flex; align-items:center; gap:14px }
+.hal-holiday p:first-child { font-size:.95rem; font-weight:660 }
+.hal-holiday p+p { font-size:.86rem; margin:0; color:#dce7ff }
+.hal-dialog { position:fixed; width:min(440px,calc(100% - 28px)); margin:auto; padding:0; max-height:calc(100dvh - var(--top) - var(--bottom) - 32px); background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:22px; box-shadow:0 20px 70px #0004 }
+.hal-dialog::backdrop { background:#040609ad; backdrop-filter:blur(7px) }
+.hal-dialog-inner { padding:clamp(20px,5vw,36px) }
+.hal-close { position:absolute; right:10px; top:10px }
+.hal-title { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:22px }
+.hal-title h1 { font-size:clamp(1.48rem,2.3vw,2.1rem); line-height:1.18; letter-spacing:-.045em; font-weight:710 }
+.hal-empty { border:1px dashed var(--line); color:var(--muted); border-radius:18px; padding:56px 20px; text-align:center; display:grid; justify-items:center; gap:14px }
+.hal-pager { display:flex; align-items:center; justify-content:center; margin:26px auto 10px; gap:3px; font-variant-numeric:tabular-nums }
+.hal-pager button { display:grid; place-items:center; width:44px; height:44px; font-weight:600; border-radius:10px }
+.hal-pager button[aria-current] { background:var(--ink); color:var(--canvas) }
+.hal-pager span { display:none }
+@media(hover:hover) {
+  .hal-menu>a:hover,.hal-menu>button:hover,.hal-icon:not(:disabled):hover,.hal-button.secondary:hover,.hal-pager button:not(:disabled,[aria-current]):hover { background:var(--raised) }
+  .hal-button.primary:hover { background:#b70916 }
+}
+@media(min-width:1051px) and (max-width:1220px) {
+  .hal-bar { padding-inline:20px; gap:20px; font-size:.8125rem }
+  .hal-desktop { gap:14px }
+  .hal-actions { gap:0 }
+}
+@media(max-width:1050px) {
+  :root { --dock:66px; --bar:58px }
+  .hal-desktop,.hal-actions .new-review { display:none }
+  .hal-bar,.hal-actions { gap:0 }
+  .hal-actions .hal-button { margin:0; padding:8px 12px; min-height:40px; font-size:.8125rem }
+  .hal-brand { font-size:1.12rem }
+  .hal-brand img { width:31px; margin-right:7px }
+  .hal-dock { display:flex; align-items:center; justify-content:space-around; position:fixed; bottom:0; left:0; right:0; background:var(--panel); padding:0 env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left); border-top:1px solid var(--line) }
+  .hal-dock>button { flex:1; height:var(--dock); font-size:.71875rem; font-weight:570; color:var(--muted); flex-direction:column; gap:4px; justify-content:center }
+  .hal-dock>button[data-active=true],.hal-dock>button[aria-expanded=true] { color:var(--signal); font-weight:720 }
+  .hal-dock>button svg { width:22px; height:22px }
+  .hal-dock .dock-create svg { width:46px; height:46px; border-radius:50%; color:white; padding:10px; background:var(--action) }
+  .hal-dock .hal-menu { position:absolute; inset:auto 10px calc(100% + 6px); margin:auto; width:auto; max-width:480px; max-height:calc(100vh - 160px); max-height:calc(100dvh - var(--bar) - var(--dock) - var(--top) - var(--bottom) - 20px); box-shadow:0 -4px 40px #0004 }
+  .hal-menu>button { flex-direction:row }
+  .hal-holiday { padding-block:6px; margin-bottom:14px }
+  .hal-holiday p+p { display:none }
+  .hal-title { margin-bottom:16px }
+  .hal-shell:has(main :is(input:not([type=checkbox],[type=radio]),textarea):focus) .hal-dock { display:none }
+}
+@media(max-width:540px) {
+  .hal-pager button:not(.hal-icon) { display:none }
+  .hal-pager span { display:inline; min-width:78px; text-align:center }
+  .hal-shell :is(input,textarea,select):not([type=checkbox],[type=radio]) { font-size:16px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition:none!important; scroll-behavior:auto!important }
+}
+
+.hal-input { display:block; min-width:0; width:100%; min-height:46px; border-radius:11px; color:var(--ink); background:var(--panel); font-size:1rem; border:1px solid var(--line); padding:10px 13px }
+.hal-input::placeholder { color:var(--muted) }
+.access h1 { font-size:1.55rem; font-weight:690; letter-spacing:-.04em; margin:24px 0 16px }
+.access .access-note,.access blockquote { color:var(--muted) }
+.access form>div { display:flex; flex-direction:column; align-items:start; gap:0 }
+.access form button[type=button] { min-height:44px; font-size:.875rem; color:var(--ink); font-weight:550; text-align:left }
+.access form button[type=button]:hover { text-decoration:underline }
+.access blockquote { border-top:1px solid var(--line); padding-top:16px; margin-top:12px; font:italic 1rem/1.45 Georgia,serif }
