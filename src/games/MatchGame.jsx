@@ -366,7 +366,7 @@ export default function MatchGame({ onBack }) {
 
       {/* PANTALLA DE VICTORIA */}
       {isGameFinished && (
-        <div className="bg-gradient-to-r from-green-500 to-emerald-600 border-2 border-green-600 text-white p-6 rounded-2xl text-center shadow-xl shadow-green-500/20 animate-bounce">
+        <div className="bg-gradient-to-r from-green-800 to-emerald-800 border-2 border-green-600 text-white p-6 rounded-2xl text-center shadow-xl shadow-green-500/20 animate-bounce">
           <h3 className="text-2xl font-black">¡Victoria Absoluta! 🎉</h3>
           <p className="mt-1 font-medium text-green-100">Has completado el panel con una puntuación final de <span className="font-black text-white">{score} puntos</span>.</p>
           <div className="flex justify-center gap-4 mt-4">
@@ -388,7 +388,7 @@ export default function MatchGame({ onBack }) {
 
       {/* PANTALLA DE GAME OVER */}
       {isGameOver && (
-        <div className="bg-gradient-to-r from-red-500 to-rose-600 border-2 border-red-600 text-white p-6 rounded-2xl text-center shadow-xl shadow-red-500/20">
+        <div className="bg-gradient-to-r from-red-700 to-rose-800 border-2 border-red-600 text-white p-6 rounded-2xl text-center shadow-xl shadow-red-500/20">
           <h3 className="text-2xl font-black">GAME OVER 💀</h3>
           <p className="mt-1 font-medium text-red-100">Te has quedado sin vidas. ¡Sigue entrenando esa cultura cinéfila!</p>
           <div className="flex justify-center gap-4 mt-4">

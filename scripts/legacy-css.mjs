@@ -14,6 +14,14 @@ export function compatibleCss(source) {
     }
     rule.replaceWith(rule.nodes)
   })
+  // Lightning CSS no puede convertir la interpolación cuando Tailwind la
+  // guarda en una variable. En Chromium antiguo se descarta todo el degradado.
+  root.walkDecls('--tw-gradient-position', decl => {
+    decl.value = decl.value.replace(/\s+in\s+oklab\b/gi, '')
+  })
+  // El botón de reseñas usa en motores antiguos el azul sólido de Iniciar sesión.
+  // El CSS moderno conserva el degradado original.
+  root.append('.hal-review-action{background-color:var(--color-blue-600,#155dfc);background-image:none}')
   return transform({
     filename: 'compatible.css',
     code: Buffer.from(root.toString()),
