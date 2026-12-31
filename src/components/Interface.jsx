@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Film, SearchX, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Film, Star, SearchX, X } from 'lucide-react'
 
 export function Brand() {
   return <span className="hal-brand"><img src="/favicon.svg" alt="" width="34" height="34"/>HAL<span>9000</span></span>
@@ -58,4 +58,18 @@ export function Pager({page,total,onChange}) {
     {jump(page+1,'Siguiente página',<ChevronRight/>,page>=total)}
     {jump(total,'Última página',<ChevronsRight/>,page>=total)}
   </nav>
+}
+
+export function CatalogCard({title,poster,detail,score,onOpen,children}) {
+  return <article className="film-card">
+    <div className="film-art">
+      <Poster src={poster}/>
+      {score>0 && <span className="film-score"><Star size={15} fill="currentColor"/>{score.toFixed(1)}</span>}
+      {children}
+    </div>
+    <div className="film-copy">
+      <h2><button onClick={onOpen}>{title}</button></h2>
+      <p className="catalog-detail">{detail}</p>
+    </div>
+  </article>
 }

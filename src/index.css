@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "./dark.css";
 @import "./interface.css";
+@import "./pages/feed.css";
+@import "./sections.css";
 
 @font-face {
   font-family: "Inter Variable";

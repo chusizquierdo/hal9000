@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react'
 import { lazy, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchArticles, fold } from '../services/news.js'
@@ -55,7 +56,7 @@ function Article({item,back}) {
     <h2 className="text-2xl font-black">{item.title}</h2>
     <p className="text-sm text-blue-700">{item.source} · {date(item.date)}</p>
     <Cover src={item.image}/><p>{item.content}</p>
-    <a className="block font-bold text-blue-700 underline" href={item.url} target="_blank" rel="noopener noreferrer">Leer en la web original ↗</a>
+    <a className="block font-bold text-blue-700 underline" href={item.url} target="_blank" rel="noopener noreferrer">Leer en la web original <ExternalLink size={15} className="inline"/></a>
     <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setSearch(query.trim())}}>
       <input className={button+' min-w-0 flex-1'} placeholder="Película o serie de la noticia" aria-label="Título relacionado" maxLength={100} value={query} onChange={e=>setQuery(e.target.value)}/>
       <button disabled={!query.trim()} className={button}>Buscar ficha</button>
@@ -77,7 +78,7 @@ function Interests({articles}) {
   if (!terms.length) return <p>Inicia sesión y añade títulos a Pendientes para ver noticias relacionadas.</p>
   const matches = articles.filter(a=>terms.some(t=>fold(a.title+' '+a.summary).includes(fold(t))))
   return <><p className="text-sm">Noticias sobre tus títulos pendientes</p>
-    {matches.length ? matches.map(a=><a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className={button+' block'}>{a.title} ↗</a>) : <p>No hay coincidencias entre las noticias recientes.</p>}</>
+    {matches.length ? matches.map(a=><a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className={button+' block'}>{a.title} <ExternalLink size={15} className="inline"/></a>) : <p>No hay coincidencias entre las noticias recientes.</p>}</>
 }
 
 export default function News() {
@@ -108,7 +109,7 @@ export default function News() {
         {channel==='Mis intereses' ? <Interests articles={feed.articles}/> : <>
           <input type="search" className={button+' w-full'} aria-label="Buscar noticias" placeholder="Buscar por tema o medio" value={filter} onChange={e=>{setFilter(e.target.value);setPage(1)}}/>
           {!articles.length && <p>{filter?'No hay coincidencias.':'No se han recibido noticias.'}</p>}
-          <div className="grid sm:grid-cols-2 gap-5">
+          <div className="news-grid grid sm:grid-cols-2 gap-5">
             {articles.slice((page-1)*10,page*10).map(a=><button key={a.url} className="rounded-2xl bg-white overflow-hidden shadow-sm text-left border border-gray-200" onClick={()=>{open(a);window.scrollTo(0,0)}}>
               <Cover src={a.image}/><div className="p-5">
               <span className="font-bold text-xs text-blue-700">{a.source} · {date(a.date)}</span>

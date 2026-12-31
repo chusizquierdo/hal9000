@@ -1,3 +1,5 @@
+import { EmptyState, Pager, Skeleton } from './Interface.jsx'
+import { Play } from 'lucide-react'
 import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useEffect, useState } from 'react';
 import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
@@ -105,36 +107,35 @@ export default function Trailers() {
   // Cálculo de páginas totales basado exclusivamente en contenido real
   const totalPages = Math.ceil(validTrailersPool.length / ITEMS_PER_PAGE) || 1;
 
-  if (loading) return <div className="text-center py-10 font-bold text-gray-500">Cargando cartelera y verificando tráileres oficiales...</div>;
+  if (loading) return <Skeleton>Cargando cartelera y verificando tráileres oficiales...</Skeleton>
+  if (!displayedTrailers.length) return <EmptyState>Ahora mismo no hay tráileres disponibles.</EmptyState>
 
   return (
-    <div className="p-4 space-y-8">
+    <div className="space-y-8">
       
       {/* Cuadrícula de Tráileres estable */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {displayedTrailers.map(t => (
           <div key={t.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow">
-            <div className="relative h-48 bg-black group">
+            <div className="relative aspect-video overflow-hidden bg-black group">
               <img 
                 src={`https://img.youtube.com/vi/${t.trailerKey}/hqdefault.jpg`} 
-                alt={t.title} 
+                alt="" loading="lazy"
                 className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-300" 
               />
               <a 
                 href={`https://www.youtube.com/watch?v=${t.trailerKey}`} 
-                target="_blank" 
+                aria-label={'Ver tráiler de '+t.title+' en YouTube'} target="_blank"
                 rel="noopener noreferrer" 
                 className="absolute inset-0 flex items-center justify-center"
               >
-                <div className="w-14 h-14 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center border border-white/30 group-hover:scale-110 transition-transform shadow-lg">
-                  <svg className="w-6 h-6 text-white fill-current" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
+                <div className="w-14 h-14 bg-black/70 backdrop-blur-md rounded-full flex items-center justify-center border border-white/30 group-hover:scale-110 transition-transform shadow-lg">
+                  <Play fill="currentColor" color="white"/>
                 </div>
               </a>
             </div>
             <div className="p-4">
-              <h3 className="font-bold text-gray-900 truncate" title={t.title}>
+              <h3 className="font-bold text-gray-900" title={t.title}>
                 {t.title}
               </h3>
               <p className="text-xs text-gray-400 font-medium mt-1">
@@ -145,36 +146,7 @@ export default function Trailers() {
         ))}
       </div>
 
-      {/* --- DISEÑO CLONADO DEL COMPONENTE DE NOTICIAS --- */}
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center pt-6 border-t border-gray-100">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => {
-              setCurrentPage(prev => Math.max(prev - 1, 1));
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="px-6 py-2 bg-gray-100 rounded-xl font-bold disabled:opacity-30"
-          >
-            Anterior
-          </button>
-          
-          <span className="font-bold text-sm text-gray-500">
-            Página {currentPage} de {totalPages}
-          </span>
-
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => {
-              setCurrentPage(prev => Math.min(prev + 1, totalPages));
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="px-6 py-2 bg-blue-600 text-white rounded-xl font-bold disabled:opacity-30"
-          >
-            Siguiente
-          </button>
-        </div>
-      )}
+      <Pager page={currentPage} total={totalPages} onChange={n=>{setCurrentPage(n); window.scrollTo(0,0)}}/>
     </div>
-  );
+  )
 }

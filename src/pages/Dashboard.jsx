@@ -1,7 +1,6 @@
 import { ArrowLeft, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-react'
 import { SectionTitle, Button, Pager, EmptyState, Skeleton } from '../components/Interface.jsx'
 import ReviewShelf from '../components/ReviewShelf.jsx'
-import './feed.css'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { lazy, useEffect, useRef, useState } from 'react';
 import { compareFeedTitles, enrichFeedCard, enrichFeedIndex, feedGenres } from '../services/feedMetadata.js';
@@ -217,7 +216,7 @@ export default function Dashboard({ userId, onViewMovie, userIdFilter = null, on
     filterGenre!=='all'&&filterGenre, sortNames[sortBy]
   ].filter(Boolean)
   const titles = {feed:userIdFilter?'Mis reseñas':'Últimas reseñas',rankings:'Rankings Globales',
-    leaderboard:'Ranking de Críticos',upcoming:'Próximos Estrenos',news:'Noticias de Cine',suggestions:'Sugerencias para ti',trailers:'Próximos Tráilers'}
+    leaderboard:'Ranking de Críticos',upcoming:'Próximos Estrenos',news:'Noticias de Cine',suggestions:'¿Qué ver?',trailers:'Próximos Tráilers'}
   const clear = <button className="clear-filters" onClick={()=>{
     setSearchTerm(''); setFilterGenre('all'); setFilterType('all'); setSortBy('recent'); setPage(0)
   }}><X size={15}/>Limpiar filtros</button>

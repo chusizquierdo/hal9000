@@ -1,3 +1,5 @@
+import { ArrowLeft, BookmarkMinus } from 'lucide-react'
+import { CatalogCard, EmptyState, SectionTitle, Skeleton } from '../components/Interface.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useEffect, useState } from 'react';
@@ -6,6 +8,7 @@ import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function Watchlist({ onViewMovie, userId, onBack }) {
   const [items, setItems] = useState([]);
+  const [failed,setFailed] = useState(false)
   const [loading, setLoading] = useState(true);
 
   const fetchWatchlist = useCallback(async () => {
@@ -46,6 +49,7 @@ export default function Watchlist({ onViewMovie, userId, onBack }) {
         setItems(hydratedItems);
       }
     } catch (err) {
+      setFailed(true)
       console.error("Error al cargar la watchlist de Supabase:", err);
       Sentry.captureException(err); // Capturamos fallos de lectura de la base de datos de la lista de seguimiento
     } finally {
@@ -74,68 +78,19 @@ export default function Watchlist({ onViewMovie, userId, onBack }) {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-gray-500 font-mono animate-pulse">Sincronizando con HAL9000...</p>
-      </div>
-    );
-  }
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 py-4">
-      {/* Botón de retorno adaptado para el historial de navegación */}
-      {onBack && (
-        <div className="mb-4">
-          <button 
-            onClick={onBack} 
-            className="group inline-flex items-center gap-2 bg-white text-gray-600 hover:text-blue-600 px-4 py-2 rounded-xl text-xs font-bold border border-gray-200 shadow-sm hover:shadow transition-all"
-          >
-            <span className="inline-block transform group-hover:-translate-x-1 transition-transform">←</span> 
-            Volver
-          </button>
-        </div>
-      )}
-
-      <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Películas Pendientes</h1>
-        <p className="text-gray-500 text-sm mt-1">Tu lista de seguimiento personal y títulos por reseñar.</p>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <p className="text-gray-500 font-medium">No tienes ninguna película o serie pendiente.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {items.map(m => (
-            <div key={m.id} className="group bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-300 border border-gray-100 cursor-pointer flex flex-col relative" onClick={() => onViewMovie(m.id)}>
-              <div className="relative h-64">
-                <img src={m.poster_url} alt={m.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 rounded-t-2xl" />
-                <div className="absolute top-3 left-3 flex justify-between w-[calc(100%-24px)] items-center">
-                  <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">
-                    {m.media_type === 'tv' ? 'Serie' : 'Película'}
-                  </span>
-                  <button 
-                    onClick={(e) => removeFromWatchlist(e, m.watchlistRowId)}
-                    className="bg-red-600/90 hover:bg-red-700 text-white p-2 rounded-full shadow-md backdrop-blur-sm transition-colors"
-                    title="Quitar de pendientes"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-              <div className="p-5 flex-grow flex flex-col justify-between">
-                <div>
-                  <h2 className="font-bold text-gray-900 text-lg truncate">{m.title}</h2>
-                  <p className="text-gray-500 text-sm mb-1">{m.year > 0 ? m.year : 'N/A'}</p>
-                  <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wide">{m.genres?.slice(0, 2).join(' • ')}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  if (loading) return <Skeleton>Sincronizando con HAL9000...</Skeleton>
+  return <section>
+    {onBack && <button className="back-link" onClick={onBack}><ArrowLeft size={18}/>Volver</button>}
+    <SectionTitle>Películas Pendientes</SectionTitle>
+    {failed ? <EmptyState error>No se pudieron cargar tus pendientes.</EmptyState>
+      : !items.length ? <EmptyState>No tienes ninguna película o serie pendiente.</EmptyState>
+      : <div className="cinema-grid">
+        {items.map(m=><CatalogCard key={m.id} title={m.title} poster={m.poster_url} onOpen={()=>onViewMovie(m.id)}
+          detail={[m.media_type==='tv'?'Serie':'Película',m.year,m.genres?.slice(0,2).join(', ')].filter(Boolean).join(' · ')}>
+          <button className="save-title" onClick={e=>removeFromWatchlist(e,m.watchlistRowId)}
+            title="Quitar de pendientes" aria-label={'Quitar de pendientes · '+m.title}><BookmarkMinus/></button>
+        </CatalogCard>)}
+      </div>}
+  </section>
 }
