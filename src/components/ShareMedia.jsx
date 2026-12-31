@@ -1,3 +1,4 @@
+import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { webOrigin } from '../services/webOrigin.js'
 
@@ -23,8 +24,8 @@ export default function ShareMedia({ type, id, title }) {
     }
   }
 
-  return <div className="mt-3">
-    <button type="button" onClick={share} className="rounded-xl border px-4 min-h-11 text-sm font-bold text-blue-700">
+  return <div className="share-title">
+    <button type="button" onClick={share} className="hal-button secondary"><Share2 size={17}/>
       Compartir ficha
     </button>
     <div role="status" className="text-sm">

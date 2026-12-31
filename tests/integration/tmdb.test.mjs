@@ -139,3 +139,33 @@ test('la preview sin clave busca candidaturas y abre fichas sin reenviar paráme
   assert.equal(calls[2].url.searchParams.get('path'),'person/955/combined_credits')
   assert.ok(calls.every(({options})=>!options.headers && options.redirect==='error'))
 })
+
+test('catálogo de la Preview sin clave permite las lecturas de la interfaz y filtra parámetros',async t=>{
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    calls.push({url,options})
+    return Response.json({results:[]})
+  })
+  async function check(path,preview=true){
+    const res={setHeader(){},end(){}}
+    await createTmdbHandler(()=>'',()=>preview)({
+      method:'GET',url:tmdbUrl(path)+'&catalog=1',headers:{authorization:'ignored',cookie:'ignored'}
+    },res)
+    return res.statusCode
+  }
+  assert.equal(await check('search/multi?query=Dune',false),503)
+  assert.equal(await check('search/multi?query=A'),503)
+  assert.equal(await check('movie/155/keywords'),503)
+  assert.equal(await check('account'),400)
+  assert.equal(await check('search/multi?query=Dune&language=fr&include_adult=true&api_key=ignored'),200)
+  assert.equal(calls[0].url.search,'?language=es-ES&path=search%2Fmulti&query=Dune')
+  assert.equal(await check('discover/movie?sort_by=popularity.desc&with_genres=878&vote_average.gte=7.5&page=3&with_people=abc&region=ES&include_adult=true'),200)
+  assert.deepEqual(Object.fromEntries(calls[1].url.searchParams),{
+    path:'discover/movie',language:'es-ES',sort_by:'popularity.desc',with_genres:'878','vote_average.gte':'7.5',page:'3',region:'ES'
+  })
+  for(const path of ['movie/155','tv/550/credits','movie/550/watch/providers','watch/providers/regions','movie/550/videos','movie/550/recommendations']){
+    assert.equal(await check(path),200)
+  }
+  assert.ok(calls.every(({url,options})=>url.origin==='https://hal9000movies.vercel.app' &&
+    url.pathname==='/api/tmdb' && !options.headers && options.redirect==='error'))
+})

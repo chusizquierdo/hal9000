@@ -5,6 +5,9 @@ export function tmdbUrl(path) {
   const [endpoint, ...query] = path.split('?');
   const params = new URLSearchParams(query.join('?'));
   params.set('path', endpoint);
+  if (import.meta.env?.CATALOG_PREVIEW && !params.has('feed') && !params.has('debate')) {
+    params.set('catalog', '1');
+  }
   return webOrigin + '/api/tmdb?' + params.toString();
 }
 

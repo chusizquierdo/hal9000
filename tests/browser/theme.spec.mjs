@@ -41,7 +41,7 @@ function contrastIssues() {
   return issues
 }
 
-test('cambiar tema con teclado, conservarlo y volver al claro',async ({page,db})=>{
+test('cambiar tema con teclado, conservarlo y volver al oscuro',async ({page,db})=>{
   db.media.push({id:1,api_id:'8000',title:'Registro',media_type:'movie'})
   db.reviews.push({id:1,media_id:1,comment:'Texto de reseña',rating:8,created_at:'2026-01-01'})
   await page.goto('/')
@@ -51,34 +51,36 @@ test('cambiar tema con teclado, conservarlo y volver al claro',async ({page,db})
   await expect(photo).toBeVisible()
   const src=await photo.getAttribute('src')
   const header=page.locator('header')
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
   const original=await header.evaluate(el=>getComputedStyle(el).backgroundColor)
-  await dark.press('Enter')
-  await expect(light).toBeVisible()
+  await light.press('Enter')
+  await expect(dark).toBeVisible()
   await expect(header).not.toHaveCSS('background-color',original)
   await expect(photo).toHaveAttribute('src',src)
   await expect(photo).toHaveCSS('filter','none')
   await expect(page.getByText(/Texto de reseña/)).toBeVisible()
   expect(await page.evaluate(contrastIssues)).toEqual([])
   await page.reload()
-  await expect(light).toBeVisible()
+  await expect(dark).toBeVisible()
   await page.getByRole('button',{name:'Iniciar Sesión',exact:true}).click()
   await expect(page.getByPlaceholder('Correo electrónico')).toBeVisible()
   expect(await page.evaluate(contrastIssues)).toEqual([])
   await page.goto('/rankings')
-  await light.click()
+  await dark.click()
   await page.reload()
-  await expect(dark).toBeVisible()
+  await expect(light).toBeVisible()
   await expect(header).toHaveCSS('background-color',original)
 })
 
-test.describe('Modo oscuro',()=>{
+for (const theme of ['dark','light']) test.describe('Contraste '+theme,()=>{
   test.use({member:'admin'})
   for(const [path,content] of Object.entries(sections)){
     test('contraste '+path,async ({page})=>{
-      await page.addInitScript(()=>localStorage.setItem('hal9000.theme','dark'))
+      await page.addInitScript(value=>localStorage.setItem('hal9000.theme',value),theme)
       await page.goto(path)
       await expect(page.getByText(content).first()).toBeVisible()
-      await expect(page.locator('html')).toHaveCSS('color-scheme','dark')
+      await expect(page.locator('html')).toHaveAttribute('data-theme',theme)
+      await expect(page.locator('html')).toHaveCSS('color-scheme',theme)
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1)
       expect(await page.evaluate(contrastIssues)).toEqual([])
     })

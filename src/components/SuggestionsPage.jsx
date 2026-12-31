@@ -1,3 +1,5 @@
+import { Check, RotateCcw, Search } from 'lucide-react'
+import { Button, CatalogCard, EmptyState, Pager, Skeleton } from './Interface.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { tmdbUrl, fetchCatalog } from '../services/tmdb';
 import { useCallback, useEffect, useState } from 'react';
@@ -31,6 +33,8 @@ const GENRES = [
   { id: 37, name: "Western" }
 ];
 
+const initialFilters = { genre:'', year:'', personId:'', personQuery:'', providers:[], minRating:'6' }
+
 export default function SuggestionsPage({ onViewMovie }) {
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -39,13 +43,14 @@ export default function SuggestionsPage({ onViewMovie }) {
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
 
-  const [filters, setFilters] = useState({ 
-    genre: '', year: '', personId: '', personQuery: '', providers: [], minRating: '6' 
-  });
+  const [filters, setFilters] = useState(initialFilters);
+  const [failed,setFailed] = useState(false)
+  const [personMessage,setPersonMessage] = useState('')
+  const [attempt,retry] = useState(0)
 
   // ✅ AUTO-SCROLL TOP: Se activa cada vez que cambia la página
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [page]);
 
   const updateFilter = (newFilters) => {
@@ -55,6 +60,7 @@ export default function SuggestionsPage({ onViewMovie }) {
 
   const fetchMovies = useCallback(async (signal) => {
     setLoading(true);
+    setFailed(false)
     const today = new Date().toISOString().split('T')[0];
     
     let url = tmdbUrl(`discover/movie?language=es-ES&sort_by=popularity.desc&vote_count.gte=50&primary_release_date.lte=${today}&watch_region=ES&with_watch_monetization_types=flatrate|rent|buy|free|ads&page=${page}`);
@@ -67,9 +73,10 @@ export default function SuggestionsPage({ onViewMovie }) {
     if (filters.providers.length > 0) url += `&with_watch_providers=${filters.providers.join('|')}`;
 
     try {
-      console.log("Petición activa a TMDB:", url);
       const res = await fetchCatalog(url, { signal });
+      if (!res.ok) throw new Error('No se pudo consultar el catálogo')
       const data = await res.json();
+      if (signal.aborted) return
       
       setTotalPages(data.total_pages || 1);
       setTotalResults(data.total_results || 0);
@@ -77,7 +84,7 @@ export default function SuggestionsPage({ onViewMovie }) {
       const filteredResults = (data.results || []).filter(m => (m.release_date || '9999-12-31') <= today);
       setMovies(filteredResults.sort(() => Math.random() - 0.5));
     } catch (err) {
-      if (!signal.aborted) Sentry.captureException(err);
+      if (!signal.aborted) { setFailed(true); Sentry.captureException(err) }
     } finally {
       if (!signal.aborted) setLoading(false);
     }
@@ -85,142 +92,72 @@ export default function SuggestionsPage({ onViewMovie }) {
 
   useEffect(() => { 
     return scheduleLoad(fetchMovies);
-  }, [fetchMovies]);
+  }, [fetchMovies,attempt]);
 
-  const handlePersonSearch = async () => {
-    if (!filters.personQuery) {
-      updateFilter({ ...filters, personId: '' });
-      return;
-    }
+
+  const handlePersonSearch = async event => {
+    event.preventDefault()
+    const name=filters.personQuery.trim()
+    if(!name) return updateFilter({...filters,personId:''})
     try {
-      const res = await fetchCatalog(tmdbUrl(`search/person?query=${encodeURIComponent(filters.personQuery)}`));
-      const data = await res.json();
-      if (data.results && data.results.length > 0) {
-        updateFilter({ ...filters, personId: data.results[0].id });
-      }
+      const res = await fetchCatalog(tmdbUrl('search/person?query='+encodeURIComponent(name)))
+      if(!res.ok) throw new Error('Error al buscar a la persona')
+      const person=(await res.json()).results?.[0]
+      if (!person) return setPersonMessage('No encontramos ese nombre.')
+      setFilters(current => current.personQuery.trim()===name ? {...current,personId:person.id} : current)
+      setPage(1)
+      setPersonMessage('')
     } catch (err) {
-      Sentry.captureException(err);
+      setPersonMessage('No se pudo buscar ese nombre.')
+      Sentry.captureException(err)
     }
-  };
+  }
 
-  return (
-    <div className="space-y-6 pb-12 px-4">
-      
-      {/* PANEL DE FILTROS TRADICIONAL */}
-      <div className="p-4 bg-white rounded-2xl border border-gray-100 shadow-sm space-y-4">
-        <div className="flex flex-wrap gap-2">
-          <span className="text-xs font-black text-gray-400 uppercase w-full mb-1">Mis plataformas:</span>
-          {PROVIDERS.map(p => (
-            <button
-              key={p.id}
-              onClick={() => {
-                const newProviders = filters.providers.includes(p.id) 
-                  ? filters.providers.filter(id => id !== p.id) 
-                  : [...filters.providers, p.id];
-                updateFilter({...filters, providers: newProviders});
-              }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                filters.providers.includes(p.id) ? 'bg-blue-600 border-blue-700 text-white shadow-md' : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-              }`}
-            >
-              <img src={p.img} alt={p.name} className="w-4 h-4 object-contain" />
-              {p.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <select 
-            value={filters.genre} 
-            onChange={(e) => updateFilter({...filters, genre: e.target.value})} 
-            className="p-2 border rounded-xl bg-gray-50 outline-none w-full text-sm"
-          >
-            <option value="">Todos los géneros</option>
-            {GENRES.map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-          </select>
-          
-          <input 
-            type="number" 
-            placeholder="Año (ej: 2020)" 
-            value={filters.year} 
-            onChange={(e) => updateFilter({...filters, year: e.target.value})} 
-            className="p-2 border rounded-xl bg-gray-50 outline-none w-full text-sm" 
-          />
-
-          <input 
-            type="number" 
-            step="0.1" 
-            min="0" 
-            max="10" 
-            placeholder="Nota mín (ej: 7.5)" 
-            value={filters.minRating} 
-            onChange={(e) => updateFilter({...filters, minRating: e.target.value})} 
-            className="p-2 border rounded-xl bg-gray-50 outline-none w-full text-sm" 
-          />
-          
-          <div className="flex gap-2">
-            <input 
-              type="text" 
-              placeholder="Actor/Director" 
-              value={filters.personQuery} 
-              onChange={(e) => setFilters(p => ({...p, personQuery: e.target.value}))} 
-              onKeyDown={(e) => e.key === 'Enter' && handlePersonSearch()} 
-              className="p-2 border rounded-xl bg-gray-50 outline-none w-full text-sm" 
-            />
-            <button 
-              onClick={() => updateFilter({ genre: '', year: '', personId: '', personQuery: '', providers: [], minRating: '6' })} 
-              className="px-4 bg-gray-100 rounded-xl font-bold hover:bg-gray-200 transition-colors"
-            >
-              X
-            </button>
-          </div>
-        </div>
+  return <section>
+    <div className="discover">
+      <fieldset><legend>Mis plataformas</legend>
+        <div className="discover-providers">{PROVIDERS.map(({id,name,img})=>{
+          const active=filters.providers.includes(id)
+          return <button key={id} aria-pressed={active} onClick={()=>updateFilter({...filters,
+            providers:active ? filters.providers.filter(v=>v!==id) : [...filters.providers,id]})}>
+            <img src={img} alt=""/>{name}{active && <Check size={16}/>}
+          </button>
+        })}</div>
+      </fieldset>
+      <div className="discover-fields">
+        <label>Género<select className="hal-input" value={filters.genre} onChange={e=>updateFilter({...filters,genre:e.target.value})}>
+          <option value="">Todos los géneros</option>
+          {GENRES.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}
+        </select></label>
+        <label>Año<input className="hal-input" type="number" placeholder="Todos" value={filters.year}
+          onChange={e=>updateFilter({...filters,year:e.target.value})}/></label>
+        <label>Nota mínima<input className="hal-input" type="number" step="0.1" min="0" max="10" value={filters.minRating}
+          onChange={e=>updateFilter({...filters,minRating:e.target.value})}/></label>
+        <form onSubmit={handlePersonSearch}>
+          <label>Actor o director<input className="hal-input" type="search" placeholder="Nombre o apellido"
+            value={filters.personQuery} onChange={e=>{
+              setPersonMessage('')
+              setFilters({...filters,personQuery:e.target.value,personId:''})
+              if(filters.personId) setPage(1)
+            }}/></label>
+          <Button type="submit" variant="secondary" aria-label="Buscar persona"><Search size={19}/></Button>
+        </form>
+        <Button variant="secondary" onClick={()=>{updateFilter(initialFilters);setPersonMessage('')}}>
+          <RotateCcw size={16}/>Limpiar filtros
+        </Button>
       </div>
-
-      {loading ? (
-        <div className="text-center py-20 font-bold text-gray-400 animate-pulse">Buscando recomendaciones...</div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {movies.map(m => (
-            <div key={m.id} onClick={() => onViewMovie(m.id)} className="cursor-pointer bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-xl transition-all hover:-translate-y-1 relative group">
-              {m.vote_average && (
-                <div className="absolute top-2 right-2 z-10 bg-black/75 text-white px-2 py-0.5 rounded-lg text-xs font-black flex items-center gap-1 backdrop-blur-sm shadow-sm border border-white/10">
-                  <span>⭐</span>
-                  <span>{m.vote_average.toFixed(1)}</span>
-                </div>
-              )}
-              <img src={m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : 'https://via.placeholder.com/500x750?text=Sin+Imagen'} alt={m.title} className="w-full aspect-[2/3] object-cover" />
-              <div className="p-3 bg-white">
-                <h3 className="font-bold text-sm truncate text-gray-900 group-hover:text-blue-600 transition-colors">{m.title}</h3>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      
-      <div className="flex justify-between mt-8 pt-6 border-t border-gray-100">
-        <button 
-          disabled={page === 1} 
-          onClick={() => setPage(prev => Math.max(1, prev - 1))} 
-          className="px-6 py-2 bg-gray-100 rounded-xl font-bold disabled:opacity-50 hover:bg-gray-200 transition-colors"
-        >
-          Anterior
-        </button>
-        
-        <span className="font-bold self-center text-gray-600 text-sm">
-          Página {page} de {totalPages} ({totalResults} películas encontradas)
-        </span>
-        
-        <button 
-          disabled={page >= totalPages} 
-          onClick={() => setPage(prev => prev + 1)} 
-          className="px-6 py-2 bg-blue-600 text-white rounded-xl font-bold disabled:opacity-50 hover:bg-blue-700 transition-colors"
-        >
-          Siguiente
-        </button>
-      </div>
+      {personMessage && <p role="status">{personMessage}</p>}
     </div>
-  );
+    {loading ? <Skeleton>Buscando recomendaciones...</Skeleton> : failed
+      ? <EmptyState error action={<Button onClick={()=>retry(n=>n+1)}>Reintentar</Button>}>No pudimos cargar las recomendaciones.</EmptyState>
+      : <>
+        {movies.length ? <>
+          <p role="status" className="catalog-detail">{totalResults.toLocaleString('es-ES')} películas encontradas</p>
+          <div className="cinema-grid">{movies.map(m=>
+            <CatalogCard key={m.id} title={m.title} poster={m.poster_path && 'https://image.tmdb.org/t/p/w500'+m.poster_path}
+              detail={m.release_date?.slice(0,4)} score={m.vote_average} onOpen={()=>onViewMovie(m.id)}/>)}</div>
+        </> : <EmptyState>No hay películas con estos filtros.</EmptyState>}
+        <Pager page={page} total={Math.min(500,totalPages)} onChange={setPage}/>
+      </>}
+  </section>
 }

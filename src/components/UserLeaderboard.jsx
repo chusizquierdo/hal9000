@@ -1,3 +1,4 @@
+import { Aperture, CalendarDays, Clapperboard, Dices, Grid2x2, ListOrdered, Puzzle, Star, Timer, Type } from 'lucide-react'
 import { directory } from '../services/directory.js'
 import { scheduleLoad } from '../services/scheduleLoad.js';
 import { useState, useEffect } from 'react';
@@ -173,9 +174,9 @@ export default function UserLeaderboard({ onViewMovie }) {
 
   const renderRankBadge = (globalIndex) => {
     switch (globalIndex) {
-      case 0: return <span className="text-2xl sm:text-3xl drop-shadow-sm" title="Primer Puesto">🥇</span>;
-      case 1: return <span className="text-2xl sm:text-3xl drop-shadow-sm" title="Segundo Puesto">🥈</span>;
-      case 2: return <span className="text-2xl sm:text-3xl drop-shadow-sm" title="Tercer Puesto">🥉</span>;
+      case 0: return <span className="podium place-1" title="Primer Puesto">1</span>;
+      case 1: return <span className="podium place-2" title="Segundo Puesto">2</span>;
+      case 2: return <span className="podium place-3" title="Tercer Puesto">3</span>;
       default:
         return (
           <span className="w-7 h-7 sm:w-8 sm:h-8 bg-gray-100 text-gray-500 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm border border-gray-200 shadow-inner">
@@ -192,7 +193,7 @@ export default function UserLeaderboard({ onViewMovie }) {
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto p-12 text-center text-gray-500 font-medium my-6 bg-white rounded-3xl border border-gray-100 shadow-sm">
-        ⏳ Sincronizando los sistemas de clasificación de HAL9000...
+        Sincronizando los sistemas de clasificación de HAL9000...
       </div>
     );
   }
@@ -200,7 +201,7 @@ export default function UserLeaderboard({ onViewMovie }) {
   if (error) {
     return (
       <div className="max-w-5xl mx-auto p-6 bg-red-50 text-red-700 rounded-3xl text-center border border-red-100 my-6 font-medium text-sm">
-        ❌ {error}
+        {error}
       </div>
     );
   }
@@ -244,13 +245,13 @@ export default function UserLeaderboard({ onViewMovie }) {
   const displayedUsers = filteredDatasetWithIndex.slice(indexOfFirstItem, indexOfLastItem);
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-8 bg-white rounded-3xl shadow-sm border border-gray-100 my-6 mx-4 sm:mx-auto">
+    <div className="max-w-5xl mx-auto">
       
       {/* Cabecera del Componente */}
-      <div className="mb-6 pb-2 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="mb-6 pb-2 border-b border-gray-100 flex flex-col lg:items-start gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight flex items-center gap-2">
-            📊 Panel Global de Rankings
+            <ListOrdered size={17} className="inline"/> Panel Global de Rankings
           </h2>
           <p className="text-xs sm:text-sm text-gray-400 font-medium mt-1">
             {activeTab === 'critics' 
@@ -271,62 +272,62 @@ export default function UserLeaderboard({ onViewMovie }) {
         </div>
 
         {/* Selector de Pestañas Estilizado */}
-        <div className="flex flex-wrap bg-gray-100 p-1 rounded-2xl self-start lg:self-center border border-gray-200/50 gap-y-1">
+        <div className="flex flex-wrap bg-gray-100 p-1 rounded-2xl self-start border border-gray-200/50 gap-y-1">
           <button
-            onClick={() => changeRanking(setActiveTab, 'critics')}
+            aria-pressed={activeTab==='critics'} onClick={()=>changeRanking(setActiveTab,'critics')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'critics' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            🔥 Críticos
+            <Clapperboard size={17} className="inline"/> Críticos
           </button>
           <button
-            onClick={() => changeRanking(setActiveTab, 'quiz')}
+            aria-pressed={activeTab==='quiz'} onClick={()=>changeRanking(setActiveTab,'quiz')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'quiz' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            🏆 Trivial
+            <Dices size={17} className="inline"/> Trivial
           </button>
           <button
-            onClick={() => changeRanking(setActiveTab, 'pixel')}
+            aria-pressed={activeTab==='pixel'} onClick={()=>changeRanking(setActiveTab,'pixel')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'pixel' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            🎬 Pixelado
+            <Grid2x2 size={17} className="inline"/> Pixelado
           </button>
           <button
-            onClick={() => changeRanking(setActiveTab, 'timeline')}
+            aria-pressed={activeTab==='timeline'} onClick={()=>changeRanking(setActiveTab,'timeline')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'timeline' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            ⏱️ Cronología
+            <CalendarDays size={17} className="inline"/> Cronología
           </button>
           <button
-            onClick={() => changeRanking(setActiveTab, 'wordle')}
+            aria-pressed={activeTab==='wordle'} onClick={()=>changeRanking(setActiveTab,'wordle')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'wordle' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            🧩 Wordle
+            <Puzzle size={17} className="inline"/> Wordle
           </button>
           <button
-            onClick={() => changeRanking(setActiveTab, 'sopa')}
+            aria-pressed={activeTab==='sopa'} onClick={()=>changeRanking(setActiveTab,'sopa')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'sopa' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            🔤 Sopa Letras
+            <Type size={17} className="inline"/> Sopa Letras
           </button>
           <button
-            onClick={() => changeRanking(setActiveTab, 'match')}
+            aria-pressed={activeTab==='match'} onClick={()=>changeRanking(setActiveTab,'match')}
             className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'match' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            🎯 CineMatch
+            <Aperture size={17} className="inline"/> CineMatch
           </button>
         </div>
       </div>
@@ -334,7 +335,7 @@ export default function UserLeaderboard({ onViewMovie }) {
       {/* SUB-MENU DE DIFICULTADES EXCLUSIVO PARA SOPA DE LETRAS */}
       {activeTab === 'sopa' && (
         <div className="mb-5 p-2 bg-indigo-50/60 border border-indigo-100 rounded-2xl flex items-center justify-between flex-wrap gap-2">
-          <span className="text-xs font-extrabold text-indigo-950 ml-2 uppercase tracking-wide">⚙️ Dificultad del ranking:</span>
+          <span className="text-xs font-extrabold text-indigo-950 ml-2 uppercase tracking-wide">Dificultad del ranking:</span>
           <div className="flex gap-1">
             <button
               onClick={() => changeRanking(setSopaDifficulty, 'easy')}
@@ -342,7 +343,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                 sopaDifficulty === 'easy' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-600 hover:bg-indigo-100/50'
               }`}
             >
-              🟢 Fácil
+              Fácil
             </button>
             <button
               onClick={() => changeRanking(setSopaDifficulty, 'normal')}
@@ -350,7 +351,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                 sopaDifficulty === 'normal' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-600 hover:bg-indigo-100/50'
               }`}
             >
-              🔵 Normal
+              Normal
             </button>
             <button
               onClick={() => changeRanking(setSopaDifficulty, 'hard')}
@@ -358,7 +359,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                 sopaDifficulty === 'hard' ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-600 hover:bg-indigo-100/50'
               }`}
             >
-              🟣 Difícil
+              Difícil
             </button>
           </div>
         </div>
@@ -367,7 +368,7 @@ export default function UserLeaderboard({ onViewMovie }) {
       {/* SUB-MENU DE DIFICULTADES EXCLUSIVO PARA CINEMATCH */}
       {activeTab === 'match' && (
         <div className="mb-5 p-2 bg-blue-50/60 border border-blue-100 rounded-2xl flex items-center justify-between flex-wrap gap-2">
-          <span className="text-xs font-extrabold text-blue-950 ml-2 uppercase tracking-wide">⚙️ Dificultad del ranking:</span>
+          <span className="text-xs font-extrabold text-blue-950 ml-2 uppercase tracking-wide">Dificultad del ranking:</span>
           <div className="flex gap-1">
             <button
               onClick={() => changeRanking(setMatchDifficulty, 'easy')}
@@ -375,7 +376,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                 matchDifficulty === 'easy' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-100/50'
               }`}
             >
-              🟢 Fácil
+              Fácil
             </button>
             <button
               onClick={() => changeRanking(setMatchDifficulty, 'normal')}
@@ -383,7 +384,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                 matchDifficulty === 'normal' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-100/50'
               }`}
             >
-              🔵 Normal
+              Normal
             </button>
             <button
               onClick={() => changeRanking(setMatchDifficulty, 'hard')}
@@ -391,7 +392,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                 matchDifficulty === 'hard' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-100/50'
               }`}
             >
-              🟣 Difícil
+              Difícil
             </button>
           </div>
         </div>
@@ -403,7 +404,7 @@ export default function UserLeaderboard({ onViewMovie }) {
           type="text"
           value={searchQuery}
           onChange={(e) => search(e.target.value)}
-          placeholder="Buscar usuario por nombre..."
+          aria-label="Buscar usuario" placeholder="Buscar usuario por nombre..."
           className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-blue-50 focus:border-blue-400 transition-all"
         />
         {searchQuery && (
@@ -447,8 +448,17 @@ export default function UserLeaderboard({ onViewMovie }) {
                 }`}
               >
                 <div 
+                  role={activeTab==='critics'?'button':undefined}
+                  tabIndex={activeTab==='critics'?0:undefined}
+                  aria-expanded={activeTab==='critics'?isExpanded:undefined}
+                  onKeyDown={event=>{
+                    if (activeTab==='critics' && ['Enter',' '].includes(event.key)) {
+                      event.preventDefault()
+                      handleUserClick(user.id)
+                    }
+                  }}
                   onClick={() => activeTab === 'critics' && handleUserClick(user.id)}
-                  className={`flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r ${bgStyles} ${
+                  className={`flex items-center justify-between p-4 sm:p-5 bg-white ${bgStyles} ${
                     activeTab === 'critics' ? 'cursor-pointer hover:bg-gray-50/60' : ''
                   }`}
                 >
@@ -506,7 +516,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                           ? 'bg-gray-50 border-gray-200 text-gray-400 italic' 
                           : 'bg-indigo-50 border-indigo-100 text-indigo-700'
                       }`}>
-                        ⏱️ {hasNoRecord ? 'Sin récord' : formatSopaTime(user[propKey])}
+                        <Timer size={17} className="inline"/> {hasNoRecord ? 'Sin récord' : formatSopaTime(user[propKey])}
                       </span>
                     )}
 
@@ -516,7 +526,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                           ? 'bg-gray-50 border-gray-200 text-gray-400 italic' 
                           : 'bg-blue-50 border-blue-100 text-blue-600'
                       }`}>
-                        ⭐ {hasNoRecord ? 'Sin récord' : `${user[propKey]} pts`}
+                        <Star size={17} className="inline"/> {hasNoRecord ? 'Sin récord' : `${user[propKey]} pts`}
                       </span>
                     )}
                   </div>
@@ -548,7 +558,7 @@ export default function UserLeaderboard({ onViewMovie }) {
                               </p>
                             </div>
                             <div className="shrink-0 self-start bg-amber-50 text-amber-600 font-black text-xs px-2 py-1 rounded-lg border border-amber-100">
-                              ⭐ {review.rating} / 10
+                              <Star size={17} className="inline"/> {review.rating} / 10
                             </div>
                           </div>
                         ))}

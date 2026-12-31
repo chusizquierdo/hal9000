@@ -4,9 +4,9 @@ test.use({ member: 'admin' })
 
 test('Premios enlaza las dos secciones desde la navegación principal', async ({ page }) => {
   await page.goto('/')
-  const mobile = page.viewportSize().width < 768
-  if (mobile) await page.getByRole('button', { name: /Sección:/ }).click()
-  await page.getByRole('button', { name: 'Premios', exact: true }).click()
+  const mobile = page.viewportSize().width <= 1050
+  await page.getByRole('button',{name:mobile?'Más':'Comunidad',exact:true}).click()
+  await page.getByRole('link',{name:'Premios y porras'}).click()
   await expect(page).toHaveURL(/\/porras$/)
 
   const nav = page.getByRole('navigation', { name: 'Secciones de premios' })
@@ -14,7 +14,7 @@ test('Premios enlaza las dos secciones desde la navegación principal', async ({
   await nav.getByRole('link', { name: 'Histórico de los Óscar' }).click()
   await expect(page).toHaveURL(/\/oscars$/)
   await expect(nav.getByRole('link', { name: 'Histórico de los Óscar' })).toHaveAttribute('aria-current', 'page')
-  if (mobile) await expect(page.getByRole('button', { name: 'Sección: Premios' })).toBeVisible()
+  if (mobile) await expect(page.getByRole('button', { name: 'Más',exact:true })).toHaveAttribute('data-active','true')
 
   await page.reload()
   await expect(nav.getByRole('link', { name: 'Histórico de los Óscar' })).toHaveAttribute('aria-current', 'page')
@@ -85,9 +85,9 @@ for (const member of [false, true, 'admin']) {
       await page.clock.setFixedTime(new Date('2027-01-02T18:00:00Z'))
       await page.goto('/polls')
       await expect(page).toHaveURL('/')
-      if (page.viewportSize().width < 768) await page.getByRole('button', { name: /Sección:/ }).click()
+      await page.getByRole('button',{name:page.viewportSize().width<=1050?'Más':'Comunidad',exact:true}).click()
       await expect(page.getByRole('button', { name: 'Encuestas' })).toHaveCount(0)
-      const awards = page.getByRole('button', {name:'Premios', exact:true})
+      const awards = page.getByRole('link', {name:'Premios y porras', exact:true})
       await expect(awards).toBeVisible()
       expect(await awards.evaluate(el => Array.from(el.parentElement.children).indexOf(el))).toBe(3)
       await awards.click()

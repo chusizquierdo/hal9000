@@ -4,7 +4,7 @@ import { catalogs, field, secondary } from './ui.js'
 import Icon from './Icon.jsx'
 import Artwork from './Artwork.jsx'
 
-export default function CatalogSearch({ lookup, candidates = [], images = [], onPick }) {
+export default function CatalogSearch({ lookup, candidates = [], images = [], onPick, mustSelect = false }) {
   const {type,filter,text,change,imagesOnly,selected,search,pending,page,setPage} = lookup
   return <>
     <label className="block font-bold">{catalogs[type].search}
@@ -12,7 +12,7 @@ export default function CatalogSearch({ lookup, candidates = [], images = [], on
       <span className="relative mt-2 block">
         <span className="absolute top-3 left-3 text-gray-500"><Icon name="search" /></span>
         <input className={field + ' pl-10'} maxLength={160} value={text} placeholder={catalogs[type].placeholder}
-          autoFocus={imagesOnly} onKeyDown={e => { if (imagesOnly && e.key === 'Enter') e.preventDefault() }}
+          autoFocus={imagesOnly} onKeyDown={e => { if ((imagesOnly || mustSelect) && e.key === 'Enter') e.preventDefault() }}
           onChange={e => change(e.target.value)} />
       </span>
     </label>
@@ -21,7 +21,7 @@ export default function CatalogSearch({ lookup, candidates = [], images = [], on
       {pending && (filter.some(id => id < 0) ? 'Consultando títulos y etiquetas de TMDB…' : 'Buscando…')}
       {search?.partial && <p>TMDB no devolvió todas las etiquetas. Puede que falten resultados.</p>}
       {search?.unavailable && <p>TMDB no está disponible. {
-        filter.length || imagesOnly ? 'Vuelve a intentarlo más tarde.' : 'Puedes añadir la candidatura a mano.'}</p>}
+        filter.length || imagesOnly || mustSelect ? 'Vuelve a intentarlo más tarde.' : 'Puedes añadir la candidatura a mano.'}</p>}
       {search && !search.unavailable && !search.partial && !search.entries.length &&
         <p>Sin coincidencias{imagesOnly ? ' con imagen' : ''}{filter.length ? ' para estos filtros' : ''} en esta página.</p>}
       {!!search?.entries.length && <div key={page} className="max-h-64 divide-y divide-gray-100 overflow-y-auto rounded-xl bg-white">

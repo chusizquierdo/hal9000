@@ -2,8 +2,13 @@
 
 La ruta pública es `/debates`. El selector admite enlaces `/debates?id=<uuid>`. Al abrir
 la sección se muestra el debate más reciente. Desde una cuenta con rol de
-administración se pueden publicar preguntas con temática libre. Al crear un
-debate se elige un catálogo que puede cambiarse hasta la primera candidatura.
+administración se pueden publicar preguntas con temática libre.
+
+## Debate general
+
+Los participantes proponen películas, series o personas y votan por sus favoritas.
+
+Al crear un debate se elige un catálogo que puede cambiarse hasta la primera candidatura.
 La pregunta, la temática y la descripción pueden editarse incluso con el
 debate cerrado. La eliminación requiere confirmación en la interfaz y borra
 también candidaturas, votos, mensajes, respuestas y «me gusta» de ese debate.
@@ -42,6 +47,28 @@ respuestas. Al reabrirlo se habilitan propuestas, votos y comentarios sin perder
 el contenido previo. Mientras el debate está cerrado, no se puede retirar el voto.
 Se conservan los votos, la edición y eliminación de mensajes propios, la
 moderación y los «me gusta». Una propuesta no implica un voto.
+
+## Debates sobre una película o serie concreta
+
+En **Crear debate**, selecciona **Películas** o **Series**, elige **Sobre una película
+concreta** o **Sobre una serie concreta** y busca el título en TMDB. Comprueba el año
+y selecciona la obra. Su ficha, cartel y fondo, cuando estén disponibles,
+aparecerán automáticamente en la cabecera. La temática puede dejarse en blanco
+para usar «Cine» o «Series».
+
+- **Solo conversación** permite comentar, responder y dar «Me gusta».
+  Al cerrar el debate se bloquean los nuevos mensajes y respuestas.
+- **Encuesta y conversación** añade de 2 a 10 opciones escritas por el
+  administrador. Cada persona puede votar una, cambiarla o retirar el voto.
+  Al cerrar la votación puedes dejar abierta la conversación.
+
+Ninguno de estos formatos admite candidaturas. Al publicar se fijan la obra,
+el formato y las opciones. La pregunta, la temática y la descripción siguen
+siendo editables. Ambos formatos se pueden reabrir sin perder la participación.
+
+PGlite y Supabase usan la misma migración para los dos formatos.
+Al abrir la base local, PGlite la aplica si falta la columna `subject`.
+Los debates anteriores conservan sus reglas.
 
 ## Desarrollo local
 
@@ -100,7 +127,8 @@ también desactiva la base local en desarrollo. Los datos locales no se
 sincronizan ni se publican automáticamente.
 
 En un entorno nuevo, valida y aplica con autorización
-`supabase/migrations/20261231134438_cinema_debates.sql` en la base de destino.
+`supabase/migrations/20261231134438_cinema_debates.sql` y después
+`supabase/migrations/20261231180901_debate_titles.sql` en la base de destino.
 Depende de `profiles`, Supabase Auth y `hal_private.is_admin()`. No carga datos
 ni cambia tablas anteriores. Confirmar que solo se expone el esquema público
 en la API y crear el primer debate desde una cuenta administradora.

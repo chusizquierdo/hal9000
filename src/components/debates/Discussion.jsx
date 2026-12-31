@@ -23,7 +23,7 @@ function threads(comments) {
   return result
 }
 
-function Composer({ save, busy, reply, edit, cancel, children, candidate, inputRef }) {
+function Composer({ save, busy, reply, edit, cancel, children, candidate, inputRef, subject }) {
   const [text,setText] = useState(edit?.body || '')
   async function submit(event) {
     event.preventDefault()
@@ -40,7 +40,7 @@ function Composer({ save, busy, reply, edit, cancel, children, candidate, inputR
     {children}
     <textarea ref={inputRef} className={field} rows={3} maxLength={2000} value={text}
       aria-label={edit ? 'Editar mensaje' : reply ? 'Respuesta' : 'Mensaje'}
-      placeholder={reply ? 'Escribe tu respuesta…' : '¿Qué te hizo elegir esa candidatura?'}
+      placeholder={reply ? 'Escribe tu respuesta…' : subject ? 'Comparte tu opinión sobre '+subject.name+'…' : '¿Qué te hizo elegir esa candidatura?'}
       onChange={event => setText(event.target.value)} />
     <div className="flex flex-wrap items-center justify-end gap-2">
       {cancel && <button type="button" className={secondary} onClick={cancel}>Cancelar</button>}
@@ -93,11 +93,11 @@ export default function Discussion({ current, candidates, comments, user, admin,
       Conversación <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-700">{comments.filter(c => c.body).length}</span>
     </h3>
     {locked ? <p className="py-3 text-gray-600">No se admiten nuevos comentarios.</p>
-      : user ? <Composer {...{save,busy,candidate,inputRef}}>
-        <select aria-label="Comentar sobre" className={field} value={candidate} onChange={e => setCandidate(e.target.value)}>
+      : user ? <Composer subject={current.subject} {...{save,busy,candidate,inputRef}}>
+        {(!current.subject || candidates.length>0) && <select aria-label="Comentar sobre" className={field} value={candidate} onChange={e => setCandidate(e.target.value)}>
           <option value="">Debate general</option>
           {candidates.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        </select>}
       </Composer> : <button className={secondary + ' my-3'} onClick={signIn}>Inicia sesión para comentar</button>}
     {!comments.length && <p className="border-t border-gray-200 pt-4 text-center text-gray-600">Aún no hay mensajes.</p>}
     {threads(comments).map(item => <Message key={item.comment.id} {...item} label={names.get(item.comment.candidate_id)}

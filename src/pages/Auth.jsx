@@ -1,3 +1,5 @@
+import { Brand, Modal } from '../components/Interface.jsx'
+import { TriangleAlert } from 'lucide-react'
 import { webOrigin } from '../services/webOrigin.js';
 import { useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient.js';
@@ -123,7 +125,7 @@ export default function Auth({ onClose }) {
             setMessage('Tu correo electrónico aún no ha sido verificado.');
             setMailNotice('unconfirmed');
           } else if (error.message === 'Invalid login credentials') {
-            setMessage('❌ Acceso denegado. El correo electrónico o la contraseña son incorrectos.');
+            setMessage('Acceso denegado. El correo electrónico o la contraseña son incorrectos.');
           } else {
             setMessage(error.message);
           }
@@ -151,31 +153,16 @@ export default function Auth({ onClose }) {
   };
 
   return (
-    <div className={`fixed inset-0 w-full h-full bg-black/90 backdrop-blur-md flex flex-col md:grid items-center md:justify-items-center p-4 font-mono text-white z-[100] ${mailNotice ? 'justify-start pt-14 md:pt-4 overflow-y-auto md:grid-cols-[minmax(0,1fr)] md:grid-rows-[auto_1fr]' : 'justify-center overflow-hidden md:grid-rows-[auto_1fr_auto]'}`}>
-      
-      {onClose && (
-        <button 
-          onClick={onClose}
-          className="absolute top-6 right-6 border border-gray-800 bg-gray-950/50 text-gray-500 hover:text-red-500 hover:border-red-900 px-3 py-1.5 rounded-xl text-xs font-bold transition-all uppercase tracking-widest cursor-pointer"
-        >
-          ✕ Cancelar
-        </button>
-      )}
-
-      {/* HAL EYE WITH WORDLE-STYLE ANIMATION */}
-      <div className="w-20 h-20 md:w-24 md:h-24 bg-red-600 rounded-full mb-6 md:mb-0 shadow-[0_0_50px_rgba(220,38,38,0.8)] border-4 border-red-800 flex items-center justify-center shrink-0">
-        <div data-testid="auth-eye-pulse" className={`w-6 h-6 bg-yellow-400 rounded-full opacity-75 ${mailNotice ? '' : 'animate-ping'}`}></div>
-      </div>
-
-      <div className="w-full max-w-md md:w-[600px] md:h-[480px] p-6 md:p-12 bg-gray-950/80 backdrop-blur-md border border-gray-800 rounded-2xl shadow-2xl flex flex-col justify-center shrink-0">
-        <h1 className="text-2xl md:text-4xl font-black mb-6 md:mb-10 text-center tracking-widest text-red-500 uppercase">HAL-9000</h1>
-        
+    <Modal title="Acceso a HAL9000" onClose={onClose}>
+      <section className="access">
+        <div data-testid="auth-eye-pulse"><Brand/></div>
+        <h1>{view === 'signup' ? 'Crea tu cuenta' : view === 'forgot' ? 'Recuperar contraseña' : 'Iniciar sesión'}</h1>
         {message ? (
-          <div className={`text-center p-4 border rounded-lg w-full max-w-sm mx-auto ${mailNotice ? 'text-gray-100 border-gray-700 bg-gray-900' : 'text-red-300 bg-red-950/30 border-red-900'}`}>
+          <div className="access-message">
             <p className="text-sm leading-relaxed font-bold" role="status">{message}</p>
             {mailNotice && (
               <>
-                <p className="mt-2 text-sm leading-relaxed text-gray-200">
+                <p className="mt-2 text-sm leading-relaxed access-note">
                   {mailNotice === 'signup'
                     ? 'Te hemos enviado un correo para activar tu cuenta.'
                     : mailNotice === 'forgot'
@@ -183,35 +170,35 @@ export default function Auth({ onClose }) {
                       : 'Confirma tu correo con el enlace que te enviamos antes de iniciar sesión.'}
                 </p>
                 <div role="alert" className="mt-4 flex gap-2 rounded-lg border-2 border-[#facc15] bg-[#fef3c7] p-3 text-left text-[#713f12]">
-                  <span aria-hidden="true" className="shrink-0 text-xl leading-none">⚠</span>
+                  <TriangleAlert className="shrink-0"/>
                   <div>
                     <p className="text-sm font-extrabold leading-snug">IMPORTANTE: REVISA TU CARPETA DE SPAM</p>
                     <p className="mt-2 text-xs leading-relaxed">Si no encuentras el correo de HAL9000 en tu bandeja de entrada, revisa «Spam» o «Correo no deseado» y márcalo como «No es spam».</p>
                   </div>
                 </div>
                 {mailNotice === 'signup' && (
-                  <p className="mt-3 text-xs leading-relaxed text-gray-300">Una vez confirmado tu correo, podrás iniciar sesión.</p>
+                  <p className="mt-3 text-xs leading-relaxed access-note">Una vez confirmado tu correo, podrás iniciar sesión.</p>
                 )}
               </>
             )}
-            <button onClick={() => { setMessage(''); setMailNotice(null); setView('login'); }} className="block w-full mt-5 bg-red-900/40 hover:bg-red-900 text-white text-xs py-2 rounded-xl border border-red-700/50 transition-colors uppercase tracking-wider font-bold">Volver al inicio</button>
+            <button onClick={() => { setMessage(''); setMailNotice(null); setView('login'); }} className="hal-button secondary w-full mt-5">Volver al inicio</button>
           </div>
         ) : (
           <form onSubmit={handleAuth} className="flex flex-col gap-4 md:gap-4">
-            {view === 'signup' && <p className="text-sm text-gray-300">Usa al menos 12 caracteres en tu contraseña.</p>}
+            {view === 'signup' && <p className="text-sm access-note">Usa al menos 12 caracteres en tu contraseña.</p>}
             {view === 'signup' && (
-              <input type="text" placeholder="Usuario" className="w-full p-3 md:p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" value={username} onChange={(e) => setUsername(e.target.value)} required />
+              <input type="text" aria-label="Usuario" placeholder="Usuario" className="hal-input" value={username} onChange={(e) => setUsername(e.target.value)} required />
             )}
             
             {(view === 'login' || view === 'signup' || view === 'forgot') && (
-              <input type="email" placeholder="Correo electrónico" className="w-full p-3 md:p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <input type="email" aria-label="Correo electrónico" placeholder="Correo electrónico" className="hal-input" value={email} onChange={(e) => setEmail(e.target.value)} required />
             )}
             
             {(view === 'login' || view === 'signup') && (
-              <input type="password" minLength={view === 'signup' ? 12 : undefined} autoComplete={view === 'signup' ? 'new-password' : 'current-password'} placeholder="Contraseña" className="w-full p-3 md:p-4 bg-gray-900 border border-gray-700 rounded-lg outline-none focus:border-red-500" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <input type="password" minLength={view === 'signup' ? 12 : undefined} autoComplete={view === 'signup' ? 'new-password' : 'current-password'} aria-label="Contraseña" placeholder="Contraseña" className="hal-input" value={password} onChange={(e) => setPassword(e.target.value)} required />
             )}
             
-            <button disabled={loading} className="w-full bg-red-900 text-red-100 p-3 md:p-4 rounded-lg font-bold hover:bg-red-800 transition-all uppercase tracking-widest">
+            <button disabled={loading} className="hal-button primary">
               {loading ? 'Procesando...' : view === 'signup' ? 'Crear cuenta' : view === 'forgot' ? 'Enviar enlace' : 'Acceder al Sistema'}
             </button>
             
@@ -227,20 +214,9 @@ export default function Auth({ onClose }) {
             </div>
           </form>
         )}
-      </div> 
 
-      {!mailNotice && (
-        <div className="h-20 flex items-center justify-center px-4 shrink-0 mt-4 md:mt-0">
-          <p data-testid="auth-quote" key={quote} className="text-gray-400 italic text-sm md:text-lg text-center animate-fade-in transition-opacity duration-1000 line-clamp-2 px-2">
-            "{quote}"
-          </p>
-        </div>
-      )}
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .animate-fade-in { animation: fadeIn 1s ease-in-out; }
-      `}} /> 
-    </div>
-  );
+        {!mailNotice && <blockquote data-testid="auth-quote" key={quote}>“{quote}”</blockquote>}
+      </section>
+    </Modal>
+  )
 }

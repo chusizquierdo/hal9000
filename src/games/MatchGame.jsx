@@ -1,3 +1,4 @@
+import { CircleCheck, CircleDashed, Clapperboard, Heart, Hourglass, PartyPopper, Settings, Skull, Sparkles, Star } from 'lucide-react'
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useState, useEffect } from 'react';
 // IMPORTAMOS EL CLIENTE DE SUPABASE (Ajusta la ruta si tu archivo está en otra carpeta)
@@ -235,7 +236,7 @@ export default function MatchGame({ onBack }) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
         <p className="text-sm text-gray-400 tracking-widest animate-pulse">
-          ⏳ VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
+          <Hourglass size="1em" className="inline align-middle"/> VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
         </p>
       </div>
     );
@@ -276,7 +277,7 @@ export default function MatchGame({ onBack }) {
     return (
       <div className="max-w-xl mx-auto p-6 bg-white border border-gray-100 rounded-3xl shadow-xl text-center space-y-8 my-10 font-sans">
         <div className="space-y-2">
-          <h2 className="text-4xl font-black text-gray-900 tracking-tight">CineMatch 🎬</h2>
+          <h2 className="text-4xl font-black text-gray-900 tracking-tight">CineMatch <Clapperboard size="1em" className="inline align-middle"/></h2>
           <p className="text-gray-500 font-medium">Pon a prueba tu cultura cinematográfica emparejando a los actores con sus obras.</p>
         </div>
 
@@ -286,10 +287,10 @@ export default function MatchGame({ onBack }) {
             className="p-5 rounded-2xl border-2 border-green-200 bg-green-50/50 hover:bg-green-50 text-left transition-all hover:scale-[1.02] group"
           >
             <div className="flex justify-between items-center">
-              <span className="text-xl font-black text-green-700">🟢 Modo Fácil</span>
+              <span className="text-xl font-black text-green-700"><CircleCheck size="1em" className="inline align-middle"/> Modo Fácil</span>
               <span className="text-xs font-bold bg-green-200 text-green-800 px-2.5 py-1 rounded-md uppercase">Años 90 - Pres.</span>
             </div>
-            <p className="text-sm text-green-600/90 font-medium mt-1">Estrellas contemporáneas y blockbusters modernos con sus mejores películas.</p>
+            <p className="text-sm text-green-800 dark:text-green-200 font-medium mt-1">Estrellas contemporáneas y blockbusters modernos con sus mejores películas.</p>
           </button>
 
           <button 
@@ -297,7 +298,7 @@ export default function MatchGame({ onBack }) {
             className="p-5 rounded-2xl border-2 border-blue-200 bg-blue-50/50 hover:bg-blue-50 text-left transition-all hover:scale-[1.02] group"
           >
             <div className="flex justify-between items-center">
-              <span className="text-xl font-black text-blue-700">🔵 Modo Medio</span>
+              <span className="text-xl font-black text-blue-700"><CircleDashed size="1em" className="inline align-middle"/> Modo Medio</span>
               <span className="text-xs font-bold bg-blue-200 text-blue-800 px-2.5 py-1 rounded-md uppercase">Años 60 - Pres.</span>
             </div>
             <p className="text-sm text-blue-600/90 font-medium mt-1">Incluye a los grandes referentes del nuevo Hollywood clásico y los 70/80.</p>
@@ -308,7 +309,7 @@ export default function MatchGame({ onBack }) {
             className="p-5 rounded-2xl border-2 border-purple-200 bg-purple-50/50 hover:bg-purple-50 text-left transition-all hover:scale-[1.02] group"
           >
             <div className="flex justify-between items-center">
-              <span className="text-xl font-black text-purple-700">🔮 Modo Cinefilo</span>
+              <span className="text-xl font-black text-purple-700"><Sparkles size="1em" className="inline align-middle"/> Modo Cinefilo</span>
               <span className="text-xs font-bold bg-purple-200 text-purple-800 px-2.5 py-1 rounded-md uppercase">Toda la Historia</span>
             </div>
             <p className="text-sm text-purple-600/90 font-medium mt-1">Desbloquea la Era Dorada. Solo para auténticos expertos del séptimo arte.</p>
@@ -345,14 +346,14 @@ export default function MatchGame({ onBack }) {
             <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-1">Vidas:</span>
             {[...Array(3)].map((_, i) => (
               <span key={i} className="text-xl transition-all duration-300">
-                {i < lives ? '❤️' : '🖤'}
+                <Heart size={20} aria-label={i < lives?'Vida disponible':'Vida perdida'} fill={i < lives?'#cd0c1a':'none'}/>
               </span>
             ))}
           </div>
 
           {/* Marcador de Puntos */}
           <div className="bg-blue-600 text-white px-4 py-1.5 rounded-xl font-black text-sm tracking-wide shadow-sm shadow-blue-500/20">
-            ⭐ {score} PTS
+            <Star size="1em" className="inline align-middle"/> {score} PTS
           </div>
         </div>
 
@@ -360,14 +361,14 @@ export default function MatchGame({ onBack }) {
           onClick={() => setDifficulty(null)} 
           className="px-3 py-1.5 text-xs font-extrabold text-gray-500 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl transition-colors uppercase tracking-wider"
         >
-          ⚙️ Salir
+          <Settings size="1em" className="inline align-middle"/> Salir
         </button>
       </div>
 
       {/* PANTALLA DE VICTORIA */}
       {isGameFinished && (
         <div className="bg-gradient-to-r from-green-500 to-emerald-600 border-2 border-green-600 text-white p-6 rounded-2xl text-center shadow-xl shadow-green-500/20 animate-bounce">
-          <h3 className="text-2xl font-black">¡Victoria Absoluta! 🎉</h3>
+          <h3 className="text-2xl font-black">¡Victoria Absoluta! <PartyPopper size="1em" className="inline align-middle"/></h3>
           <p className="mt-1 font-medium text-green-100">Has completado el panel con una puntuación final de <span className="font-black text-white">{score} puntos</span>.</p>
           <div className="flex justify-center gap-4 mt-4">
             <button 
@@ -389,7 +390,7 @@ export default function MatchGame({ onBack }) {
       {/* PANTALLA DE GAME OVER */}
       {isGameOver && (
         <div className="bg-gradient-to-r from-red-500 to-rose-600 border-2 border-red-600 text-white p-6 rounded-2xl text-center shadow-xl shadow-red-500/20">
-          <h3 className="text-2xl font-black">GAME OVER 💀</h3>
+          <h3 className="text-2xl font-black">GAME OVER <Skull size="1em" className="inline align-middle"/></h3>
           <p className="mt-1 font-medium text-red-100">Te has quedado sin vidas. ¡Sigue entrenando esa cultura cinéfila!</p>
           <div className="flex justify-center gap-4 mt-4">
             <button 

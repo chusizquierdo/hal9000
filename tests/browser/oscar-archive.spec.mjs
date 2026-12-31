@@ -51,6 +51,8 @@ test('Óscar: la edición reciente muestra solo premiados sin iniciar sesión', 
 test('Óscar: consulta otra edición y filtra/pagina una categoría histórica', async ({ page }) => {
   const calls = await mockArchive(page)
   await page.goto('/oscars')
+  // Wait for the first winners before changing year so WebKit finishes the initial request.
+  await expect(page.getByText('Michael B. Jordan')).toBeVisible()
   await page.getByLabel('Año de competición').selectOption({ label: '2024 · 97.ª edición' })
   await expect(page.getByRole('heading', { name: 'Anora' })).toBeVisible()
   await page.getByLabel('Categoría').selectOption({ label: 'Actor protagonista' })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Candidates from '../components/debates/Candidates.jsx'
+import { SubjectPoll } from '../components/debates/DebateSubject.jsx'
 import Discussion from '../components/debates/Discussion.jsx'
 import DebateHeader from '../components/debates/DebateHeader.jsx'
 import Icon from '../components/debates/Icon.jsx'
@@ -19,10 +20,12 @@ function Board(props) {
     inputRef.current?.focus({preventScroll:true})
     inputRef.current?.scrollIntoView({block:'center'})
   }
+  const subject=props.current.subject
+  const discussionOnly=subject && !subject.options.length
   return <>
     <DebateHeader {...props} />
-    <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
-      <Candidates {...props} discuss={discuss} />
+    <div className={discussionOnly?'mx-auto max-w-3xl':'grid gap-6 lg:grid-cols-[1.25fr_1fr]'}>
+      {subject ? !discussionOnly && <SubjectPoll {...props}/> : <Candidates {...props} discuss={discuss} />}
       <Discussion {...props} {...{candidate,setCandidate,inputRef}} />
     </div>
   </>
@@ -67,7 +70,7 @@ function Feed({ user, admin, signIn, id, select }) {
       if (e.code === '23503' && ['updateDebate','propose'].includes(action)) {
         setError('El catálogo o las candidaturas han cambiado. Revisa el debate actualizado.')
       } else if (e.code === '23505') {
-        setError(action === 'propose' ? 'Esa candidatura ya está en la lista. Puedes votarla allí.' : 'Ya habías votado.')
+        setError(action === 'create' && data.subject ? 'Cada opción de la encuesta debe ser distinta.' : action === 'propose' ? 'Esa candidatura ya está en la lista. Puedes votarla allí.' : 'Ya habías votado.')
       } else {
         setError('No se pudo completar la operación. Comprueba los permisos y el estado del debate.')
       }
@@ -83,16 +86,16 @@ function Feed({ user, admin, signIn, id, select }) {
   return <>
     <DebateTitle>
       {current && debates.length > 1 && <select aria-label="Elegir debate" className={field + ' truncate shadow-sm lg:w-[min(34vw,28rem)]'} value={current.id} disabled={busy || !!editing} onChange={e => select(e.target.value)}>
-        {debates.map(d => <option key={d.id} value={d.id}>{d.closed_at ? 'Cerrado' : 'Abierto'} · {d.title}</option>)}
+        {debates.map(d => <option key={d.id} value={d.id}>{d.closed_at ? 'Cerrado' : 'Abierto'} · {d.subject && d.subject.name+' · '}{d.title}</option>)}
       </select>}
       {admin && !editing && <button aria-label="Crear debate" className={primary + ' shrink-0 only:w-full sm:only:w-auto'} disabled={busy} onClick={() => setEditor('new')}>
         <Icon name="plus" /><span className={debates.length > 1 ? 'max-sm:sr-only' : undefined}>Crear debate</span>
       </button>}
     </DebateTitle>
-    {error && <div role="alert" className="fixed inset-x-4 bottom-5 z-40 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-xl bg-slate-900 p-4 text-white shadow-xl">
+    {error && <div role="alert" className="fixed inset-x-4 bottom-[calc(var(--dock)+var(--bottom)+16px)] z-50 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-xl bg-slate-900 p-4 text-white shadow-xl">
       {error}<button className="p-2" onClick={() => setError('')}>Cerrar</button>
     </div>}
-    {editing && <DebateForm {...{save,busy}} cancel={() => setEditor(null)}
+    {editing && <DebateForm supportsSubjects={!current || Object.hasOwn(current,'subject')} {...{save,busy}} cancel={() => setEditor(null)}
       current={editor === 'new' ? null : current} candidates={editor === 'new' ? [] : snapshot.candidates} />}
     <div hidden={!!editing} className="space-y-5">
       {!current ? <EmptyCinema /> :

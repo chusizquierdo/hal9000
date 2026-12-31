@@ -12,6 +12,7 @@ function seed(db) {
 test('feed asks only for 16 cards and loads the next slice without duplicate titles', async ({page,db}) => {
   seed(db);
   await page.goto('/');
+  await page.getByRole('button',{name:'Filtros'}).click();
   await expect(page.getByRole('heading', {name:'Serie 8034'})).toBeVisible();
   await expect(page.getByText('Comentario 8034')).toHaveCount(0);
   await expect(page.getByText('Mostrando 1 - 16 de 35 títulos')).toBeVisible();
@@ -26,6 +27,7 @@ test('feed asks only for 16 cards and loads the next slice without duplicate tit
 test('feed rating and type cover all titles, with links preserving TV type', async ({page,db}) => {
   seed(db);
   await page.goto('/feed');
+  await page.getByRole('button',{name:'Filtros'}).click();
   // Verifica las tarjetas ya traducidas antes de cambiar el filtro que cancela la carga anterior.
   const cards = page.getByRole('heading', {level:2, name:/^(Serie|Película) 8[0-9]{3}$/});
   await expect(cards).toHaveCount(16);
@@ -43,6 +45,7 @@ test('feed rating and type cover all titles, with links preserving TV type', asy
 test('localized search can find titles beyond the initial page', async ({page,db}) => {
   seed(db);
   await page.goto('/');
+  await page.getByRole('button',{name:'Filtros'}).click();
   await expect(page.getByRole('heading', {name:'Serie 8034'})).toBeVisible();
   await page.getByPlaceholder('Buscar título...').fill('Serie 8000');
   await expect(page.getByRole('heading', {name:'Serie 8000'})).toBeVisible({timeout:15000});
@@ -54,6 +57,7 @@ test('localized search can find titles beyond the initial page', async ({page,db
 test('genre and year filters still work across pages', async ({page,db}) => {
   seed(db);
   await page.goto('/');
+  await page.getByRole('button',{name:'Filtros'}).click();
   const movie = page.getByRole('heading', {name:'Película 8033'});
   await expect(page.getByRole('heading', {level:2, name:/^(Serie|Película) 8[0-9]{3}$/})).toHaveCount(16);
   await page.locator('select').nth(1).selectOption('Drama');
@@ -83,6 +87,7 @@ test('both alphabetic directions ignore opening quotes and reuse the global cata
     return route.fallback();
   });
   await page.goto('/');
+  await page.getByRole('button',{name:'Filtros'}).click();
   // Wait for the last ordinary card so only the alphabetic page is counted.
   await expect(page.getByRole('heading', {name:'Película 8019'})).toBeVisible();
   expect(db.feedReads).toEqual([{offset:0,limit:16,type:undefined,results:16}]);
@@ -121,6 +126,7 @@ test('one Spanish genre matches TV combinations and reuses the full catalogue on
     return route.fallback();
   });
   await page.goto('/');
+  await page.getByRole('button',{name:'Filtros'}).click();
   const genre = page.locator('select').nth(1);
   await expect(genre.getByRole('option', {name:'Acción',exact:true})).toHaveCount(1);
   await expect(genre.getByRole('option', {name:/Action & Adventure|Sci-Fi & Fantasy|^Kids$|^Soap$|^Talk$/})).toHaveCount(0);
@@ -148,6 +154,7 @@ test('indexed year and genre filters use one catalogue read and no extra TMDB de
     return route.fallback();
   });
   await page.goto('/');
+  await page.getByRole('button',{name:'Filtros'}).click();
   await expect(page.getByRole('heading', {name:'Película 8019'})).toBeVisible();
   filterActive = true;
   await page.locator('select').nth(2).selectOption('year_old');
@@ -178,6 +185,7 @@ test('year sorting fills incomplete metadata without fetching complete titles', 
     return route.fallback();
   });
   await page.goto('/');
+  await page.getByRole('button',{name:'Filtros'}).click();
   await expect(page.getByRole('heading', {name:'Película 8019'})).toBeVisible();
   filterActive = true;
   await page.locator('select').nth(2).selectOption('year_old');

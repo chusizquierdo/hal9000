@@ -204,7 +204,7 @@ function EditionBallot({ award, userId, isAdmin, onSignIn }) {
             </fieldset>
           ))}
         </div>
-        {canPick && <div className={`${card} sticky bottom-2 flex flex-wrap items-center justify-between gap-2 shadow-lg`}>
+        {canPick && <div className={`${card} ballot-actions sticky flex flex-wrap items-center justify-between gap-2 shadow-lg`}>
           <p>{Object.keys(picks).length} de {edition.categories.length} categorías elegidas</p>
           <button type="submit" className={button} disabled={saving || !Object.keys(picks).length}>{saving ? 'Guardando…' : 'Guardar mi pronóstico'}</button>
           {notice && <p role="status">{notice}</p>}

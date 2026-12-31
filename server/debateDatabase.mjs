@@ -27,6 +27,13 @@ export async function openDebates(directory) {
       const migration = await readFile('supabase/migrations/20261231134438_cinema_debates.sql','utf8')
       await db.transaction(tx => tx.exec(prerequisites + migration))
     }
+    const {rows:[{supported}]} = await db.query(`select exists (
+      select from information_schema.columns where table_schema='public' and table_name='debates' and column_name='subject'
+    ) as supported`)
+    if (!supported) {
+      const extension = await readFile('supabase/migrations/20261231180901_debate_titles.sql','utf8')
+      await db.transaction(tx=>tx.exec(extension))
+    }
     return db
   } catch (error) {
     await db.close()
@@ -63,9 +70,9 @@ export function runDebate(db, profile, {action, id, data = {}}) {
     }
     switch (action) {
       case 'create':
-        return change(`insert into debates (title,topic,description,candidate_type,candidate_filter,header_images)
-          values ($1,$2,$3,$4,$5,$6) returning id`,
-        [title,topic,description,candidate_type,candidate_filter,JSON.stringify(header_images)])
+        return change(`insert into debates (title,topic,description,candidate_type,candidate_filter,header_images,subject)
+          values ($1,$2,$3,$4,$5,$6,$7) returning id`,
+        [title,topic,description,candidate_type,candidate_filter,JSON.stringify(header_images),data.subject == null ? null : JSON.stringify(data.subject)])
       case 'updateDebate':
         return change(`update debates set title=$1,topic=$2,description=$3,header_images=$4,
           candidate_type=coalesce($5,candidate_type),candidate_filter=coalesce($6,candidate_filter)

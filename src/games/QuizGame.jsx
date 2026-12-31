@@ -1,3 +1,4 @@
+import { CircleCheck, CircleX, Hourglass, Timer, Trophy, Volume2 } from 'lucide-react'
 import { tmdbUrl, fetchCatalog } from '../services/tmdb.js';
 import { useCallback, useState, useEffect } from 'react';
 import { ALL_QUIZ_QUESTIONS } from './quizData.jsx';
@@ -170,7 +171,7 @@ export default function QuizGame({ onBack }) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-12 rounded-3xl text-center text-white font-mono shadow-2xl">
         <p className="text-sm text-gray-400 tracking-widest animate-pulse">
-          ⏳ VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
+          <Hourglass size="1em" className="inline align-middle"/> VERIFICANDO PERMISO DE ACCESO EN LA BASE DE DATOS...
         </p>
       </div>
     );
@@ -210,7 +211,7 @@ export default function QuizGame({ onBack }) {
   if (gameFinished || !currentQuestion) {
     return (
       <div className="w-full max-w-2xl mx-auto bg-gray-950 border border-gray-800 p-8 rounded-3xl text-center text-white font-mono shadow-2xl">
-        <span className="text-6xl">🏆</span>
+        <span className="text-6xl"><Trophy size="1em" className="inline align-middle"/></span>
         <h2 className="text-3xl font-black text-red-500 mt-5 tracking-widest uppercase">Análisis Terminado</h2>
         <p className="text-gray-400 mt-3 text-sm">HAL-9000 ha evaluado tus conocimientos cinéfilos.</p>
         
@@ -257,7 +258,7 @@ export default function QuizGame({ onBack }) {
               ? 'bg-red-950/80 text-red-400 border-red-800 animate-pulse' 
               : 'bg-gray-900 text-gray-400 border-gray-800'
           }`}>
-            ⏰ {timeLeft}s
+            <Timer size="1em" className="inline align-middle"/> {timeLeft}s
           </span>
           <span className="text-xs bg-gray-800 px-3 py-1 rounded-full font-bold border border-gray-700">Pregunta: {currentQuestionIndex + 1}/{questions.length}</span>
         </div>
@@ -304,7 +305,7 @@ export default function QuizGame({ onBack }) {
         {/* Indicador de audio activado */}
         {currentQuestion.youtubeId && isAnswered && (
           <div className="absolute top-3 right-3 bg-red-950/90 border border-red-700 px-3 py-1 rounded-full text-[10px] text-red-200 font-bold uppercase tracking-tight shadow-lg animate-fade-in">
-            🔊 Transmisión de Audio Activa
+            <Volume2 size="1em" className="inline align-middle"/> Transmisión de Audio Activa
           </div>
         )}
       </div>
@@ -346,8 +347,8 @@ export default function QuizGame({ onBack }) {
                 {/* Texto de la opción */}
                 <span className="flex-1 font-medium">{opcion.texto}</span>
                 {/* Icono de estado al responder */}
-                {isAnswered && isCorrect && <span className="text-lg">✅</span>}
-                {isAnswered && isSelected && !isCorrect && <span className="text-lg">❌</span>}
+                {isAnswered && isCorrect && <span className="text-lg"><CircleCheck size="1em" className="inline align-middle"/></span>}
+                {isAnswered && isSelected && !isCorrect && <span className="text-lg"><CircleX size="1em" className="inline align-middle"/></span>}
               </button>
             );
           })}
@@ -366,10 +367,10 @@ export default function QuizGame({ onBack }) {
               }`}></div>
               <p className="text-xs font-black uppercase tracking-widest text-gray-300">
                 {selectedOption === null 
-                  ? "⚠️ Tiempo Agotado - Desconexión de Emergencia"
+                  ? "Tiempo Agotado - Desconexión de Emergencia"
                   : selectedOption === currentQuestion.respuestaCorrecta 
-                  ? "🟢 Acceso Concedido - Base de Datos Actualizada" 
-                  : "🔴 Error de Sistema - Desviación Detectada"}
+                  ? "Acceso Concedido - Base de Datos Actualizada"
+                  : "Error de Sistema - Desviación Detectada"}
               </p>
             </div>
             
@@ -381,7 +382,7 @@ export default function QuizGame({ onBack }) {
               onClick={handleNext}
               className="mt-6 w-full bg-white text-gray-950 p-3.5 rounded-xl text-xs font-black hover:bg-red-600 hover:text-white transition-colors uppercase tracking-widest shadow-md"
             >
-              {currentQuestionIndex + 1 === questions.length ? "Finalizar Análisis y Ver Resultados" : "Siguiente Archivo de Transmisión ➔"}
+              {currentQuestionIndex + 1 === questions.length ? "Finalizar Análisis y Ver Resultados" : "Siguiente Archivo de Transmisión"}
             </button>
           </div>
         )}

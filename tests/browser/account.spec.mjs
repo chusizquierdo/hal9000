@@ -60,7 +60,7 @@ test('recuperar contraseña muestra el aviso de spam',async ({page})=>{
 test('iniciar sesión, abrir perfil y cerrar sesión',async ({page})=>{
   await auth(page)
   await button(page,/Acceder al Sistema/i).click()
-  await button(page,/^T$/).click()
+  await button(page,/Perfil de Tester/).click()
   await button(page,/Cerrar sesión/i).click()
   await expect(button(page,/Iniciar Sesión/i)).toBeVisible()
   expect(await page.evaluate(()=>localStorage.getItem('sb-test-auth-token'))).toBeNull()
@@ -119,7 +119,7 @@ test.describe('cuenta de prueba',()=>{
     await button(page,/^DVD$/).click()
     await expect.poll(()=>db.videoteca.length).toBe(2)
     expect(db.videoteca.find(m=>m.api_id===550).format).toBe('dvd')
-    await button(page,/^✕$/).click()
+    await button(page,/Cerrar búsqueda/).click()
     const filter=page.getByPlaceholder(/buscar dentro/)
     await filter.fill('Otro título')
     await expect(page.locator('[data-index]')).toHaveCount(0)
@@ -143,7 +143,7 @@ test.describe('cuenta de prueba',()=>{
     await button(page,/Guardar cambios/i).click()
     await expect.poll(()=>db.profile.username).toBe('Cinéfila')
     // Esperar al refresco de la cabecera antes de recargar la página.
-    await expect(page.getByRole('button', {name:'C', exact:true})).toBeVisible()
+    await expect(page.getByRole('button', {name:'Perfil de Cinéfila', exact:true})).toBeVisible()
     await page.reload()
     await expect(input).toHaveValue('Cinéfila')
   })

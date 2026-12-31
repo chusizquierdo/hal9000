@@ -1,8 +1,9 @@
 import { test, expect } from './fixture.mjs'
 
-async function mock(page,db) {
-  let deleted = false
+async function mock(page,db,{subjects=false,empty=false}={}) {
+  let deleted = empty
   const debate = {id:'one',candidate_type:'person',topic:'Actrices',title:'¿Quién es la mejor actriz?',created_at:'2026-01-01'}
+  if(subjects) debate.subject = null
   const candidates = [{id:'first',name:'Penélope Cruz',votes:1,tmdb_id:955, voted:false}]
   const comments = []
   await page.route(/https:\/\/test.invalid\/rest\/v1\/(rpc\/)?debate/,async route => {
@@ -36,6 +37,9 @@ async function mock(page,db) {
         candidates.length = 0
         comments.length = 0
         Object.assign(debate,body,{closed_at:null,comments_locked:false})
+        for(const [index,name] of (body.subject?.options||[]).entries()){
+          candidates.push({id:String(index+1),name,votes:0,voted:false})
+        }
       }
       return send(debate)
     }
@@ -50,6 +54,12 @@ async function mock(page,db) {
     }
     if (table === 'debate_votes') {
       const c = candidates.find(c=>c.id === (body?.candidate_id || url.searchParams.get('candidate_id').slice(3)))
+      if(debate.subject && method==='POST'){
+        for(const prev of candidates.filter(row=>row.voted)) {
+          prev.voted=false
+          prev.votes--
+        }
+      }
       c.voted = method === 'POST'
       c.votes += c.voted ? 1 : -1
     }
@@ -69,8 +79,8 @@ async function mock(page,db) {
 test('debate público, acceso desde el menú y modo oscuro',async ({page,db})=>{
   await mock(page,db)
   await page.goto('/')
-  if(page.viewportSize().width<768) await page.getByRole('button',{name:/Sección:/}).click()
-  await page.getByRole('button',{name:'Debates de cine'}).click()
+  await page.getByRole('button',{name:page.viewportSize().width<=1050?'Más':'Comunidad', exact:true}).click()
+  await page.getByRole('link',{name:'Debates de cine'}).click()
   await expect(page.getByRole('link',{name:/Penélope/})).toHaveAttribute('href','/actor/955')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow','100')
   await expect(page.getByLabel('Elegir debate')).toHaveCount(0)
@@ -78,9 +88,10 @@ test('debate público, acceso desde el menú y modo oscuro',async ({page,db})=>{
   await expect(page.getByText('Crear debate')).toHaveCount(0)
   await expect(page.getByText('Editar debate')).toHaveCount(0)
   await expect(page.getByText('Eliminar debate')).toHaveCount(0)
+  await page.getByRole('button',{name:'Modo claro'}).click()
   await page.getByRole('button',{name:'Modo oscuro'}).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
-  await expect(page.getByRole('heading',{name:'Debates de cine'})).toHaveCSS('color','rgb(241, 245, 251)')
+  await expect(page.getByRole('heading',{name:'Debates de cine'})).toHaveCSS('color','rgb(245, 245, 245)')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width)
   await page.getByText('Votar',{exact:true}).click()
   await expect(page.locator('input[type=email]').first()).toBeVisible()
@@ -332,4 +343,91 @@ test.describe('administración',()=>{
     await expect(page.getByLabel('Mensaje',{exact:true})).toBeVisible()
     await expect(page.getByText('Cerrar debate')).toBeVisible()
   })
+})
+
+test.describe('Debates sobre un título concreto',()=>{
+  test.use({member:'admin'})
+  test('el esquema anterior conserva el formulario con candidaturas',async ({page,db})=>{
+    await mock(page,db)
+    await page.goto('/debates')
+    await page.getByRole('button',{name:'Crear debate'}).click()
+    await page.getByText('Películas',{exact:true}).click()
+    await expect(page.getByText('Imágenes de cabecera')).toBeVisible()
+    await expect(page.getByRole('group',{name:'Tipo de debate'})).toHaveCount(0)
+  })
+  for(const [catalog,scope,query,title,path] of [
+    ['Películas','Sobre una película concreta','Fight Club','Fight Club (1999)','movie'],
+    ['Series','Sobre una serie concreta','Test Series','Test Series (2020)','tv']
+  ]){
+    for(const poll of [false,true]) test(catalog+' · '+(poll?'encuesta cerrada a propuestas':'conversación sin candidaturas'),async ({page,db})=>{
+      await mock(page,db,{subjects:true,empty:!poll})
+      await page.goto('/debates')
+      const button=name=>page.getByRole('button',{name,exact:true})
+      await button('Crear debate').click()
+      await page.getByLabel('Pregunta').fill('¿Te convenció el final?')
+      await page.getByText(catalog,{exact:true}).click()
+      const general=page.getByRole('radio',{name:'Debate general',exact:true})
+      const specific=page.getByRole('radio',{name:scope,exact:true})
+      await expect(general).toBeChecked()
+      await expect(general).toHaveAccessibleDescription('Los participantes proponen '+catalog.toLowerCase()+' y votan por sus favoritas.')
+      await expect(specific).toHaveAccessibleDescription('Elige una '+(path==='movie'?'película':'serie')+' para comentarla, con o sin encuesta.')
+      await specific.check()
+      await expect(button('Abrir debate')).toBeDisabled()
+      const search=page.getByPlaceholder(/Título de la/)
+      await search.fill(query)
+      await search.press('Enter')
+      await button(title).click()
+      await expect(page.getByText('Imágenes de cabecera')).toHaveCount(0)
+      await expect(page.getByLabel('Solo conversación')).toBeChecked()
+      if(poll){
+        await page.getByLabel('Encuesta y conversación').check()
+        await expect(button('Abrir debate')).toBeDisabled()
+        await page.getByLabel('Opción 1').fill('Sí')
+        await page.getByLabel('Opción 2').fill(' SI ')
+        await expect(page.getByRole('alert')).toContainText('Cada opción debe ser distinta')
+        await page.getByLabel('Opción 2').fill('No')
+        await button('Añadir opción').click()
+        await expect(button('Abrir debate')).toBeDisabled()
+        await button('Quitar opción 3').click()
+      }
+      await page.getByText('Vista previa de la cabecera').click()
+      await expect(page.locator('details .subject-header')).toContainText(title)
+      await button('Abrir debate').click()
+      await expect(page.getByRole('link',{name:new RegExp('Ver ficha')})).toHaveAttribute('href','/media/'+path+'/550')
+      await page.reload()
+      await expect(page.locator('.subject-header')).toContainText(title)
+      await expect(page.getByRole('region',{name:'Candidaturas'})).toHaveCount(0)
+      await expect(page.getByText('+ Proponer')).toHaveCount(0)
+      if(poll){
+        const choices=page.getByRole('region',{name:'Encuesta'}).getByRole('button')
+        await expect(choices).toHaveCount(2)
+        await choices.first().click()
+        await expect(choices.first()).toHaveAttribute('aria-pressed','true')
+        await choices.last().click()
+        await expect(choices.first()).toHaveAttribute('aria-pressed','false')
+        await expect(choices.last()).toContainText('100 %')
+        await choices.last().click()
+        await expect(choices.last()).toContainText('0 votos')
+      } else {
+        await expect(page.getByRole('region',{name:'Encuesta'})).toHaveCount(0)
+        await expect(page.getByLabel('Comentar sobre')).toHaveCount(0)
+      }
+      await page.getByLabel('Mensaje',{exact:true}).fill('Me gustó la última escena.')
+      await button('Publicar').click()
+      await expect(page.getByText('Me gustó la última escena.')).toBeVisible()
+      await button('Editar debate').click()
+      await page.getByLabel('Pregunta').fill('¿Cambiarías el final?')
+      await expect(page.getByLabel('Solo conversación')).toBeDisabled()
+      await button('Guardar cambios').click()
+      await expect(page.getByRole('heading',{name:'¿Cambiarías el final?'})).toBeVisible()
+      await button('Cerrar debate').click()
+      if(poll) await page.getByLabel('Bloquear también nuevos comentarios y respuestas').check()
+      await button('Confirmar cierre').click()
+      await expect(page.getByText('No se admiten nuevos comentarios.')).toBeVisible()
+      await button('Reabrir debate').click()
+      await button('Confirmar reapertura').click()
+      await expect(page.getByLabel('Mensaje',{exact:true})).toBeEditable()
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width+1)
+    })
+  }
 })
