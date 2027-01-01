@@ -15,7 +15,7 @@ const games = {
     rules:'Empiezas con 120 puntos por rostro. Pierdes 3 cada medio segundo. Cuando quedan 60 puedes pedir una pista. Los puntos se acumulan al terminar la partida.' },
   timeline: { name:'Cronología', icon:ListOrdered, meta:'10 rondas', color:'amber',
     summary:'Ordena cinco películas por fecha de estreno.',
-    rules:'Coloca la más antigua arriba y la más reciente abajo. Usa las flechas o arrastra las fichas. Ganas 100 puntos al primer intento y 60 al segundo.' },
+    rules:'Coloca primero la película más antigua y al final la más reciente. Arrastra las fichas o usa las flechas. Ganas 100 puntos al primer intento y 60 al segundo.' },
   wordle: { name:'Wordle de Cine', icon:Puzzle, meta:'10 películas', color:'violet',
     summary:'Adivina el título a partir de los fotogramas.',
     rules:'Tienes cuatro intentos por película. Fallar o pasar revela el siguiente fotograma. Puedes ganar 1000, 600 o 200 puntos. El último intento es de práctica.' },

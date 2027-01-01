@@ -26,6 +26,43 @@ test('Pixel responde y carga el siguiente rostro',async ({page})=>{
   await expect(page.getByText(/Rostro 2\/20/)).toBeVisible()
 })
 
+test('Cronología adapta las fichas al ancho y anticipa el orden al arrastrar en escritorio',async ({page})=>{
+  await page.goto('/timeline')
+  const cards=page.locator('.time-list li')
+  const titles=cards.locator('h3')
+  await expect(cards).toHaveCount(5)
+  const initial=await titles.allTextContents()
+  const posters=await cards.locator('img').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()))
+  expect(posters).toHaveLength(5)
+  if (page.viewportSize().width<1024) {
+    expect(posters.every((p,i)=>p.x===posters[0].x && (!i || p.y>posters[i-1].y))).toBe(true)
+    await button(page,/^Bajar /).first().tap()
+    await expect(titles).toHaveText([initial[1],initial[0],...initial.slice(2)])
+    return
+  }
+  expect(posters.every(p=>p.y===posters[0].y && p.width>130 && p.height>p.width)).toBe(true)
+  const center=({x,y,width,height})=>[x+width/2,y+height/2]
+  const drag=async (from,to)=>{
+    const title=await titles.nth(from).innerText()
+    await page.mouse.move(...center(posters[from]))
+    await page.mouse.down()
+    await page.mouse.move(...center(posters[to]),{steps:16})
+    await expect(cards.nth(to)).toHaveAttribute('data-dragging','true')
+    await expect(titles.nth(to)).toHaveText(title)
+  }
+  await drag(0,4)
+  await page.mouse.up()
+  await expect(titles).toHaveText([...initial.slice(1),initial[0]])
+  await drag(4,0)
+  await page.mouse.up()
+  await expect(titles).toHaveText(initial)
+  await drag(1,3)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(page.locator('.time-list [data-dragging=true]')).toHaveCount(0)
+  await expect(titles).toHaveText(initial)
+})
+
 test('Cronología ordena cinco tarjetas y verifica',async ({page})=>{
   let year=1990
   await page.route('**/api/tmdb?**',async route=>{
