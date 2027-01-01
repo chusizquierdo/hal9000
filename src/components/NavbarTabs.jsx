@@ -24,6 +24,7 @@ const library = [
   ['blu_ray_library','Mi videoteca',Library]
 ]
 const games = [
+  ['juegos','Todos los juegos',Gamepad2],
   ['quiz','Trivial Quiz',Dices], ['pixel','Pixelado',Grid2x2], ['timeline','Cronología',ListOrdered],
   ['wordle','Wordle',Type], ['soup','Sopa de Letras',Search], ['match','CineMatch',Aperture]
 ]

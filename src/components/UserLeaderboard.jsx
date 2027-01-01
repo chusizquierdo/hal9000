@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { Aperture, CalendarDays, Clapperboard, Dices, Grid2x2, ListOrdered, Puzzle, Star, Timer, Type } from 'lucide-react'
 import { directory } from '../services/directory.js'
 import { scheduleLoad } from '../services/scheduleLoad.js';
@@ -7,7 +8,10 @@ import * as Sentry from "@sentry/react"; // IMPORTAMOS SENTRY
 
 export default function UserLeaderboard({ onViewMovie }) {
   // Pestaña activa: 'critics', 'quiz', 'pixel', 'timeline', 'wordle', 'sopa' o 'match'
-  const [activeTab, setActiveTab] = useState('critics');
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('juego')
+  const activeTab = ['quiz','pixel','timeline','wordle','sopa','match'].includes(tab) ? tab : 'critics'
+  const setActiveTab = value => setParams(value === 'critics' ? {} : {juego:value}, {replace:true})
   
   // Sub-dificultades inicializadas por defecto en modo FÁCIL ('easy')
   const [sopaDifficulty, setSopaDifficulty] = useState('easy');
@@ -257,16 +261,16 @@ export default function UserLeaderboard({ onViewMovie }) {
             {activeTab === 'critics' 
               ? "Haz clic sobre un crítico para desplegar y leer detalladamente su historial de reseñas."
               : activeTab === 'quiz'
-              ? "Historial de transmisiones del sistema. Los usuarios con las mentes cinéfilas más eficientes en el Trivial."
+              ? "Mejor resultado de cada jugador en 20 preguntas."
               : activeTab === 'pixel'
-              ? "Clasificación de agudeza visual. ¿Quién es el mejor reconociendo rostros en Pixelado?"
+              ? "Puntos acumulados en todas las partidas de Pixelado."
               : activeTab === 'timeline'
-              ? "Líneas de tiempo maestras. Historial de ordenación cronológica perfecta en el cine global."
+              ? "Mejor puntuación en diez rondas de estrenos."
               : activeTab === 'wordle'
-              ? "Detectives del fotograma. Clasificación oficial de los que necesitan menos pistas en el Wordle de Cine."
+              ? "Mejor puntuación al identificar diez películas por sus fotogramas."
               : activeTab === 'sopa'
-              ? "Récords de velocidad. Clasificación oficial de los usuarios más rápidos resolviendo las matrices de películas."
-              : "Estrellas y carteleras. Historial de emparejamientos perfectos vinculando actores con su respectiva filmografía."
+              ? "Mejor tiempo de cada jugador en el nivel seleccionado."
+              : "Mejor puntuación al emparejar ocho intérpretes con sus películas."
             }
           </p>
         </div>

@@ -18,14 +18,14 @@ function tmdb(params, actors) {
     const details = {id, poster_path:'/poster.jpg', genres:id % 2 === 0 ? [{id:18,name:'Drama'}] : []};
     return path.startsWith('tv/') ? {...details,name:'Serie '+id,first_air_date:'1990-04-08'} : {...details,title:'Película '+id,release_date:'2000-01-01'};
   }
-  if (path === 'movie/550/images') return {backdrops:[{file_path:'/still.jpg',iso_639_1:null}]}
+  if (path === 'movie/550/images') return {backdrops:[1,2,3,4].map(i=>({file_path:'/still'+i+'.jpg',iso_639_1:null}))}
   if (path === 'person/1') return {...actor,biography:'Test biography'}
   if (path === 'search/person') {
     actors.push(query)
     return list({...actor,id:actors.length})
   }
   if (path.endsWith('/movie_credits')) {
-    return {cast:[{...movie,title:'Obra de '+actors[Number(path.split('/')[1])-1],order:0}]}
+    return {cast:[{...movie,id:Number(path.split('/')[1]),title:'Obra de '+actors[Number(path.split('/')[1])-1],order:0}]}
   }
   if (path.endsWith('/combined_credits')) return {cast:[movie],crew:[]}
   if (path.endsWith('/credits')) return {cast:[actor],crew:[]}

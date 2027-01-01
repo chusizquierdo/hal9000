@@ -1,5 +1,5 @@
 import {test,expect} from './fixture.mjs';
-for(const path of ['/','/feed','/rankings','/upcoming','/trailers','/suggestions','/news','/leaderboard','/polls','/blu_ray_library','/quiz','/pixel','/timeline','/wordle','/soup','/match','/contact','/admin-panel','/donde-esta','/media/movie/550','/actor/1']){
+for(const path of ['/','/feed','/rankings','/upcoming','/trailers','/suggestions','/news','/leaderboard','/polls','/blu_ray_library','/juegos','/quiz','/pixel','/timeline','/wordle','/soup','/match','/contact','/admin-panel','/donde-esta','/media/movie/550','/actor/1']){
  test('route '+path,async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const response=await page.goto(path);
