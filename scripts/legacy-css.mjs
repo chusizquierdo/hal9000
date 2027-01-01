@@ -4,6 +4,30 @@ import { transform } from 'lightningcss'
 
 export function compatibleCss(source) {
   const root = postcss.parse(source)
+  // WebView antiguo descarta :where() y los tamaños con dvh. Un calc()
+  // con var() y dvh incluso anula el máximo en vh de los menús móviles.
+  root.walkRules(rule => {
+    if (!rule.selector.includes(':where(')) return
+    rule.selectors = rule.selectors.map(selector => {
+      // Tailwind usa :where() tanto para el tema como para los hijos de las listas.
+      const dark = /:where\(html\[data-theme=["']?dark["']?\] \*\)/
+      const base = selector.replace(dark, '')
+        .replace(/:where\((html\[data-theme=["']?dark["']?\])\)/g, '$1')
+        .replace(/:where\((\.[^()]+\s*>\s*:not\(:last-child\))\)/g, '$1')
+      return dark.test(selector) ? 'html[data-theme=dark] ' + base : base
+    })
+  })
+  root.walkDecls(decl => {
+    decl.value = decl.value.replace(/(\d)d(v[hw])\b/g, '$1$2')
+    const axis = /^(padding|margin|inset)-(inline|block)$/.exec(decl.prop)
+    if (!axis) return
+    const [first, second = first] = postcss.list.space(decl.value)
+    const sides = axis[2] === 'inline' ? ['left','right'] : ['top','bottom']
+    const prefix = axis[1] === 'inset' ? '' : axis[1] + '-'
+    decl.cloneBefore({ prop:prefix + sides[0], value:first })
+    decl.cloneBefore({ prop:prefix + sides[1], value:second })
+    decl.remove()
+  })
   // Tailwind emite sus capas en orden. Los navegadores anteriores a Chrome 99
   // ignoran el bloque completo, así que conservamos solo sus reglas interiores.
   root.walkAtRules('layer', rule => {

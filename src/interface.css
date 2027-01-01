@@ -99,11 +99,24 @@ html:has(dialog[open]) { overflow:hidden }
   .hal-holiday p+p { display:none }
   .hal-title { margin-bottom:16px }
   .hal-shell:has(main :is(input:not([type=checkbox],[type=radio]),textarea):focus) .hal-dock { display:none }
+  .hal-typing .hal-dock { display:none }
 }
 @media(max-width:540px) {
   .hal-pager button:not(.hal-icon) { display:none }
   .hal-pager span { display:inline; min-width:78px; text-align:center }
   .hal-shell :is(input,textarea,select):not([type=checkbox],[type=radio]) { font-size:16px }
+}
+/* Los WebView sin espaciado flex conservan la separación de iconos y texto. */
+@supports not (padding-inline:1px) {
+  .hal-menu>a,.hal-menu>button,.hal-button,.film-score,.shelf-search,.film-facts { gap:0 }
+  .hal-menu>a>svg,.hal-menu>button>svg,.hal-button>svg,.shelf-search>svg { margin-right:8px }
+  .film-score>svg,.film-facts>span:first-child { margin-right:5px }
+  .hal-dock>button>svg { margin-bottom:4px }
+  .awards-sections,.awards-sections a { gap:0 }
+  .awards-sections a+a { margin-left:14px }
+  .awards-sections a svg { margin-right:6px; flex:none }
+  .ranking-filters { gap:0; margin-top:10px }
+  .ranking-filters>* { margin:3px }
 }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition:none!important; scroll-behavior:auto!important }

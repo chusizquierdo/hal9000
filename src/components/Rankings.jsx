@@ -33,7 +33,7 @@ const TV_GENRES = [
 ];
 
 const dollars = new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'USD', currencyDisplay: 'code', maximumFractionDigits: 0,
+  style: 'currency', currency: 'USD', currencyDisplay: 'code', minimumFractionDigits: 0, maximumFractionDigits: 0,
 });
 const average = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const score = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -196,7 +196,7 @@ export default function Rankings({ onViewMovie }) {
                 : `Top ${limit} por nota ajustada · Mínimo de ${thresholds[0]} votos en TMDB`}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div className="ranking-filters flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <button onClick={() => setIsBoxOffice(!isBoxOffice)} className="grow lg:grow-0 min-h-11 px-4 py-2 rounded-xl text-xs font-bold border text-emerald-700 border-emerald-200 hover:bg-emerald-50">
               {isBoxOffice ? <><Trophy size={17} className="inline"/> Ver Rankings</> : <><Ticket size={17} className="inline"/> Ver Taquilla</>}
             </button>

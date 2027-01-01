@@ -16,7 +16,7 @@ function Rating({score,onChange}) {
       aria-valuenow={score} aria-valuemin={.5} aria-valuemax={10} aria-valuetext={score+' de 10'}
       onKeyDown={event=>{
         const values = {Home:.5,End:10,ArrowLeft:score-.5,ArrowDown:score-.5,ArrowRight:score+.5,ArrowUp:score+.5}
-        if (Object.hasOwn(values,event.key)) {
+        if (Object.prototype.hasOwnProperty.call(values,event.key)) {
           event.preventDefault()
           change(values[event.key])
         }

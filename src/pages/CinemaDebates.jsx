@@ -95,7 +95,7 @@ function Feed({ user, admin, signIn, id, select }) {
     {error && <div role="alert" className="fixed inset-x-4 bottom-[calc(var(--dock)+var(--bottom)+16px)] z-50 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-xl bg-slate-900 p-4 text-white shadow-xl">
       {error}<button className="p-2" onClick={() => setError('')}>Cerrar</button>
     </div>}
-    {editing && <DebateForm supportsSubjects={!current || Object.hasOwn(current,'subject')} {...{save,busy}} cancel={() => setEditor(null)}
+    {editing && <DebateForm supportsSubjects={!current || Object.prototype.hasOwnProperty.call(current,'subject')} {...{save,busy}} cancel={() => setEditor(null)}
       current={editor === 'new' ? null : current} candidates={editor === 'new' ? [] : snapshot.candidates} />}
     <div hidden={!!editing} className="space-y-5">
       {!current ? <EmptyCinema /> :

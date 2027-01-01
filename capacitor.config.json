@@ -1,5 +1,8 @@
 {
   "appId": "com.chusizquierdo.hal9000",
   "appName": "HAL9000",
-  "webDir": "dist-mobile"
+  "webDir": "dist-mobile",
+  "android": { "minWebViewVersion": 80 },
+  "server": { "errorPath": "actualizar-android.html" },
+  "plugins": { "SystemBars": { "insetsHandling": "native" } }
 }

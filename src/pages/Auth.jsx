@@ -184,7 +184,7 @@ export default function Auth({ onClose }) {
             <button onClick={() => { setMessage(''); setMailNotice(null); setView('login'); }} className="hal-button secondary w-full mt-5">Volver al inicio</button>
           </div>
         ) : (
-          <form onSubmit={handleAuth} className="flex flex-col gap-4 md:gap-4">
+          <form onSubmit={handleAuth} className="grid grid-cols-1 gap-4">
             {view === 'signup' && <p className="text-sm access-note">Usa al menos 12 caracteres en tu contraseña.</p>}
             {view === 'signup' && (
               <input type="text" aria-label="Usuario" placeholder="Usuario" className="hal-input" value={username} onChange={(e) => setUsername(e.target.value)} required />

@@ -9,7 +9,7 @@ function runtime(minutes) {
   if(!minutes) return 'No disponible'
   return [minutes>=60&&Math.floor(minutes/60)+'h',minutes%60+'m'].filter(Boolean).join(' ')
 }
-const currency = amount=>amount?new Intl.NumberFormat('es-ES',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(amount):'No disponible'
+const currency = amount=>amount?new Intl.NumberFormat('es-ES',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:0}).format(amount):'No disponible'
 const statusNames={'Returning Series':'En emisión',Ended:'Finalizada','In Production':'En producción',Canceled:'Cancelada',Planned:'Planificada'}
 const image=(size,path)=>path?'https://image.tmdb.org/t/p/'+size+path:null
 

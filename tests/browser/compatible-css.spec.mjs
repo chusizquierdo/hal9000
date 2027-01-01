@@ -20,5 +20,13 @@ for (const legacy of [true, false]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     await menu.click()
     await expect(page.getByRole('link',{name:'¿Dónde está?',exact:true})).toBeVisible()
+    await page.getByRole('link',{name:'¿Dónde está?',exact:true}).click()
+    await expect(page.getByRole('heading',{name:'¿Dónde está?'})).toBeVisible()
+    if (legacy) {
+      await expect(page.locator('link[rel="stylesheet"][href*="/index-"]:not([media="not all"])')).toHaveCount(0)
+      const css = await page.evaluate(() => Array.from(document.styleSheets[0].cssRules, rule => rule.cssText).join(''))
+      expect(css).not.toContain('100dvh')
+      expect(css).not.toContain(':where(html[data-theme')
+    }
   })
 }

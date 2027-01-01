@@ -8,7 +8,7 @@ const groups = [
   ['buy', 'Compra'], ['free', 'Gratis'], ['ads', 'Gratis con publicidad']
 ];
 const image = (path, size = 'w185') => 'https://image.tmdb.org/t/p/' + size + path;
-const money = value => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
+const money = value => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value);
 async function request(path, signal, language = true) {
   const params = new URLSearchParams();
   if (language) params.set('language', 'es-ES');
@@ -58,9 +58,9 @@ export default function WhereToWatchDetails() {
   return (
     <section className="max-w-5xl mx-auto space-y-5">
       {back}
-      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 sm:p-8 flex items-start gap-4">
-        {media.poster_path && <img src={image(media.poster_path, 'w342')} alt={title} className="w-20 sm:w-48 aspect-[2/3] rounded-xl object-contain self-start" />}
-        <div className="space-y-2">
+      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-4 sm:p-8 flex items-start">
+        {media.poster_path && <img src={image(media.poster_path, 'w342')} alt={title} className="mr-4 w-20 sm:w-48 aspect-[2/3] rounded-xl object-contain self-start" />}
+        <div className="min-w-0 space-y-2 wrap-anywhere">
           <h1 className="text-2xl sm:text-4xl font-black text-gray-900">{title}</h1>
           <p className="text-gray-500 font-bold">{[year, type === 'movie' ? 'Película' : 'Serie', media.runtime ? media.runtime + ' min' : media.episode_run_time?.length ? media.episode_run_time.join('–') + ' min/episodio' : null].filter(Boolean).join(' · ')}</p>
           <p className="text-sm text-gray-600">{media.genres?.map(g => g.name).join(' · ')}</p>
