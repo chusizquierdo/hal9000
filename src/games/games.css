@@ -216,6 +216,9 @@ html[data-theme=dark] .game-room { --good:#76efbe; --good-bg:#103b32; --bad-bg:#
   .game-marquee .hal-button { width:100% }
 }
 @media(max-width:390px) {
+  .game-nav { grid-template-columns:auto minmax(0,1fr) auto }
+  .game-nav h1 { justify-content:center; text-align:center }
+  .game-nav>a:first-child { white-space:nowrap; gap:4px }
   .game-nav h1 svg { display:none }
   .game-panel { padding:10px }
   .game-options button>span { display:none }
@@ -225,4 +228,30 @@ html[data-theme=dark] .game-room { --good:#76efbe; --good-bg:#103b32; --bad-bg:#
   .frame-strip button { padding:5px 2px; font-size:.74rem }
   .game-nav h1 { font-size:.94rem }
   .game-stats { font-size:.74rem }
+}
+
+.tone-noir { --shade:#18243d; --tint:#4c91a5; --lit:#fff3bd }
+.tone-jade { --shade:#073c30; --tint:#4ca951; --lit:#fff4ab }
+.tone-ruby { --shade:#6c1139; --tint:#f16a63; --lit:#ffe1bf }
+.tone-indigo { --shade:#261954; --tint:#5478fb; --lit:#c1fcff }
+.tone-copper { --shade:#5f260f; --tint:#e88a47; --lit:#fff0d6 }
+.tone-plum { --shade:#4a204d; --tint:#b377c2; --lit:#ffefb6 }
+.tone-noir .game-emblem,.tone-copper .game-emblem,.tone-ruby .game-emblem { border-radius:50% }
+.game-new { color:var(--score); font-size:.8rem; font-weight:660; justify-self:end }
+.game-filters { display:flex; gap:4px; background:var(--raised); border-radius:14px; padding:4px; width:fit-content; margin-bottom:22px }
+.game-filters button { min-height:44px; padding:0 18px; border-radius:10px; font-size:.9rem; font-weight:630; color:var(--muted) }
+.game-filters button[aria-pressed=true] { color:var(--ink); background:var(--panel); box-shadow:0 2px 6px #0001 }
+.game-filters span { font-size:.75rem; margin-left:3px; color:var(--muted) }
+.game-nav .challenge-ranking { display:flex; align-items:center; justify-self:end; justify-content:center; gap:7px; color:var(--muted); font-weight:600; min-width:44px; min-height:46px; font-size:.86rem }
+.challenge-marks { padding-top:14px }
+.challenge-marks h2 { font-size:1.15rem; font-weight:700; margin:4px 24px 12px 0 }
+.challenge-marks p { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); font-size:.9rem }
+.challenge-marks b { color:var(--score); flex:none }
+@media(max-width:720px) {
+  .game-nav .challenge-ranking span { display:none }
+  .game-filters { width:100%; margin-bottom:16px }
+  .game-filters button { flex:auto; font-size:.8rem; padding:0 3px }
+}
+@media(max-width:360px) {
+  .game-filters span { display:none }
 }

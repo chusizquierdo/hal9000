@@ -1,0 +1,103 @@
+.challenge-question,.degree-tools,.hint-row { display:flex; align-items:center; gap:12px; justify-content:space-between }
+.challenge-question>span { background:var(--raised); color:var(--score); padding:6px 10px; font-size:.86rem; font-weight:710; border-radius:9px; white-space:nowrap; font-variant-numeric:tabular-nums }
+.cinema-poster,.cinema-face { display:grid; place-items:center; position:relative; background:var(--shade); color:var(--lit); overflow:hidden; isolation:isolate }
+.cinema-poster { border-radius:8px; width:100%; box-shadow:0 6px 14px #0002 }
+.cinema-poster::before { content:''; padding-top:150%; width:100%; grid-area:1/1 }
+.cinema-poster svg { grid-area:1/1 }
+.cinema-face { border-radius:50%; width:74px; height:74px; flex:none }
+.cinema-poster img,.cinema-face img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.cinema-face img { object-position:50% 27% }
+.cinema-choices,.director-strip,.degree-options,.secret-cast { display:grid; gap:14px; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:18px }
+.cinema-choices button,.degree-options button { background:var(--canvas); border:1px solid var(--line); border-radius:15px; padding:8px; position:relative; display:flex; align-items:center; flex-direction:column; gap:10px; min-width:0 }
+.cinema-choices b,.director-strip b,.degree-options b,.secret-cast b { font-size:.9rem; font-weight:640; line-height:1.28; text-wrap:balance }
+.cinema-choices button>b { margin:auto 0 3px }
+.cinema-choices [data-answer=yes],.cinema-choices [data-answer=no] { box-shadow:0 0 0 2px currentColor }
+.cinema-choices button>svg,.mystery-options button>svg { background:var(--good); color:var(--good-bg); border-radius:50%; padding:4px; width:25px; height:25px }
+.cinema-choices button>svg { position:absolute; right:6px; top:6px; box-shadow:0 1px 5px #0003 }
+.mystery-options button>svg { margin-left:auto }
+.choices-taquilla { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,5vw,56px); max-width:552px; margin-inline:auto; position:relative }
+.choices-taquilla::after { content:'VS'; position:absolute; top:41%; left:50%; transform:translate(-50%,-50%) rotate(-9deg); width:56px; height:56px; border-radius:50%; display:grid; place-items:center; background:var(--shade); border:3px solid var(--lit); color:var(--lit); font-size:1.35rem; font-weight:850; box-shadow:0 4px 12px #0003; pointer-events:none }
+.choices-taquilla small { font-size:.91rem; font-weight:700; font-variant-numeric:tabular-nums; margin-top:auto }
+.choices-taquilla b { font-size:1rem }
+.duel-streak { display:flex; align-items:center; gap:6px; font-weight:620; color:var(--score) }
+.director-strip,.secret-cast,.degree-header { color:white; background:radial-gradient(ellipse at 60% -30%,var(--tint),transparent 90%),var(--shade); border-radius:14px; position:relative; padding:24px 12px; text-align:center }
+.director-strip::before,.director-strip::after { content:''; position:absolute; left:12px; right:12px; height:5px; background:repeating-linear-gradient(to right,#ffffff70 0 8px,transparent 8px 17px) }
+.director-strip::before { top:8px }
+.director-strip::after { bottom:8px }
+.director-strip { grid-template-columns:repeat(3,minmax(0,1fr)); padding-inline:8% }
+.director-strip .cinema-poster { max-width:136px; margin:0 auto 10px }
+.director-strip b { display:block; text-shadow:0 1px 5px #0007 }
+.choices-direccion button { padding:14px 6px }
+.secret-cast { grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px }
+.secret-cast .cinema-face { margin:0 auto 10px; border:2px solid var(--lit); width:clamp(64px,9vw,100px); height:clamp(64px,9vw,100px) }
+.secret-cast [data-shown=false] .cinema-face { background:#0a08174d; border:1px dashed #fff8; color:white }
+.secret-cast b,.secret-cast small { display:block; text-shadow:0 1px 4px #0009 }
+.secret-cast small { font-size:.75rem; margin-top:4px }
+.hint-row { margin:14px 0; font-size:.86rem; color:var(--muted); min-height:46px; flex-wrap:wrap }
+.hint-row .hal-button { font-size:.86rem; padding:8px 14px }
+.blind-script { margin-top:20px; border-radius:14px; border-left:5px solid var(--tint); background:var(--canvas); padding:clamp(16px,3vw,30px) }
+.blind-script p { font:1.25rem/1.53 Georgia,serif; text-wrap:pretty }
+.blind-script div { display:flex; gap:6px; flex-wrap:wrap }
+.blind-script span { display:block; margin-top:12px; font-size:.85rem; background:var(--raised); padding:5px 9px; font-weight:620; border-radius:7px }
+.blind-script+.game-options { margin-top:16px }
+.degree-header { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-bottom:18px; padding:20px; font-weight:680; line-height:1.22; text-shadow:0 1px 5px #0009 }
+.degree-header>div { display:flex; align-items:center; text-align:left; gap:12px }
+.degree-header>div:nth-child(2) { flex-direction:column; justify-content:center; gap:0 }
+.degree-header>div:last-child { flex-direction:row-reverse; text-align:right }
+.degree-header small { display:block; font-size:.77rem; text-transform:uppercase; letter-spacing:.12em; font-weight:660; margin-bottom:5px }
+.degree-options { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 }
+.degree-options button { flex-direction:row; text-align:left; padding:7px; min-height:66px }
+.degree-options .cinema-poster { width:52px; flex:none; box-shadow:none; border-radius:6px }
+.degree-options .cinema-face { height:46px; width:46px }
+.degrees details { margin:12px 0; font-size:.86rem; color:var(--muted) }
+.degrees summary { padding:12px 0; font-weight:640; color:var(--accent); min-height:44px }
+.degrees details p { padding-bottom:12px }
+.cinema-path { margin:14px 0; padding:12px; background:var(--canvas); border-radius:10px }
+.cinema-path li { display:grid; grid-template-columns:1fr 1.2fr 1fr; align-items:center; gap:8px; font-size:.83rem; text-align:center; line-height:1.28 }
+.cinema-path li+li { margin-top:10px }
+.cinema-path b { color:var(--accent) }
+.degree-tools { border-top:1px solid var(--line); padding-top:14px }
+.degree-tools button:last-child { color:var(--signal); min-height:44px; font-size:.86rem; font-weight:600 }
+@media(hover:hover) {
+  .cinema-choices button:enabled:hover,.degree-options button:hover { transform:translateY(-3px); border-color:var(--tint); background:var(--raised) }
+}
+@media(max-width:720px) {
+  .challenge-question { gap:8px }
+  .challenge-question h2 { font-size:1.13rem }
+  .challenge-question>span { font-size:.78rem; padding:6px 7px }
+  .cinema-choices { gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .cinema-choices button { padding:6px; gap:7px }
+  .cinema-choices b,.director-strip b,.secret-cast b,.degree-options b { font-size:.8rem }
+  .choices-taquilla { gap:16px }
+  .choices-taquilla::after { width:38px; height:38px; font-size:.95rem; border-width:2px }
+  .choices-taquilla small { font-size:.75rem }
+  .choices-infiltrado { max-width:370px; margin-inline:auto }
+  .choices-infiltrado .cinema-poster { max-width:124px }
+  .director-strip { padding-inline:10px; gap:9px }
+  .choices-direccion button { flex-direction:row; text-align:left; min-height:66px }
+  .choices-direccion button>b { margin:0 }
+  .cinema-face,.secret-cast .cinema-face { width:46px; height:46px }
+  .secret-cast { grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px 8px; padding:16px 8px }
+  .secret-cast>div { grid-column:span 2 }
+  .secret-cast>div:nth-child(n+4) { grid-column:span 3 }
+  .secret-cast .cinema-face { margin-bottom:6px }
+  .hint-row { margin:10px 0; font-size:.8rem; gap:6px }
+  .hint-row .hal-button { padding:8px 10px; font-size:.8rem }
+  .blind-script p { font-size:1.04rem; line-height:1.45 }
+  .degree-header { font-size:.88rem; padding:14px 6px }
+  .degree-header>div,.degree-header>div:last-child { flex-direction:column; text-align:center; gap:7px }
+  .degree-header small { font-size:.68rem; margin-bottom:3px }
+  .degree-options { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
+  .degree-options button { gap:7px; padding:5px }
+  .degree-options .cinema-poster,.degree-options .cinema-face { width:38px }
+  .degree-options .cinema-face { height:38px }
+  .cinema-path { padding:10px 5px }
+  .cinema-path li { font-size:.75rem; gap:5px }
+}
+@media(max-width:390px) {
+  .degree-tools { flex-wrap:wrap; gap:4px }
+  .degree-tools button:last-child { font-size:.78rem }
+  .hint-row .hal-button { flex:auto }
+  .challenge-question h2 { font-size:1.03rem }
+  .choices-taquilla small { font-size:.69rem }
+}

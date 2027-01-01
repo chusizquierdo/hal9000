@@ -1,3 +1,4 @@
+import { challenges } from '../games/challenges.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -25,6 +26,7 @@ const library = [
 ]
 const games = [
   ['juegos','Todos los juegos',Gamepad2],
+  ...Object.entries(challenges).map(([id,{name,icon}])=>[id,name,icon]),
   ['quiz','Trivial Quiz',Dices], ['pixel','Pixelado',Grid2x2], ['timeline','Cronología',ListOrdered],
   ['wordle','Wordle',Type], ['soup','Sopa de Letras',Search], ['match','CineMatch',Aperture]
 ]

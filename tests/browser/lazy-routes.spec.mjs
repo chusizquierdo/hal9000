@@ -1,7 +1,7 @@
 import { test, expect } from './fixture.mjs'
 
 const asset = name => new RegExp(`/assets/${name}-[^/]+\\.js$`)
-const gameModule = /\/assets\/(?:QuizGame|PixelGame|TimelineGame|Wordle|SopaLetras|MatchGame)-[^/]+\.js$/
+const gameModule = /\/assets\/(?:CinemaChallenges|QuizGame|PixelGame|TimelineGame|Wordle|SopaLetras|MatchGame)-[^/]+\.js$/
 
 test('los visitantes leen las reglas sin descargar el juego y pueden iniciar sesión', async ({page}) => {
   const scripts = []

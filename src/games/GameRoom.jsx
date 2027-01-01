@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, CircleHelp, Dices, Grid2x2, ListOrdered, Puzzle, Search, Aperture, Trophy, Shuffle, Play } from 'lucide-react'
 import { Button, Modal } from '../components/Interface.jsx'
 import { supabase } from '../services/supabaseClient.js'
 import { scheduleLoad } from '../services/scheduleLoad.js'
+import { challenges, challengeIds } from './challenges.js'
+import { marks, onlineScores, topScores } from './challengeScores.js'
 import './games.css'
 
 const games = {
+  ...challenges,
   quiz: { name:'Trivial Quiz', icon:Dices, meta:'20 preguntas', color:'red',
     summary:'Pon a prueba lo que sabes de cine.',
     rules:'Elige una de las cuatro respuestas en 20 segundos. Cada acierto suma un punto. Tras responder verás una curiosidad de la película.' },
@@ -32,7 +35,13 @@ const fields = ['quiz_score','pixel_score','timeline_score','wordle_score',
   ...levels.flatMap(level => ['sopa_'+level+'_time', 'match_'+level+'_score'])]
 const ranking = id => '/leaderboard?juego=' + (id === 'soup' ? 'sopa' : id)
 
-function PersonalBest({id, profile}) {
+function PersonalBest({id, profile, scores}) {
+  if (challenges[id]) {
+    const score = scores?.[id]
+    if (scores===false) return <span className="game-mark">Marca no disponible</span>
+    if (!scores) return null
+    return <span className="game-mark">{score>0 ? (onlineScores ? 'Récord ' : 'Récord local ')+score+' pts' : 'Sin marca personal'}</span>
+  }
   if (!profile) return null
   if (id === 'soup' || id === 'match') {
     const times = id === 'soup'
@@ -54,17 +63,63 @@ function Ticket({id, number}) {
   return <div className="game-ticket" aria-hidden="true">
     <strong>{String(number).padStart(2,'0')}</strong>
     <div className="game-emblem"><Icon strokeWidth={1.6} size={52}/></div>
-    <span>{meta}</span><div className="ticket-stripe">{name}</div>
+    <span>{meta || games[id].rounds+' rondas'}</span><div className="ticket-stripe">{name}</div>
   </div>
+}
+
+function ChallengeMarks({id,userId}) {
+  const [scores,setScores] = useState(null)
+  const [failed,setFailed] = useState(false)
+  useEffect(()=>scheduleLoad(async signal=>{
+    try {
+      const results = onlineScores ? await topScores(id,signal) : await marks(userId,signal)
+      if (!signal.aborted) setScores(results)
+    } catch {
+      if (!signal.aborted) setFailed(true)
+    }
+  }),[id,userId])
+  if (failed) return <p role="alert">No se pudieron leer las marcas.</p>
+  if (!scores) return <p role="status">Consultando marcas…</p>
+  return <div className="challenge-marks">
+    <h2>{onlineScores ? games[id].name : 'Mis récords en este dispositivo'}</h2>
+    {onlineScores ? scores.length ? scores.map(({user_id,name,score},i)=>
+      <p key={user_id}><span>{i+1}. {name}</span><b>{score} pts</b></p>) : <p>Aún no hay marcas.</p> :
+      challengeIds.map(game=><p key={game}><span>{games[game].name}</span><b>{scores[game] ? scores[game]+' pts' : '—'}</b></p>)}
+  </div>
+}
+
+function Ranking({id,userId}) {
+  const [open,setOpen] = useState(false)
+  const label = 'Clasificación de '+games[id].name
+  if (!challenges[id]) return <Link to={ranking(id)} aria-label={label}><Trophy size={17}/><span>Clasificación</span></Link>
+  if (!onlineScores && !userId) return <span className="game-new">Nuevo</span>
+  return <>
+    <button className="challenge-ranking" aria-label={onlineScores ? label : 'Mis marcas'} onClick={()=>setOpen(true)}>
+      <Trophy size={17}/><span>{onlineScores ? 'Clasificación' : 'Mis marcas'}</span>
+    </button>
+    {open && <Modal title={onlineScores ? label : 'Mis marcas'} onClose={()=>setOpen(false)}>
+      <ChallengeMarks id={id} userId={userId}/>
+    </Modal>}
+  </>
 }
 
 function Lobby({userId}) {
   const navigate = useNavigate()
   const [detail, setDetail] = useState(null)
+  const [scores, setScores] = useState(null)
+  const [params,setParams] = useSearchParams()
+  const filter = params.get('grupo')==='nuevos' ? 'Nuevos' : params.get('grupo')==='clasicos' ? 'Clásicos' : 'Todos'
+  function setFilter(value) {
+    setParams(value==='Todos' ? {} : {grupo:value==='Nuevos'?'nuevos':'clasicos'},{replace:true})
+  }
+  const visible = ids.filter(id=>filter==='Todos' || (filter==='Nuevos')===!!challenges[id])
   const [profile, setProfile] = useState(null)
   useEffect(() => {
     if (!userId) return
     return scheduleLoad(async signal => {
+      marks(userId,signal).then(data=>{ if (!signal.aborted) setScores(data) }).catch(()=>{
+        if (!signal.aborted) setScores(false)
+      })
       const {data} = await supabase.from('profiles').select(fields.join(',')).eq('id',userId).abortSignal(signal).single()
       if (!signal.aborted) setProfile(data)
     })
@@ -74,23 +129,28 @@ function Lobby({userId}) {
       <div><h1>Juegos <em>de cine</em></h1>
         <p>{userId ? 'Elige un reto y supera tu marca.' : 'Elige un reto. Inicia sesión para jugar y guardar tus marcas.'}</p>
       </div>
-      <Button onClick={()=>navigate('/'+ids[Math.floor(Math.random()*ids.length)])}><Shuffle size={18}/>Juego al azar</Button>
+      <Button onClick={()=>navigate('/'+visible[Math.floor(Math.random()*visible.length)])}><Shuffle size={18}/>Juego al azar</Button>
+    </div>
+    <div className="game-filters" role="group" aria-label="Filtrar juegos">
+      {['Todos','Nuevos','Clásicos'].map(value=><button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>
+        {value} <span>{value==='Todos' ? ids.length : value==='Nuevos' ? challengeIds.length : ids.length-challengeIds.length}</span>
+      </button>)}
     </div>
     <div className="game-grid">
-      {ids.map((id,i)=>{
+      {visible.map(id=>{
         const game = games[id]
         return <article className={'game-card tone-'+game.color} key={id}>
           <Link to={'/'+id} className="game-link" aria-label={game.name}>
-            <Ticket id={id} number={i+1}/>
+            <Ticket id={id} number={ids.indexOf(id)+1}/>
             <div className="game-copy">
               <h2>{game.name}<ArrowUpRight size={22}/></h2>
               <p>{game.summary}</p>
-              <PersonalBest id={id} profile={profile}/>
+              <PersonalBest id={id} profile={profile} scores={scores}/>
             </div>
           </Link>
           <div className="game-tools">
             <button onClick={()=>setDetail(id)} aria-label={'Cómo jugar a '+game.name}><CircleHelp size={17}/>Cómo jugar</button>
-            <Link to={ranking(id)} aria-label={'Clasificación de '+game.name}><Trophy size={17}/>Clasificación</Link>
+            <Ranking id={id} userId={userId}/>
           </div>
         </article>
       })}
@@ -112,7 +172,7 @@ export default function GameRoom({game, userId, pending, onSignIn, children}) {
     <div className="game-nav">
       <Link to="/juegos"><ArrowLeft size={17}/>Juegos</Link>
       <h1><Icon size={22}/>{name}</h1>
-      <Link to={ranking(game)} aria-label={'Clasificación de '+name}><Trophy size={18}/><span>Clasificación</span></Link>
+      <Ranking id={game} userId={userId}/>
     </div>
     {pending ? <p role="status">Comprobando sesión…</p> : userId ? children :
       <div className="game-panel game-guide">

@@ -17,3 +17,11 @@ Vercel rewrites only the app’s known browser routes to `index.html`; direct li
 
 ## Initial JavaScript
 The feed and navigation remain eager. Other sections, individual games, title pages and account screens use React lazy imports with a loading fallback. To measure a cold start against another revision, build both with `npm run build -- --manifest` and compare the entry module plus its static imports (not the sum of optional chunks).
+
+## Cinema challenges
+
+The six challenges at `/juegos?grupo=nuevos` share a lazy-loaded game screen. The deck checks the relationships between titles against TMDB credits. Six Degrees measures the shortest path within the current board and its displayed cast.
+
+By default, each account keeps its personal bests in the current browser. For shared rankings, apply `20270101200359_cinema_game_scores.sql` after the profile and `hal_private` migrations, then build with `VITE_CINEMA_GAME_SCORES=true`. Shared rankings start with new results. Local records stay on the device. The client calculates points. PostgreSQL enforces account ownership, score limits and monotonic personal bests.
+
+Run `node --test tests/integration/challenges.test.mjs` to check the rules and database policies in PGlite. Run `npm run test:e2e -- challenges.spec` for complete games with a simulated account and catalog.

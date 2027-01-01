@@ -1,3 +1,4 @@
+import { challengeIds } from './games/challenges.js'
 import { ArrowLeft, ArrowRight, BellRing, CheckCheck, Star, X } from 'lucide-react'
 import { Button, SectionTitle } from './components/Interface.jsx'
 import { purgeDrafts } from './services/privacy.js';
@@ -25,7 +26,9 @@ const AdminUserPanel = lazy(() => import('./pages/AdminUserPanel.jsx'));
 const UserLeaderboard = lazy(() => import('./components/UserLeaderboard.jsx'));
 const ContactAdminPage = lazy(() => import('./pages/ContactAdminPage.jsx'));
 const GameRoom = lazy(() => import('./games/GameRoom.jsx'));
+const CinemaChallenges = lazy(() => import('./games/CinemaChallenges.jsx'));
 const gameRoutes = {
+  ...Object.fromEntries(challengeIds.map(id => [id, CinemaChallenges])),
   quiz: lazy(() => import('./games/QuizGame.jsx')),
   pixel: lazy(() => import('./games/PixelGame.jsx')),
   timeline: lazy(() => import('./games/TimelineGame.jsx')),
@@ -442,7 +445,7 @@ export default function App() {
             <Route key={id} path={'/' + id} element={
               <GameRoom key={id + playerId} game={id} userId={playerId} pending={session === undefined}
                 onSignIn={() => setShowAuthModal(true)}>
-                <Game userId={playerId} />
+                <Game userId={playerId} game={id} />
               </GameRoom>
             } />
           ))}

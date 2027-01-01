@@ -2,13 +2,13 @@ import {test, expect} from './fixture.mjs'
 
 test.use({member:true})
 
-test('Juegos reúne los seis retos, explica las reglas y abre el ranking elegido',async({page,db})=>{
+test('Juegos reúne los doce retos, explica las reglas y abre el ranking elegido',async({page,db})=>{
   db.profile.sopa_easy_time=47
   await page.goto('/')
   await page.getByRole('button',{name:page.viewportSize().width<=1050?'Más':'Juegos',exact:true}).click()
   await page.getByRole('link',{name:'Todos los juegos'}).click()
   await expect(page).toHaveURL(/\/juegos$/)
-  await expect(page.locator('.game-card')).toHaveCount(6)
+  await expect(page.locator('.game-card')).toHaveCount(12)
   await expect(page.getByText('Récord 8 / 20')).toBeVisible()
   await expect(page.getByText('Fácil 47 s')).toBeVisible()
   await page.getByRole('button',{name:'Cómo jugar a Pixelado'}).click()

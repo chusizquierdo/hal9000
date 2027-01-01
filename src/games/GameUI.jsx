@@ -1,3 +1,5 @@
+import { challengeIds } from './challenges.js'
+import { recordChallenge } from './challengeScores.js'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, CircleX, Clapperboard, RotateCcw, Trophy } from 'lucide-react'
@@ -43,6 +45,7 @@ export function Levels({intro, options, onSelect}) {
 
 // Pixelado acumula puntos, Sopa guarda el menor tiempo. El resto guarda el máximo.
 async function saveScore(userId, field, value) {
+  if (challengeIds.includes(field)) return recordChallenge(userId,field,value)
   const {data, error} = await supabase.from('profiles').select(field).eq('id',userId).single()
   if (error || !data) throw error || new Error('Perfil no disponible')
   const previous = data[field] || 0
