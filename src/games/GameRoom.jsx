@@ -6,6 +6,7 @@ import { supabase } from '../services/supabaseClient.js'
 import { scheduleLoad } from '../services/scheduleLoad.js'
 import { challenges, challengeIds } from './challenges.js'
 import { marks, onlineScores, topScores } from './challengeScores.js'
+import { duelModes, duelScoreId, modeIds } from './duel.js'
 import './games.css'
 
 const games = {
@@ -37,9 +38,14 @@ const ranking = id => '/leaderboard?juego=' + (id === 'soup' ? 'sopa' : id)
 
 function PersonalBest({id, profile, scores}) {
   if (challenges[id]) {
-    const score = scores?.[id]
     if (scores===false) return <span className="game-mark">Marca no disponible</span>
     if (!scores) return null
+    if (id==='taquilla') {
+      const best = modeIds.reduce((prev,mode)=>(scores[duelScoreId(mode)] || 0)>(scores[duelScoreId(prev)] || 0) ? mode : prev)
+      const score = scores[duelScoreId(best)]
+      return <span className="game-mark">{score>0 ? duelModes[best].name+' · '+score+' pts' : 'Sin marca personal'}</span>
+    }
+    const score = scores[id]
     return <span className="game-mark">{score>0 ? (onlineScores ? 'Récord ' : 'Récord local ')+score+' pts' : 'Sin marca personal'}</span>
   }
   if (!profile) return null
@@ -67,24 +73,45 @@ function Ticket({id, number}) {
   </div>
 }
 
-function ChallengeMarks({id,userId}) {
+function ScoreRows({id,userId,field}) {
   const [scores,setScores] = useState(null)
   const [failed,setFailed] = useState(false)
   useEffect(()=>scheduleLoad(async signal=>{
     try {
-      const results = onlineScores ? await topScores(id,signal) : await marks(userId,signal)
+      const results = onlineScores ? await topScores(field,signal) : await marks(userId,signal)
       if (!signal.aborted) setScores(results)
     } catch {
       if (!signal.aborted) setFailed(true)
     }
-  }),[id,userId])
+  }),[field,userId])
   if (failed) return <p role="alert">No se pudieron leer las marcas.</p>
   if (!scores) return <p role="status">Consultando marcas…</p>
+  if (onlineScores) return scores.length ? scores.map(({user_id,name,score},i)=>
+    <p key={user_id}><span>{i+1}. {name}</span><b>{score} pts</b></p>) : <p>Aún no hay marcas.</p>
+  const rows = id==='taquilla'
+    ? modeIds.map(mode=>[duelScoreId(mode),duelModes[mode].name])
+    : challengeIds.map(game=>[game,games[game].name])
+  return rows.map(([game,name])=>{
+    const score = game==='taquilla' && id!=='taquilla'
+      ? Math.max(...modeIds.map(mode=>scores[duelScoreId(mode)] || 0)) : scores[game]
+    return <p key={game}><span>{name}</span><b>{score ? score+' pts' : '—'}</b></p>
+  })
+}
+
+function ChallengeMarks({id,userId}) {
+  const [params] = useSearchParams()
+  const current = params.get('modo')
+  const [mode,setMode] = useState(modeIds.includes(current) ? current : 'mixto')
+  const duel = id==='taquilla'
+  const field = duel && onlineScores ? duelScoreId(mode) : id
   return <div className="challenge-marks">
-    <h2>{onlineScores ? games[id].name : 'Mis récords en este dispositivo'}</h2>
-    {onlineScores ? scores.length ? scores.map(({user_id,name,score},i)=>
-      <p key={user_id}><span>{i+1}. {name}</span><b>{score} pts</b></p>) : <p>Aún no hay marcas.</p> :
-      challengeIds.map(game=><p key={game}><span>{games[game].name}</span><b>{scores[game] ? scores[game]+' pts' : '—'}</b></p>)}
+    <h2>{onlineScores || duel ? games[id].name : 'Mis récords en este dispositivo'}</h2>
+    {duel && (onlineScores ? <label>Modalidad
+      <select value={mode} onChange={event=>setMode(event.target.value)}>
+        {modeIds.map(value=><option key={value} value={value}>{duelModes[value].name}</option>)}
+      </select>
+    </label> : <small>Mis récords en este dispositivo</small>)}
+    <ScoreRows key={field} id={id} field={field} userId={userId}/>
   </div>
 }
 

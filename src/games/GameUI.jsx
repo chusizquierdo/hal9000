@@ -1,5 +1,4 @@
-import { challengeIds } from './challenges.js'
-import { recordChallenge } from './challengeScores.js'
+import { recordChallenge, scoreIds } from './challengeScores.js'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, CircleX, Clapperboard, RotateCcw, Trophy } from 'lucide-react'
@@ -45,7 +44,7 @@ export function Levels({intro, options, onSelect}) {
 
 // Pixelado acumula puntos, Sopa guarda el menor tiempo. El resto guarda el máximo.
 async function saveScore(userId, field, value) {
-  if (challengeIds.includes(field)) return recordChallenge(userId,field,value)
+  if (scoreIds.includes(field)) return recordChallenge(userId,field,value)
   const {data, error} = await supabase.from('profiles').select(field).eq('id',userId).single()
   if (error || !data) throw error || new Error('Perfil no disponible')
   const previous = data[field] || 0
@@ -58,7 +57,7 @@ async function saveScore(userId, field, value) {
   return cumulative ? 'Puntos acumulados · '+(previous + value) : 'Nueva marca personal guardada'
 }
 
-export function Results({userId, field, score, title, children, onRestart, onLevels, label='Volver a jugar', unit=' pts'}) {
+export function Results({userId, field, score, title, children, onRestart, onLevels, levelsLabel='Cambiar nivel', label='Volver a jugar', unit=' pts'}) {
   const [message,setMessage] = useState('Guardando resultado…')
   useEffect(()=>scheduleLoad(async signal => {
     window.scrollTo(0,0)
@@ -75,7 +74,7 @@ export function Results({userId, field, score, title, children, onRestart, onLev
     {children}
     <p role="status">{message}</p>
     <div><Button onClick={onRestart}><RotateCcw size={17}/>{label}</Button>
-      {onLevels ? <Button variant="secondary" onClick={onLevels}>Cambiar nivel</Button> :
+      {onLevels ? <Button variant="secondary" onClick={onLevels}>{levelsLabel}</Button> :
         <Link className="hal-button secondary" to="/juegos">Otros juegos</Link>}
     </div>
   </div>

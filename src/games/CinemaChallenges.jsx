@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Film, Flame, Lightbulb, LockKeyhole, Undo2, UserRound } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Banknote, CalendarDays, ChevronRight, Clock3, Shuffle, Star, Ticket, TrendingUp, Users, Vote,
+  ArrowRight, Check, Film, Flame, Lightbulb, LockKeyhole, Undo2, UserRound } from 'lucide-react'
 import { Button } from '../components/Interface.jsx'
 import { scheduleLoad } from '../services/scheduleLoad.js'
 import { Feedback, Loading, Results, Retry, Round } from './GameUI.jsx'
 import { photo } from './gameUtils.js'
 import { challenges } from './challenges.js'
 import { createDeck } from './cinemaDeck.js'
-import { clues, connections, duelPoints, figure, metrics, pathPoints, themes } from './cinemaRules.js'
+import { duelModes, duelScoreId, figure, modeIds } from './duel.js'
+import { marks } from './challengeScores.js'
+import { clues, connections, duelPoints, pathPoints, themes } from './cinemaRules.js'
 import './challenges.css'
 
 function Artwork({item}) {
@@ -72,7 +76,7 @@ function ChoiceRound({game,data,streak,action,onAnswer,onNext}) {
   const points = mystery ? clues[hint] : duel ? duelPoints(streak) : 100
   const questions = {
     infiltrado:'¿Cuál es la infiltrada?',
-    taquilla:metrics[metric],
+    taquilla:duelModes[metric]?.question,
     direccion:'¿Quién dirigió estas tres películas?',
     reparto:'¿En qué película aparece este reparto?',
     sinopsis:'¿De qué película se trata?'
@@ -90,7 +94,9 @@ function ChoiceRound({game,data,streak,action,onAnswer,onNext}) {
       <span>{picked ? '+'+picked.won : points} pts</span>
     </div>
     {theme && <p className="game-note">{themes[theme]} Elige la que no encaja.</p>}
-    {duel && <p className="game-note duel-streak"><Flame size={18}/>Racha de {streak} {streak===1?'acierto':'aciertos'}</p>}
+    {duel && <p className="game-note duel-streak">
+      <b>{duelModes[metric].name}</b><Flame size={18}/>Racha de {streak} {streak===1?'acierto':'aciertos'}
+    </p>}
     {game==='direccion' && <div className="director-strip">
       {data.movies.map(movie=><div key={movie.id}><Artwork item={movie}/><b>{movie.title}</b></div>)}
     </div>}
@@ -108,7 +114,10 @@ function ChoiceRound({game,data,streak,action,onAnswer,onNext}) {
         return <button key={item.id} disabled={!!picked} data-answer={status} onClick={()=>choose(item)}>
           {mystery ? <span>{'ABCD'[i]}</span> : <Artwork item={item}/>}
           <b>{item.title || item.name}</b>
-          {duel && <small>{picked ? figure(item,metric) : item.year}</small>}
+          {duel && (picked || metric!=='estreno') && <small>{picked ? figure(item,metric) : item.year}</small>}
+          {picked && metric==='rentabilidad' && <span className="duel-calculation">
+            {figure(item,'taquilla')} ÷ {figure(item,'presupuesto')}
+          </span>}
           {status==='yes' && <Check size={17} aria-label="Correcta"/>}
         </button>
       })}
@@ -207,9 +216,46 @@ function ChallengeRound({load,index,game,...props}) {
   </div>
 }
 
-export default function CinemaChallenges({game,userId}) {
+const modeIcons = {
+  mixto:Shuffle, taquilla:Ticket, presupuesto:Banknote, duracion:Clock3, valoracion:Star,
+  popularidad:Vote, estreno:CalendarDays, rentabilidad:TrendingUp, reparto:Users
+}
+
+function DuelMenu({userId,onSelect}) {
+  const [scores,setScores] = useState(null)
+  useEffect(()=>scheduleLoad(async signal=>{
+    window.scrollTo(0,0)
+    try {
+      const current = await marks(userId,signal)
+      if (!signal.aborted) setScores(current)
+    } catch {
+      if (!signal.aborted) setScores(false)
+    }
+  }),[userId])
+  return <section className="duel-menu">
+    <div><h2 className="game-prompt">Elige una modalidad</h2><span>{challenges.taquilla.rounds} rondas</span></div>
+    <p className="game-note">Cada acierto suma 100 puntos y otros 25 por cada acierto anterior de la racha.</p>
+    {scores===false && <p role="alert">No se pudieron leer tus marcas. Puedes seguir jugando.</p>}
+    <div className="duel-modes">
+      {modeIds.map(mode=>{
+        const {name,hint} = duelModes[mode]
+        const Icon = modeIcons[mode]
+        const score = scores?.[duelScoreId(mode)]
+        return <button key={mode} onClick={()=>onSelect(mode)} aria-label={name}
+          aria-describedby={'hint-'+mode+(score>0 ? ' best-'+mode : '')}>
+          <span className="duel-symbol"><Icon size={24}/></span>
+          <strong>{name}</strong><span id={'hint-'+mode}>{hint}</span>
+          {score>0 && <small id={'best-'+mode}>Récord · {score} pts</small>}
+          <ChevronRight className="duel-enter" size={18}/>
+        </button>
+      })}
+    </div>
+  </section>
+}
+
+function ChallengeSession({game,userId,mode,onModes}) {
   const {rounds,name} = challenges[game]
-  const [load,setLoad] = useState(()=>createDeck(game))
+  const [load,setLoad] = useState(()=>createDeck(game,undefined,mode))
   const [index,setIndex] = useState(0)
   const [score,setScore] = useState(0)
   const [streak,setStreak] = useState(0)
@@ -222,21 +268,34 @@ export default function CinemaChallenges({game,userId}) {
     if (points) setBest(Math.max(best,streak+1))
   }
   function restart() {
-    setLoad(()=>createDeck(game))
+    setLoad(()=>createDeck(game,undefined,mode))
     setIndex(0)
     setScore(0)
     setStreak(0)
     setBest(0)
     setHits(0)
   }
-  if (index===rounds) return <Results title={name} score={score} field={game} userId={userId} onRestart={restart}>
+  if (index===rounds) return <Results title={mode ? name+' · '+duelModes[mode].name : name}
+    score={score} field={mode ? duelScoreId(mode) : game} userId={userId} onRestart={restart}
+    onLevels={onModes} levelsLabel="Cambiar modalidad">
     <p>{hits} de {rounds} {game==='seis-grados' ? 'rutas resueltas' : 'aciertos'}
       {game==='taquilla' && ' · Mejor racha de '+best}</p>
   </Results>
   return <>
-    <Round label="Ronda" index={index+1} total={rounds} score={score}/>
+    <Round label="Ronda" index={index+1} total={rounds} score={score}>
+      {mode && <button className="duel-change" onClick={onModes}>{mode==='mixto' ? 'Mixto · Cambiar' : 'Cambiar modalidad'}</button>}
+    </Round>
     <div className="game-track"><div style={{width:(index+1)*100/rounds+'%'}}/></div>
     <ChallengeRound key={index} load={load} index={index} game={game} streak={streak}
       onAnswer={answer} onNext={()=>setIndex(index+1)} action={index===rounds-1?'Ver resultado':'Siguiente ronda'}/>
   </>
+}
+
+export default function CinemaChallenges({game,userId}) {
+  const [params,setParams] = useSearchParams()
+  if (game!=='taquilla') return <ChallengeSession game={game} userId={userId}/>
+  const mode = params.get('modo')
+  if (!modeIds.includes(mode)) return <DuelMenu userId={userId} onSelect={modo=>setParams({modo})}/>
+  return <ChallengeSession key={mode} game={game} userId={userId} mode={mode}
+    onModes={()=>setParams({},{replace:true})}/>
 }

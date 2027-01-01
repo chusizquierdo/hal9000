@@ -1,6 +1,7 @@
 import { test, expect } from './fixture.mjs'
 import { filmGroups } from '../../src/games/cinemaDeck.js'
 import { challengeIds } from '../../src/games/challenges.js'
+import { duelModes, modeIds } from '../../src/games/duel.js'
 
 const person = id=>({id,name:'Persona '+id,profile_path:'/test.jpg'})
 function movie(id,bridge) {
@@ -22,28 +23,39 @@ function movie(id,bridge) {
 const online=process.env.VITE_CINEMA_GAME_SCORES==='true'
 async function mockCatalog(page) {
   if (online) {
-    let best
+    const scores=new Map()
     await page.route('**/rest/v1/cinema_game_scores*',route=>{
       const headers={'access-control-allow-origin':'*'}
       if(route.request().method()==='POST'){
         const row=route.request().postDataJSON()
-        if (!best || row.score>best.score) best=row
-        return route.fulfill({json:{score:best.score},headers})
+        if (!scores.has(row.game) || row.score>scores.get(row.game).score) scores.set(row.game,row)
+        return route.fulfill({json:{score:scores.get(row.game).score},headers})
       }
-      return route.fulfill({json:best?[best]:[],headers})
+      const game = new URL(route.request().url()).searchParams.get('game')?.slice(3)
+      const rows = [...scores.values()].filter(row=>!game || game===row.game)
+      return route.fulfill({json:rows,headers})
     })
   }
   await page.route('**/api/tmdb?**',route=>{
     const params = new URL(route.request().url()).searchParams
     const path = params.get('path')
+    const duel = new URL(page.url()).pathname==='/taquilla'
     if (path==='discover/movie') {
       const first = 100000+Number(params.get('page'))*20
-      if (page.url().endsWith('/taquilla')) expect(params.get('sort_by')).not.toBe('vote_average.desc')
+      if (duel) expect(params.get('sort_by')).not.toBe('vote_average.desc')
       return route.fulfill({json:{results:Array.from({length:20},(_,i)=>movie(first+i))}})
     }
     if (!/^movie\/\d+$/.test(path)) return route.fallback()
     const id = Number(path.split('/')[1])
-    return route.fulfill({json:movie(id,page.url().endsWith('/seis-grados'))})
+    const data=movie(id,page.url().endsWith('/seis-grados'))
+    if (duel) {
+      const index=id%20
+      data.release_date=(2005-index)+'-04-03'
+      data.revenue=data.budget*(2+index)
+      data.credits=params.get('append_to_response')==='credits'
+        ? {cast:Array.from({length:3+index},(_,i)=>person(i+1))} : undefined
+    }
+    return route.fulfill({json:data})
   })
 }
 
@@ -91,8 +103,11 @@ test.describe('Nuevos juegos',()=>{
     await expect(page.getByText('Total: 0 pts')).toBeVisible()
   })
 
-  test('duelo compara las cinco cifras, reinicia la racha y guarda el récord del usuario',async({page,db})=>{
+  test('duelo mixto compara las ocho categorías, reinicia la racha y guarda el récord del usuario',async({page,db})=>{
     await page.goto('/taquilla')
+    await expect(page.getByRole('heading',{name:'Duelo de películas'})).toBeVisible()
+    await expect(page.locator('.duel-modes button')).toHaveCount(9)
+    await page.getByRole('button',{name:'Mixto',exact:true}).click()
     const questions=new Set()
     for(let i=0;i<10;i++) {
       const choices=page.locator('.cinema-choices button')
@@ -105,16 +120,74 @@ test.describe('Nuevos juegos',()=>{
       await expect(page.locator('.game-feedback')).toHaveAttribute('data-success',String(i!==2))
       await next(page)
     }
-    expect(questions.size).toBe(5)
+    expect(questions.size).toBe(8)
     await expect(page.locator('.game-results>strong')).toHaveText('1450 pts')
     await expect(page.locator('.game-results')).toContainText('Mejor racha de 7')
     await expect(page.getByRole('status')).toContainText(online?'1450 puntos':'este dispositivo')
-    await page.getByText('Otros juegos').click()
-    await expect(page.getByText(online?'Récord 1450 pts':'Récord local 1450 pts')).toBeVisible()
-    await page.getByRole('button',{name:online?'Clasificación de Duelo de taquilla':'Mis marcas'}).first().click()
+    await page.getByRole('button',{name:'Cambiar modalidad'}).click()
+    await expect(page.getByRole('button',{name:'Mixto',exact:true})).toContainText('1450 pts')
+    await page.locator('.game-nav>a').first().click()
+    const ticket=page.locator('.game-card').filter({hasText:'Duelo de películas'})
+    await expect(ticket).toContainText('Mixto · 1450 pts')
+    await ticket.getByRole('button',{name:online?'Clasificación de Duelo de películas':'Mis marcas'}).click()
     if (online) await expect(page.getByRole('dialog')).toContainText('Tester')
     await expect(page.getByRole('dialog')).toContainText('1450 pts')
     expect(db.writes).toEqual([])
+  })
+
+  test('duelo deja jugar cada categoría, oculta la fecha y enseña los cálculos',async({page})=>{
+    await page.goto('/taquilla?modo=desconocido')
+    for (const id of modeIds.slice(1)) {
+      const {name,question}=duelModes[id]
+      await page.getByRole('button',{name,exact:true}).click()
+      await expect(page.locator('.game-prompt')).toHaveText(question)
+      if (id==='estreno') await expect(page.locator('.choices-taquilla small')).toHaveCount(0)
+      await page.locator('.choices-taquilla button').first().click()
+      await expect(page.locator('.choices-taquilla small')).toHaveCount(2)
+      if (id==='rentabilidad') await expect(page.locator('.duel-calculation').first()).toContainText('USD ÷')
+      await next(page)
+      await expect(page.locator('.game-prompt')).toHaveText(question)
+      await page.locator('.duel-change').click()
+    }
+  })
+
+  test('duelo separa los récords de taquilla y estreno y conserva el mixto anterior',async({page,db})=>{
+    test.setTimeout(55000)
+    await page.goto('/taquilla')
+    if (!online) {
+      await page.evaluate(id=>localStorage.setItem('hal:cinema:'+id+':taquilla','225'),db.user.id)
+      await page.reload()
+      await expect(page.getByRole('button',{name:'Mixto',exact:true})).toContainText('225 pts')
+    }
+    for (const id of ['taquilla','estreno']) {
+      const {name,question}=duelModes[id]
+      const menu=page.getByRole('button',{name,exact:true})
+      await expect(menu).not.toContainText('Récord')
+      await menu.click()
+      for(let i=0;i<10;i++){
+        await expect(page.locator('.game-prompt')).toHaveText(question)
+        const choices=page.locator('.choices-taquilla button')
+        const ids=(await choices.locator('b').allTextContents()).map(s=>Number(s.split(' ')[1]))
+        const pick=id==='estreno' && i===0 ? Math.min(...ids) : Math.max(...ids)
+        await choices.nth(ids.indexOf(pick)).click()
+        await next(page)
+      }
+      await expect(page.getByRole('status')).toContainText(online?'puntos':'este dispositivo')
+      await page.getByRole('button',{name:'Cambiar modalidad'}).click()
+    }
+    await page.reload()
+    await expect(page.getByRole('button',{name:'Taquilla',exact:true})).toContainText('2125 pts')
+    await expect(page.getByRole('button',{name:'Estreno',exact:true})).toContainText('1800 pts')
+    await page.getByRole('button',{name:'Taquilla',exact:true}).click()
+    await page.locator('.challenge-ranking').click()
+    const dialog=page.getByRole('dialog')
+    await expect(dialog).toContainText('2125 pts')
+    if (online) {
+      await expect(dialog.getByRole('combobox')).toHaveValue('taquilla')
+      await dialog.getByRole('combobox').selectOption('estreno')
+      await expect(dialog).not.toContainText('2125 pts')
+    } else await expect(dialog).toContainText('225 pts')
+    await expect(dialog).toContainText('1800 pts')
   })
 
   test('reparto abre cinco pistas por orden, baja el premio y conserva la marca al recargar',async({page})=>{

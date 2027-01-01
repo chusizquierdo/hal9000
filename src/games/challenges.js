@@ -1,4 +1,4 @@
-import { Banknote, BookOpen, Clapperboard, Drama, ScanSearch, Waypoints } from 'lucide-react'
+import { Swords, BookOpen, Clapperboard, Drama, ScanSearch, Waypoints } from 'lucide-react'
 
 export const challenges = {
   infiltrado: {
@@ -7,9 +7,9 @@ export const challenges = {
     rules:'Busca la película que rompe la regla de cada ronda. Puede ser por dirección, reparto, década o saga. Sumas 100 puntos por acierto y al final de cada ronda descubrirás el vínculo.'
   },
   taquilla: {
-    name:'Duelo de taquilla', icon:Banknote, color:'jade', rounds:10,
-    summary:'Compara dos películas y encadena aciertos para ganar más puntos.',
-    rules:'Elige la película con la cifra más alta en la categoría indicada. Juegas por recaudación mundial, presupuesto, duración, nota y votos de TMDB. Cada acierto suma 100 puntos y otros 25 por cada acierto anterior de la racha. Un fallo reinicia la racha.'
+    name:'Duelo de películas', icon:Swords, color:'jade', rounds:10,
+    summary:'Enfrenta dos películas en ocho categorías o prueba el modo mixto.',
+    rules:'Elige una categoría o juega en modo mixto. En cada una de las diez rondas, toca el cartel que responda a la pregunta. En Estreno gana la película más antigua. En Rentabilidad se divide la recaudación mundial entre el presupuesto. Cada acierto suma 100 puntos y otros 25 por cada acierto anterior de la racha. Un fallo reinicia la racha.'
   },
   reparto: {
     name:'Reparto secreto', icon:Drama, color:'ruby', rounds:5,

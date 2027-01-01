@@ -255,3 +255,6 @@ html[data-theme=dark] .game-room { --good:#76efbe; --good-bg:#103b32; --bad-bg:#
 @media(max-width:360px) {
   .game-filters span { display:none }
 }
+.challenge-marks label { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0 16px; font-size:.9rem; font-weight:600 }
+.challenge-marks select { background:var(--canvas); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:0 9px; min-height:44px; min-width:0 }
+.challenge-marks small { display:block; margin-bottom:14px; color:var(--muted) }

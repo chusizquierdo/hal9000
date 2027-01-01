@@ -31,21 +31,6 @@ export const clues = [1000,750,500,250,100]
 export const duelPoints = streak => 100 + 25 * streak
 export const pathPoints = (optimal, actual) => 1000 - 150 * (actual - optimal)
 
-export const metrics = {
-  revenue:'¿Cuál recaudó más en todo el mundo?',
-  budget:'¿Cuál tuvo mayor presupuesto?',
-  runtime:'¿Cuál dura más?',
-  vote_average:'¿Cuál tiene mejor nota en TMDB?',
-  vote_count:'¿Cuál recibió más votos en TMDB?'
-}
-
-const numbers = new Intl.NumberFormat('es-ES')
-export function figure(movie, metric) {
-  const n = movie[metric]
-  if (metric === 'vote_average') return n.toFixed(1).replace('.',',')+' / 10'
-  return numbers.format(n) + (metric === 'runtime' ? ' min' : metric === 'vote_count' ? ' votos' : ' USD')
-}
-
 const normalize = word=>word.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const common = new Set('el la los las un una unos unas y a ante con de del al por en sin su sus que se es lo o para no como the of and to'.split(' '))
 const starters = new Set('cuando mientras tras desde antes despues durante dos tres cuatro cinco cada todo todos toda esta este entre hace donde asi al final aunque hacia junto pero muy ahora poco sin solo su hasta para bajo nadie sin embargo nuevo nueva ano anos'.split(' '))

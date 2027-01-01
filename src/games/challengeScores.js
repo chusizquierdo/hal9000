@@ -1,13 +1,16 @@
 import { supabase } from '../services/supabaseClient.js'
 import { directory } from '../services/directory.js'
 import { challengeIds } from './challenges.js'
+import { duelScoreId, modeIds } from './duel.js'
+
+export const scoreIds = [...challengeIds.filter(game=>game!=='taquilla'),...modeIds.map(duelScoreId)]
 
 export const onlineScores = import.meta.env.VITE_CINEMA_GAME_SCORES === 'true'
 const key = (userId,game) => 'hal:cinema:'+userId+':'+game
 
 export async function marks(userId,signal) {
   if (!onlineScores) {
-    return Object.fromEntries(challengeIds.map(game=>[game,Number(localStorage.getItem(key(userId,game)))]))
+    return Object.fromEntries(scoreIds.map(game=>[game,Number(localStorage.getItem(key(userId,game)))]))
   }
   const {data,error} = await supabase.from('cinema_game_scores').select('game,score').eq('user_id',userId).abortSignal(signal)
   if (error) throw error

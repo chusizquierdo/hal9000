@@ -1,5 +1,6 @@
 import { catalog, shuffle } from './gameUtils.js'
-import { figure, hiddenSynopsis, metrics, outsider, shortestPath, themes } from './cinemaRules.js'
+import { duel, duelPlan } from './duel.js'
+import { hiddenSynopsis, outsider, shortestPath, themes } from './cinemaRules.js'
 
 // Semillas de TMDB para encontrar relaciones sin descargar filmografías enteras.
 // La solución siempre se comprueba con los créditos y las fichas del catálogo.
@@ -81,14 +82,6 @@ function directorRound(movies, extras) {
   return options.length===4 && distinct(options) ? {movies,answer,options} : null
 }
 
-function duel(movies,metric) {
-  const valid = movies.filter(m=>Number.isFinite(m[metric]) && m[metric]>0)
-  const first = valid[0]
-  const second = valid.find(m=>m.title!==first.title && figure(first,metric)!==figure(m,metric))
-  if (!second) return null
-  return {options:[first,second],metric,answer:first[metric]>second[metric] ? first : second}
-}
-
 function mystery(movies,game) {
   for (const answer of movies) {
     const lead = answer.cast[0]
@@ -105,29 +98,30 @@ function mystery(movies,game) {
   return null
 }
 
-export function createDeck(game, read=catalog) {
+export function createDeck(game, read=catalog, mode='mixto') {
   const used = new Set()
   const cache = new Map()
-  const plan = game==='taquilla' ? [...shuffle(Object.keys(metrics)),...shuffle(Object.keys(metrics))] : shuffle(Object.keys(themes))
+  const plan = game==='taquilla' ? duelPlan(mode) : shuffle(Object.keys(themes))
   const pages = shuffle(Array.from({length:18},(_,i)=>i+1))
   let pool = []
-  const detailParams = '?language=es-ES'+(game==='taquilla' ? '' : '&append_to_response=credits')
-
-  async function load(ids,signal) {
+  async function load(ids,signal,credits=true) {
+    const detailParams = '?language=es-ES'+(credits ? '&append_to_response=credits' : '')
     const movies = await Promise.all(ids.map(async id=>{
-      if (!cache.has(id)) {
+      const key = id+detailParams
+      if (!cache.has(key)) {
         const raw = await read('movie/'+id+detailParams,signal)
         const movie = movieData(raw)
         if (!movie || movie.id!==id) return null
-        cache.set(id,movie)
+        cache.set(key,movie)
       }
-      return cache.get(id)
+      return cache.get(key)
     }))
     return unique(movies.filter(Boolean))
   }
 
   return async (index,signal)=>{
     const theme = plan[index]
+    const candidates = []
     const tried = new Set()
     function freshSet(groups) {
       const remaining = shuffle(groups.filter(group=>!used.has(group)))
@@ -163,13 +157,17 @@ export function createDeck(game, read=catalog) {
         const count = game==='taquilla' ? 2 : 5
         if (pool.length<count) {
           const page = pages.pop() || 1
-          // Las películas de una misma página ordenada por nota pueden empatar todas a un decimal.
-          const sort = game==='taquilla' ? 'popularity.desc' : 'vote_average.desc'
+          // Evita agrupar por la cifra que se compara. Para el presupuesto prioriza fichas con datos de taquilla.
+          const sort = game!=='taquilla' ? 'vote_average.desc' :
+            ['presupuesto','rentabilidad'].includes(mode) ? 'revenue.desc' : 'popularity.desc'
           const {results} = await read('discover/movie?language=es-ES&sort_by='+sort+'&vote_count.gte=4000&page='+page,signal)
           pool = shuffle(unique(results || []).filter(m=>m.id && m.poster_path && !used.has(m.id)))
         }
-        const movies = await load(pool.splice(0,count).map(m=>m.id),signal)
-        result = game==='taquilla' ? duel(movies,theme) : mystery(movies,game)
+        const movies = await load(pool.splice(0,count).map(m=>m.id),signal,game!=='taquilla' || theme==='reparto')
+        if (game==='taquilla') {
+          candidates.push(...movies)
+          result = duel(candidates,theme)
+        } else result = mystery(movies,game)
       }
       if (key) tried.add(key)
       if (result && !signal.aborted) {

@@ -22,6 +22,6 @@ The feed and navigation remain eager. Other sections, individual games, title pa
 
 The six challenges at `/juegos?grupo=nuevos` share a lazy-loaded game screen. The deck checks the relationships between titles against TMDB credits. Six Degrees measures the shortest path within the current board and its displayed cast.
 
-By default, each account keeps its personal bests in the current browser. For shared rankings, apply `20270101200359_cinema_game_scores.sql` after the profile and `hal_private` migrations, then build with `VITE_CINEMA_GAME_SCORES=true`. Shared rankings start with new results. Local records stay on the device. The client calculates points. PostgreSQL enforces account ownership, score limits and monotonic personal bests.
+By default, each account keeps its personal bests in the current browser. For shared rankings, apply `20270101200359_cinema_game_scores.sql` and `20270101230656_duel_modes.sql` in order after the profile and `hal_private` migrations, then build with `VITE_CINEMA_GAME_SCORES=true`. The mixed duel keeps the existing `taquilla` key. Each single-category duel has a separate `duelo-<mode>` key. Local records stay on the device. The client calculates points. PostgreSQL enforces account ownership, score limits and monotonic personal bests.
 
 Run `node --test tests/integration/challenges.test.mjs` to check the rules and database policies in PGlite. Run `npm run test:e2e -- challenges.spec` for complete games with a simulated account and catalog.
