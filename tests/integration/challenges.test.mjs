@@ -95,7 +95,7 @@ test('la migración mantiene los máximos por jugador y juego y aísla los permi
   const db=await PGlite.create()
   t.after(()=>db.close())
   const me='00000000-0000-0000-0000-000000000001',other='00000000-0000-0000-0000-000000000002'
-  const sql=await readFile('supabase/migrations/20270101200359_cinema_game_scores.sql','utf8')
+  const sql=await readFile('supabase/migrations/20270102010824_cinema_game_scores.sql','utf8')
   await db.exec(prerequisites+sql)
   const login=(id,anonymous=false)=>db.exec(`reset role; set app.viewer='${id}'; set app.jwt='{"is_anonymous":${anonymous}}'; set role ${id?'authenticated':'anon'}`)
   const save=(id,game,score)=>db.query('insert into public.cinema_game_scores values ($1,$2,$3) on conflict (user_id,game) do update set score=excluded.score returning score',[id,game,score])
@@ -110,7 +110,7 @@ test('la migración mantiene los máximos por jugador y juego y aísla los permi
   await assert.rejects(save(me,'desconocido',1))
   await assert.rejects(save(me,'direccion',0))
   await save(me,'taquilla',225)
-  const update=await readFile('supabase/migrations/20270101230656_duel_modes.sql','utf8')
+  const update=await readFile('supabase/migrations/20270102010838_duel_modes.sql','utf8')
   await db.exec('reset role;'+update)
   await login(me)
   await assert.rejects(save(me,'duelo-invalido',1))

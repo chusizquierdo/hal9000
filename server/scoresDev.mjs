@@ -8,8 +8,8 @@ async function openScores(directory) {
   try {
     const {rows:[{ready}]} = await db.query("select to_regclass('public.cinema_game_scores') is not null as ready")
     if (!ready) {
-      const initial = await readFile('supabase/migrations/20270101200359_cinema_game_scores.sql','utf8')
-      const modes = await readFile('supabase/migrations/20270101230656_duel_modes.sql','utf8')
+      const initial = await readFile('supabase/migrations/20270102010824_cinema_game_scores.sql','utf8')
+      const modes = await readFile('supabase/migrations/20270102010838_duel_modes.sql','utf8')
       await db.transaction(tx=>tx.exec(prerequisites+initial+modes))
     }
     return db
