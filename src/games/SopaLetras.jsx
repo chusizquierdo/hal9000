@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { Timer } from 'lucide-react'
 import { Levels, Results } from './GameUI.jsx'
@@ -119,14 +120,23 @@ function Puzzle({puzzle,userId,onExit,onRestart}) {
   </div>
 }
 
-export default function SopaLetras({userId}) {
-  const [puzzle,setPuzzle] = useState(null)
-  const [previous,setPrevious] = useState([])
-  function start(level) {
-    const game = buildGrid(level,previous)
-    setPrevious(game.words)
-    setPuzzle({...game,start:Date.now()})
+function SoupRound({level,userId,previous,onExit}) {
+  const [puzzle,setPuzzle] = useState(()=>({...buildGrid(level,previous),start:Date.now()}))
+  function restart() {
+    setPuzzle({...buildGrid(level,puzzle.words),start:Date.now()})
   }
-  return puzzle ? <Puzzle key={puzzle.start} puzzle={puzzle} userId={userId} onExit={()=>setPuzzle(null)} onRestart={()=>start(puzzle.level)}/> :
-    <Levels options={levels} onSelect={start} intro="Encuentra diez títulos en el menor tiempo posible. El reloj comienza al elegir nivel."/>
+  return <Puzzle key={puzzle.start} puzzle={puzzle} userId={userId} onExit={()=>onExit(puzzle.words)} onRestart={restart}/>
+}
+
+export default function SopaLetras({userId}) {
+  const [params,setParams] = useSearchParams()
+  const level = levels.find(([id])=>id===params.get('nivel'))?.[0]
+  const [previous,setPrevious] = useState([])
+  function exit(words) {
+    setPrevious(words)
+    setParams({},{replace:true})
+  }
+  return level ? <SoupRound key={level} {...{level,userId,previous}} onExit={exit}/> :
+    <Levels options={levels} onSelect={nivel=>setParams({nivel},{replace:true})}
+      intro="Encuentra diez títulos en el menor tiempo posible. El reloj comienza al elegir nivel."/>
 }

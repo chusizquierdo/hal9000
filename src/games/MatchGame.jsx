@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { Check, Heart, X } from 'lucide-react'
 import { HOLLYWOOD_ACTORS } from '../constants/listados.js'
@@ -111,8 +112,10 @@ function Board({userId,level,onExit,onRestart}) {
 }
 
 export default function MatchGame({userId}) {
-  const [level,setLevel] = useState(null)
+  const [params,setParams] = useSearchParams()
+  const level = levels.find(([id])=>id===params.get('nivel'))?.[0]
+  const setLevel = id=>setParams(id?{nivel:id}:{},{replace:true})
   const [attempt,setAttempt] = useState(0)
-  return level ? <Board key={attempt} userId={userId} level={level} onExit={()=>setLevel(null)} onRestart={()=>setAttempt(attempt+1)}/> :
+  return level ? <Board key={level+attempt} userId={userId} level={level} onExit={()=>setLevel(null)} onRestart={()=>setAttempt(attempt+1)}/> :
     <Levels intro="Ocho parejas, tres vidas. Toca un nombre y un cartel para emparejarlos." options={levels} onSelect={setLevel}/>
 }

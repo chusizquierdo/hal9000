@@ -1,47 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, CircleHelp, Dices, Grid2x2, ListOrdered, Puzzle, Search, Aperture, Trophy, Shuffle, Play } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CircleHelp, Trophy, Shuffle, Play } from 'lucide-react'
 import { Button, Modal } from '../components/Interface.jsx'
 import { supabase } from '../services/supabaseClient.js'
 import { scheduleLoad } from '../services/scheduleLoad.js'
+import { games, gameIds as ids, scoreFields as fields } from './gameCatalog.js'
 import { challenges, challengeIds } from './challenges.js'
-import { marks, onlineScores, topScores } from './challengeScores.js'
+import { rankingUrl } from './rankingLinks.js'
+import { marks, onlineScores } from './challengeScores.js'
 import { duelModes, duelScoreId, modeIds } from './duel.js'
 import './games.css'
 
-const games = {
-  ...challenges,
-  quiz: { name:'Trivial Quiz', icon:Dices, meta:'20 preguntas', color:'red',
-    summary:'Pon a prueba lo que sabes de cine.',
-    rules:'Elige una de las cuatro respuestas en 20 segundos. Cada acierto suma un punto. Tras responder verás una curiosidad de la película.' },
-  pixel: { name:'Pixelado', icon:Grid2x2, meta:'20 rostros', color:'blue',
-    summary:'Reconoce a la estrella antes de que se aclare la foto.',
-    rules:'Empiezas con 120 puntos por rostro. Pierdes 3 cada medio segundo. Cuando quedan 60 puedes pedir una pista. Los puntos se acumulan al terminar la partida.' },
-  timeline: { name:'Cronología', icon:ListOrdered, meta:'10 rondas', color:'amber',
-    summary:'Ordena cinco películas por fecha de estreno.',
-    rules:'Coloca primero la película más antigua y al final la más reciente. Arrastra las fichas o usa las flechas. Ganas 100 puntos al primer intento y 60 al segundo.' },
-  wordle: { name:'Wordle de Cine', icon:Puzzle, meta:'10 películas', color:'violet',
-    summary:'Adivina el título a partir de los fotogramas.',
-    rules:'Tienes cuatro intentos por película. Fallar o pasar revela el siguiente fotograma. Puedes ganar 1000, 600 o 200 puntos. El último intento es de práctica.' },
-  soup: { name:'Sopa de Letras', icon:Search, meta:'3 niveles', color:'green',
-    summary:'Encuentra diez títulos escondidos en la cuadrícula.',
-    rules:'Desliza sobre las letras o toca la primera y la última. Busca en horizontal, vertical y diagonal. En difícil también hay palabras al revés. Gana el menor tiempo de cada nivel.' },
-  match: { name:'CineMatch', icon:Aperture, meta:'8 parejas', color:'pink',
-    summary:'Relaciona cada intérprete con su película.',
-    rules:'Selecciona una persona y un cartel en cualquier orden. Acierta para sumar 100 puntos. Cada fallo resta 25 puntos y una de tus tres vidas.' }
+function bestMode(scores) {
+  if (!scores) return null
+  return modeIds.reduce((prev,mode)=>(scores[duelScoreId(mode)] || 0)>(scores[duelScoreId(prev)] || 0) ? mode : prev)
 }
-const ids = Object.keys(games)
-const levels = ['easy','normal','hard']
-const fields = ['quiz_score','pixel_score','timeline_score','wordle_score',
-  ...levels.flatMap(level => ['sopa_'+level+'_time', 'match_'+level+'_score'])]
-const ranking = id => '/leaderboard?juego=' + (id === 'soup' ? 'sopa' : id)
 
 function PersonalBest({id, profile, scores}) {
   if (challenges[id]) {
     if (scores===false) return <span className="game-mark">Marca no disponible</span>
     if (!scores) return null
     if (id==='taquilla') {
-      const best = modeIds.reduce((prev,mode)=>(scores[duelScoreId(mode)] || 0)>(scores[duelScoreId(prev)] || 0) ? mode : prev)
+      const best = bestMode(scores)
       const score = scores[duelScoreId(best)]
       return <span className="game-mark">{score>0 ? duelModes[best].name+' · '+score+' pts' : 'Sin marca personal'}</span>
     }
@@ -50,6 +30,7 @@ function PersonalBest({id, profile, scores}) {
   }
   if (!profile) return null
   if (id === 'soup' || id === 'match') {
+    const levels = ['easy','normal','hard']
     const times = id === 'soup'
     const values = levels.map((level, index) => {
       const n = profile[times ? 'sopa_'+level+'_time' : 'match_'+level+'_score']
@@ -73,61 +54,10 @@ function Ticket({id, number}) {
   </div>
 }
 
-function ScoreRows({id,userId,field}) {
-  const [scores,setScores] = useState(null)
-  const [failed,setFailed] = useState(false)
-  useEffect(()=>scheduleLoad(async signal=>{
-    try {
-      const results = onlineScores ? await topScores(field,signal) : await marks(userId,signal)
-      if (!signal.aborted) setScores(results)
-    } catch {
-      if (!signal.aborted) setFailed(true)
-    }
-  }),[field,userId])
-  if (failed) return <p role="alert">No se pudieron leer las marcas.</p>
-  if (!scores) return <p role="status">Consultando marcas…</p>
-  if (onlineScores) return scores.length ? scores.map(({user_id,name,score},i)=>
-    <p key={user_id}><span>{i+1}. {name}</span><b>{score} pts</b></p>) : <p>Aún no hay marcas.</p>
-  const rows = id==='taquilla'
-    ? modeIds.map(mode=>[duelScoreId(mode),duelModes[mode].name])
-    : challengeIds.map(game=>[game,games[game].name])
-  return rows.map(([game,name])=>{
-    const score = game==='taquilla' && id!=='taquilla'
-      ? Math.max(...modeIds.map(mode=>scores[duelScoreId(mode)] || 0)) : scores[game]
-    return <p key={game}><span>{name}</span><b>{score ? score+' pts' : '—'}</b></p>
-  })
-}
-
-function ChallengeMarks({id,userId}) {
-  const [params] = useSearchParams()
-  const current = params.get('modo')
-  const [mode,setMode] = useState(modeIds.includes(current) ? current : 'mixto')
-  const duel = id==='taquilla'
-  const field = duel && onlineScores ? duelScoreId(mode) : id
-  return <div className="challenge-marks">
-    <h2>{onlineScores || duel ? games[id].name : 'Mis récords en este dispositivo'}</h2>
-    {duel && (onlineScores ? <label>Modalidad
-      <select value={mode} onChange={event=>setMode(event.target.value)}>
-        {modeIds.map(value=><option key={value} value={value}>{duelModes[value].name}</option>)}
-      </select>
-    </label> : <small>Mis récords en este dispositivo</small>)}
-    <ScoreRows key={field} id={id} field={field} userId={userId}/>
-  </div>
-}
-
-function Ranking({id,userId}) {
-  const [open,setOpen] = useState(false)
-  const label = 'Clasificación de '+games[id].name
-  if (!challenges[id]) return <Link to={ranking(id)} aria-label={label}><Trophy size={17}/><span>Clasificación</span></Link>
-  if (!onlineScores && !userId) return <span className="game-new">Nuevo</span>
-  return <>
-    <button className="challenge-ranking" aria-label={onlineScores ? label : 'Mis marcas'} onClick={()=>setOpen(true)}>
-      <Trophy size={17}/><span>{onlineScores ? 'Clasificación' : 'Mis marcas'}</span>
-    </button>
-    {open && <Modal title={onlineScores ? label : 'Mis marcas'} onClose={()=>setOpen(false)}>
-      <ChallengeMarks id={id} userId={userId}/>
-    </Modal>}
-  </>
+function Ranking({id,mode}) {
+  return <Link to={rankingUrl(id,mode)} aria-label={'Clasificación de '+games[id].name}>
+    <Trophy size={17}/><span>Clasificación</span>
+  </Link>
 }
 
 function Lobby({userId}) {
@@ -177,7 +107,7 @@ function Lobby({userId}) {
           </Link>
           <div className="game-tools">
             <button onClick={()=>setDetail(id)} aria-label={'Cómo jugar a '+game.name}><CircleHelp size={17}/>Cómo jugar</button>
-            <Ranking id={id} userId={userId}/>
+            <Ranking id={id} mode={id==='taquilla' ? bestMode(scores) : null}/>
           </div>
         </article>
       })}
@@ -192,6 +122,7 @@ function Lobby({userId}) {
 }
 
 export default function GameRoom({game, userId, pending, onSignIn, children}) {
+  const [params] = useSearchParams()
   useEffect(()=>{window.scrollTo(0,0)},[game])
   if (!game) return <Lobby userId={userId}/>
   const {name, rules, color, icon:Icon} = games[game]
@@ -199,7 +130,7 @@ export default function GameRoom({game, userId, pending, onSignIn, children}) {
     <div className="game-nav">
       <Link to="/juegos"><ArrowLeft size={17}/>Juegos</Link>
       <h1><Icon size={22}/>{name}</h1>
-      <Ranking id={game} userId={userId}/>
+      <Ranking id={game} mode={params.get(game==='taquilla'?'modo':'nivel')}/>
     </div>
     {pending ? <p role="status">Comprobando sesión…</p> : userId ? children :
       <div className="game-panel game-guide">

@@ -437,7 +437,7 @@ export default function App() {
           } />
           
           {/* Resto de Secciones, Juegos y Herramientas */}
-          <Route path="/leaderboard" element={<UserLeaderboard onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/leaderboard" element={<UserLeaderboard userId={playerId} onViewMovie={handleNavigateToMedia} />} />
           <Route path="/admin-panel" element={<AdminUserPanel isAdmin={isAdmin} />} />
           <Route path="/contact" element={<ContactAdminPage session={session} onBack={navigateToDashboard} />} />
           <Route path="/juegos" element={<GameRoom key={playerId} userId={playerId} />} />

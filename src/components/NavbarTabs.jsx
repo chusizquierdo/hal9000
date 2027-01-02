@@ -16,7 +16,7 @@ const explore = [
   ['upcoming','Próximos Estrenos',CalendarDays], ['trailers','Próximos Tráilers',CirclePlay]
 ]
 const community = [
-  ['rankings','Tops',Star], ['leaderboard','Ranking de críticos',ListOrdered],
+  ['rankings','Tops',Star], ['leaderboard','Ranking de críticos y juegos',ListOrdered],
   ['porras','Premios y porras',Trophy], ['oscars','Histórico de los Óscar',Film],
   ...(import.meta.env.DEBATES_ENABLED ? [['debates','Debates de cine',MessageCircle]] : [])
 ]

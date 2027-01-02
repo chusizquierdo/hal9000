@@ -1,3 +1,4 @@
+import { resultRankingUrl } from './rankingLinks.js'
 import { recordChallenge, scoreIds } from './challengeScores.js'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -58,7 +59,7 @@ async function saveScore(userId, field, value) {
 }
 
 export function Results({userId, field, score, title, children, onRestart, onLevels, levelsLabel='Cambiar nivel', label='Volver a jugar', unit=' pts'}) {
-  const [message,setMessage] = useState('Guardando resultado…')
+  const [message,setMessage] = useState(null)
   useEffect(()=>scheduleLoad(async signal => {
     window.scrollTo(0,0)
     try {
@@ -72,7 +73,8 @@ export function Results({userId, field, score, title, children, onRestart, onLev
     <Trophy size={38}/><h2>{title}</h2>
     <strong>{score}{unit}</strong>
     {children}
-    <p role="status">{message}</p>
+    <p role="status">{message || 'Guardando resultado…'}</p>
+    {message && <Link className="game-result-ranking" to={resultRankingUrl(field)}>Ver clasificación</Link>}
     <div><Button onClick={onRestart}><RotateCcw size={17}/>{label}</Button>
       {onLevels ? <Button variant="secondary" onClick={onLevels}>{levelsLabel}</Button> :
         <Link className="hal-button secondary" to="/juegos">Otros juegos</Link>}

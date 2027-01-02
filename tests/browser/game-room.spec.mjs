@@ -102,6 +102,7 @@ test('Sopa termina por teclado y conserva el mejor tiempo de cada nivel',async({
   await page.goto('/soup')
   await page.getByRole('button',{name:/Fácil/}).click()
   const cells=page.locator('.soup-grid button')
+  await expect(cells).toHaveCount(144)
   const letters=await cells.allTextContents()
   const words=await page.locator('.soup-words span').allTextContents()
   expect(words).toHaveLength(10)

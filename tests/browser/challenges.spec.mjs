@@ -129,9 +129,10 @@ test.describe('Nuevos juegos',()=>{
     await page.locator('.game-nav>a').first().click()
     const ticket=page.locator('.game-card').filter({hasText:'Duelo de películas'})
     await expect(ticket).toContainText('Mixto · 1450 pts')
-    await ticket.getByRole('button',{name:online?'Clasificación de Duelo de películas':'Mis marcas'}).click()
-    if (online) await expect(page.getByRole('dialog')).toContainText('Tester')
-    await expect(page.getByRole('dialog')).toContainText('1450 pts')
+    await ticket.getByRole('link',{name:'Clasificación de Duelo de películas'}).click()
+    await expect(page).toHaveURL(/leaderboard\?juego=taquilla&modo=mixto$/)
+    await expect(page.locator('.board-list')).toContainText('Tester')
+    await expect(page.locator('.board-list')).toContainText('1450 pts')
     expect(db.writes).toEqual([])
   })
 
@@ -153,12 +154,12 @@ test.describe('Nuevos juegos',()=>{
 
   test('duelo separa los récords de taquilla y estreno y conserva el mixto anterior',async({page,db})=>{
     test.setTimeout(55000)
+    if (!online) await page.addInitScript(id=>{
+      const key='hal:cinema:'+id+':taquilla'
+      if (!localStorage.getItem(key)) localStorage.setItem(key,'225')
+    },db.user.id)
     await page.goto('/taquilla')
-    if (!online) {
-      await page.evaluate(id=>localStorage.setItem('hal:cinema:'+id+':taquilla','225'),db.user.id)
-      await page.reload()
-      await expect(page.getByRole('button',{name:'Mixto',exact:true})).toContainText('225 pts')
-    }
+    if (!online) await expect(page.getByRole('button',{name:'Mixto',exact:true})).toContainText('225 pts')
     for (const id of ['taquilla','estreno']) {
       const {name,question}=duelModes[id]
       const menu=page.getByRole('button',{name,exact:true})
@@ -175,19 +176,28 @@ test.describe('Nuevos juegos',()=>{
       await expect(page.getByRole('status')).toContainText(online?'puntos':'este dispositivo')
       await page.getByRole('button',{name:'Cambiar modalidad'}).click()
     }
+    await expect(page.getByRole('button',{name:'Estreno',exact:true})).toContainText('1800 pts')
     await page.reload()
     await expect(page.getByRole('button',{name:'Taquilla',exact:true})).toContainText('2125 pts')
     await expect(page.getByRole('button',{name:'Estreno',exact:true})).toContainText('1800 pts')
     await page.getByRole('button',{name:'Taquilla',exact:true}).click()
-    await page.locator('.challenge-ranking').click()
-    const dialog=page.getByRole('dialog')
-    await expect(dialog).toContainText('2125 pts')
-    if (online) {
-      await expect(dialog.getByRole('combobox')).toHaveValue('taquilla')
-      await dialog.getByRole('combobox').selectOption('estreno')
-      await expect(dialog).not.toContainText('2125 pts')
-    } else await expect(dialog).toContainText('225 pts')
-    await expect(dialog).toContainText('1800 pts')
+    await expect(page.locator('.choices-taquilla button')).toHaveCount(2)
+    await page.getByRole('link',{name:'Clasificación de Duelo de películas'}).click()
+    await expect(page).toHaveURL(/leaderboard\?juego=taquilla&modo=taquilla$/)
+    const board=page.locator('.board-list')
+    await expect(board).toContainText('2125 pts')
+    const mode=page.getByRole('combobox',{name:'Modalidad'})
+    await expect(mode).toHaveValue('taquilla')
+    await mode.selectOption('estreno')
+    await expect(board).toContainText('1800 pts')
+    await expect(board).not.toContainText('2125 pts')
+    await page.reload()
+    await expect(mode).toHaveValue('estreno')
+    await expect(board).toContainText('1800 pts')
+    if (!online) {
+      await mode.selectOption('mixto')
+      await expect(board).toContainText('225 pts')
+    }
   })
 
   test('reparto abre cinco pistas por orden, baja el premio y conserva la marca al recargar',async({page})=>{
@@ -204,9 +214,11 @@ test.describe('Nuevos juegos',()=>{
     }
     await expect(page.locator('.game-results')).toContainText('2600 pts')
     await expect(page.getByRole('status')).toContainText(online?'2600 puntos':'este dispositivo')
+    await page.getByRole('link',{name:'Ver clasificación'}).click()
+    await expect(page).toHaveURL(/leaderboard\?juego=reparto$/)
+    await expect(page.locator('.board-list')).toContainText('2600 pts')
     await page.reload()
-    await page.getByRole('button',{name:online?'Clasificación de Reparto secreto':'Mis marcas'}).click()
-    await expect(page.getByRole('dialog')).toContainText('2600 pts')
+    await expect(page.locator('.board-list')).toContainText('2600 pts')
   })
 
   test('seis grados permite retroceder, encontrar la ruta óptima y revelar otra solución',async({page})=>{
