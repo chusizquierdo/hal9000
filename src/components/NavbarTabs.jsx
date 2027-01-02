@@ -1,3 +1,4 @@
+import { challenges } from '../games/challenges.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -15,7 +16,7 @@ const explore = [
   ['upcoming','Próximos Estrenos',CalendarDays], ['trailers','Próximos Tráilers',CirclePlay]
 ]
 const community = [
-  ['rankings','Tops',Star], ['leaderboard','Ranking de críticos',ListOrdered],
+  ['rankings','Tops',Star], ['leaderboard','Ranking de críticos y juegos',ListOrdered],
   ['porras','Premios y porras',Trophy], ['oscars','Histórico de los Óscar',Film],
   ...(import.meta.env.DEBATES_ENABLED ? [['debates','Debates de cine',MessageCircle]] : [])
 ]
@@ -24,6 +25,8 @@ const library = [
   ['blu_ray_library','Mi videoteca',Library]
 ]
 const games = [
+  ['juegos','Todos los juegos',Gamepad2],
+  ...Object.entries(challenges).map(([id,{name,icon}])=>[id,name,icon]),
   ['quiz','Trivial Quiz',Dices], ['pixel','Pixelado',Grid2x2], ['timeline','Cronología',ListOrdered],
   ['wordle','Wordle',Type], ['soup','Sopa de Letras',Search], ['match','CineMatch',Aperture]
 ]

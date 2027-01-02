@@ -1,3 +1,4 @@
+import { challengeIds } from './games/challenges.js'
 import { ArrowLeft, ArrowRight, BellRing, CheckCheck, Star, X } from 'lucide-react'
 import { Button, SectionTitle } from './components/Interface.jsx'
 import { purgeDrafts } from './services/privacy.js';
@@ -24,12 +25,17 @@ const UpdatePassword = lazy(() => import('./pages/UpdatePassword.jsx'));
 const AdminUserPanel = lazy(() => import('./pages/AdminUserPanel.jsx'));
 const UserLeaderboard = lazy(() => import('./components/UserLeaderboard.jsx'));
 const ContactAdminPage = lazy(() => import('./pages/ContactAdminPage.jsx'));
-const QuizGame = lazy(() => import('./games/QuizGame.jsx'));
-const PixelGame = lazy(() => import('./games/PixelGame.jsx'));
-const TimelineGame = lazy(() => import('./games/TimelineGame.jsx'));
-const Wordle = lazy(() => import('./games/Wordle.jsx'));
-const SopaLetras = lazy(() => import('./games/SopaLetras.jsx'));
-const MatchGame = lazy(() => import('./games/MatchGame.jsx'));
+const GameRoom = lazy(() => import('./games/GameRoom.jsx'));
+const CinemaChallenges = lazy(() => import('./games/CinemaChallenges.jsx'));
+const gameRoutes = {
+  ...Object.fromEntries(challengeIds.map(id => [id, CinemaChallenges])),
+  quiz: lazy(() => import('./games/QuizGame.jsx')),
+  pixel: lazy(() => import('./games/PixelGame.jsx')),
+  timeline: lazy(() => import('./games/TimelineGame.jsx')),
+  wordle: lazy(() => import('./games/Wordle.jsx')),
+  soup: lazy(() => import('./games/SopaLetras.jsx')),
+  match: lazy(() => import('./games/MatchGame.jsx')),
+};
 const CinemaDebates = import.meta.env.DEBATES_ENABLED && lazy(() => import('./pages/CinemaDebates.jsx'));
 const AwardPredictions = lazy(() => import('./pages/AwardPredictions.jsx'));
 const OscarArchive = lazy(() => import('./pages/OscarArchive.jsx'));
@@ -144,6 +150,7 @@ export default function App() {
 
   const [profileRole, setProfileRole] = useState(null);
   const userId = session?.isGuest ? null : session?.user?.id;
+  const playerId = session?.user?.is_anonymous ? null : userId;
   const isAdmin = Boolean(userId && profileRole?.userId === userId && profileRole.role === 'admin');
   const [suggestionCount, setSuggestionCount] = useState(0);
   const [newReviews, setNewReviews] = useState([]);
@@ -430,15 +437,18 @@ export default function App() {
           } />
           
           {/* Resto de Secciones, Juegos y Herramientas */}
-          <Route path="/leaderboard" element={<UserLeaderboard onViewMovie={handleNavigateToMedia} />} />
+          <Route path="/leaderboard" element={<UserLeaderboard userId={playerId} onViewMovie={handleNavigateToMedia} />} />
           <Route path="/admin-panel" element={<AdminUserPanel isAdmin={isAdmin} />} />
           <Route path="/contact" element={<ContactAdminPage session={session} onBack={navigateToDashboard} />} />
-          <Route path="/quiz" element={<QuizGame onBack={navigateToDashboard} />} />
-          <Route path="/pixel" element={<PixelGame onBack={navigateToDashboard} />} />
-          <Route path="/timeline" element={<TimelineGame onBack={navigateToDashboard} />} />
-          <Route path="/wordle" element={<Wordle user={session && !session.isGuest ? session.user : null} />} />
-          <Route path="/soup" element={<SopaLetras user={session && !session.isGuest ? session.user : null} />} />
-          <Route path="/match" element={<MatchGame />} />
+          <Route path="/juegos" element={<GameRoom key={playerId} userId={playerId} />} />
+          {Object.entries(gameRoutes).map(([id, Game]) => (
+            <Route key={id} path={'/' + id} element={
+              <GameRoom key={id + playerId} game={id} userId={playerId} pending={session === undefined}
+                onSignIn={() => setShowAuthModal(true)}>
+                <Game userId={playerId} game={id} />
+              </GameRoom>
+            } />
+          ))}
           {import.meta.env.DEBATES_ENABLED && <Route path="/debates" element={<CinemaDebates userId={session?.user?.is_anonymous ? null : userId} isAdmin={isAdmin} onSignIn={() => setShowAuthModal(true)} />} />}
           <Route path="/polls" element={<Navigate to="/" replace />} />
           <Route element={<AwardsLayout />}>
